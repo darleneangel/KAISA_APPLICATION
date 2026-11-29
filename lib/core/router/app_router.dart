@@ -31,6 +31,9 @@ import '../../features/lgu_admin/verification/verification_audit_logs_page.dart'
 import '../../features/resident/widgets/kaisa_responsive_shell.dart';
 import '../../features/lgu_admin/layout/lgu_admin_shell.dart';
 import '../../features/lgu_admin/verification/resident_directory_page.dart';
+import '../../features/lgu_admin/verification/admin_assignments_preview_page.dart';
+import '../../features/lgu_admin/verification/organization_registry_preview_page.dart';
+import '../../features/lgu_admin/verification/identity_verification_preview_page.dart';
 import '../../features/lgu_admin/operations/lgu_admin_dashboard_page.dart';
 import '../services/social_otp_service.dart';
 import '../../features/resident/about/about_kaisa_page.dart';
@@ -400,7 +403,9 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/verification/applications',
-          builder: (context, state) => const PendingApplicationsPage(),
+          builder: (context, state) => lguPreviewEnabled
+              ? const IdentityVerificationPreviewPage()
+              : const PendingApplicationsPage(),
         ),
 
         GoRoute(
@@ -439,18 +444,22 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/verification/organizations',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'Organization Registry',
-            description: 'Transfer of live registry access requires backend authorization changes. Existing registry remains with Operations during transition.',
-          ),
+          builder: (context, state) => lguPreviewEnabled
+              ? const OrganizationRegistryPreviewPage()
+              : const LguPlannedModulePage(
+                  title: 'Organization Registry',
+                  description: 'Transfer of live registry access requires backend authorization changes. Existing registry remains with Operations during transition.',
+                ),
         ),
 
         GoRoute(
           path: '/lgu-admin/verification/assignments',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'Admin Assignments',
-            description: 'Transfer of live assignment access requires backend authorization changes.',
-          ),
+          builder: (context, state) => lguPreviewEnabled
+              ? const AdminAssignmentsPreviewPage()
+              : const LguPlannedModulePage(
+                  title: 'Admin Assignments',
+                  description: 'Transfer of live assignment access requires backend authorization changes.',
+                ),
         ),
 
         GoRoute(

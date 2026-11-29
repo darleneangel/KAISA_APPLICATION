@@ -5,6 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../dashboard/lgu_it_dashboard_page.dart';
 import '../verification/resident_directory_page.dart';
+import '../verification/identity_verification_preview_page.dart';
+import '../verification/organization_registry_preview_page.dart';
+import '../verification/admin_assignments_preview_page.dart';
 import '../../../shared/models/lgu_admin_role.dart';
 
 // KAISA | LGU shared layout. Planned modules are explicitly non-operational.
@@ -632,7 +635,7 @@ class _PreviewUnavailable extends StatelessWidget {
 
 
 const bool lguPreviewEnabled = kDebugMode &&
-    bool.fromEnvironment('USE_MOCK_DATA', defaultValue: false);
+    bool.fromEnvironment('USE_MOCK_DATA', defaultValue: true);
 
 String _roleLabel(LguAdminRole role) => switch (role) {
   LguAdminRole.it => 'Systems Administrator',
@@ -731,7 +734,13 @@ class _LguDeveloperPreviewPageState extends State<LguDeveloperPreviewPage> {
         navigation(true, drawerContext))),
       body: Row(children: [
         if (desktop) SizedBox(width: 280, child: navigation(false, context)),
-        Expanded(child: selected.path == '/lgu-admin/verification/residents'
+        Expanded(child: selected.path == '/lgu-admin/verification/applications'
+          ? const IdentityVerificationPreviewPage()
+          : selected.path == '/lgu-admin/verification/organizations'
+          ? const OrganizationRegistryPreviewPage()
+          : selected.path == '/lgu-admin/verification/assignments'
+          ? const AdminAssignmentsPreviewPage()
+          : selected.path == '/lgu-admin/verification/residents'
           ? const ResidentDirectoryPage(previewOnly: true)
           : ListView(padding: const EdgeInsets.all(24), children: [
           const Card(child: Padding(padding: EdgeInsets.all(16), child: Text(
