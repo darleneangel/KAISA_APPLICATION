@@ -34,7 +34,7 @@ class _TextLayer {
     this.color = const Color(0xFF173F2E),
     this.bold = false,
   }) : font = 'Sans',
-     align = TextAlign.center;
+    align = TextAlign.center;
 
   final String id;
   String label;
@@ -56,7 +56,7 @@ class _LogoLayer {
     required this.bytes,
     this.x = .13,
   }) : y = .12,
-     width = .14;
+    width = .14;
   final String id;
   String name;
   final Uint8List bytes;
@@ -79,7 +79,7 @@ class _CertificateStudioPageState extends State<ECertificateStudioPage> {
   double _layerWidth(_TextLayer e) => e.id.startsWith('signer_') ? .34 : .78;
 
   static const double _layerWidthFraction = 0.78;
-  
+
 
   late final List<_TextLayer> _layers = [
     _TextLayer(
@@ -146,7 +146,7 @@ class _CertificateStudioPageState extends State<ECertificateStudioPage> {
       y: .79,
       size: 14,
     ),
-   _TextLayer(
+  _TextLayer(
   'signer_left',
   'Left signatory name',
   TextEditingController(text: 'Darlene Raven'),
@@ -227,12 +227,16 @@ _TextLayer(
   final List<Map<String, dynamic>> _redoStack = [];
   final Map<String, String> _lastTextValues = {};
   bool _restoring = false;
+  int _designRevision = 0;
 
   // Browser-persistent, organization-scoped template library.
   List<Map<String, dynamic>> _savedTemplates = [];
   bool _templatesLoading = false;
   bool _templatesBusy = false;
   String? _activeTemplateId;
+  late final Map<String, dynamic> _defaultDesign;
+  bool _recipientDialogOpen = false;
+  static const int _maxExportRecipients = 500;
   String? _savedFingerprint;
   bool _libraryReady = false;
   Timer? _draftTimer;
@@ -590,12 +594,16 @@ _TextLayer(
   }
 
   Future<void> _openTemplate(Map<String, dynamic> template) async {
-    if (_templatesBusy || !await _confirmDiscardChanges()) return;
+    if (_templatesBusy || !await _confirmDiscardChanges() || !mounted) return;
+    _draftTimer?.cancel();
     setState(() => _templatesBusy = true);
     try {
       _loadingDesign = true;
       await _applySavedDesign(Map<String, dynamic>.from(template['design'] as Map));
       if (!mounted) return;
+      _applyEventContext();
+      _undoStack.clear();
+      _redoStack.clear();
       setState(() {
         _activeTemplateId = template['id'] as String;
         _savedFingerprint = _currentFingerprint;
@@ -616,6 +624,44 @@ _TextLayer(
     } finally {
       _loadingDesign = false;
       if (mounted) setState(() => _templatesBusy = false);
+    }
+  }
+
+  Future<void> _resetToDefault() async {
+    if (_templatesBusy || _exporting || _templatesLoading) return;
+    if (!await _confirmDiscardChanges() || !mounted) return;
+    _draftTimer?.cancel();
+    setState(() { _templatesBusy = true; _loadingDesign = true; });
+    try {
+      await _applySavedDesign(_defaultDesign);
+      if (!mounted) return;
+      _applyEventContext();
+      _undoStack.clear();
+      _redoStack.clear();
+      final key = _draftStorageKey;
+      setState(() {
+        _activeTemplateId = null;
+        _savedFingerprint = null;
+        _baselineFingerprint = _currentFingerprint;
+        _observedFingerprint = _currentFingerprint;
+        _selectedId = 'recipient';
+        _selectedImageId = null;
+        _editingId = null;
+        _copiedObject = null;
+        _pasteCount = 0;
+        _canvasZoom = 1;
+        _draftStatus = 'New design ready';
+        _message = 'Original KAISA design restored. Saved templates were not changed.';
+      });
+      leave_guard.setUnsaved(false);
+      if (key != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(key);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _message = 'Unable to reset design: $e');
+    } finally {
+      if (mounted) setState(() { _templatesBusy = false; _loadingDesign = false; });
     }
   }
 
@@ -722,20 +768,29 @@ _TextLayer(
               leading: Icon(template['id'] == _activeTemplateId ? Icons.description : Icons.article_outlined, color: _forest),
               title: Text(template['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text('Updated ${((template['updatedAt'] as String?) ?? '').replaceFirst('T', ' ').split('.').first}'),
-              onTap: _templatesBusy ? null : () => _openTemplate(template),
+              selected: template['id'] == _activeTemplateId,
+              onTap: _templatesBusy ? null : () {
+                if (template['id'] == _activeTemplateId) {
+                  _resetToDefault();
+                } else {
+                  _openTemplate(template);
+                }
+              },
               trailing: PopupMenuButton<String>(
                 enabled: !_templatesBusy,
                 tooltip: 'Template actions',
                 onSelected: (action) {
                   switch (action) {
                     case 'open': _openTemplate(template);
+                  case 'reset': _resetToDefault();
                     case 'rename': _renameTemplate(template);
                     case 'duplicate': _duplicateTemplate(template);
                     case 'delete': _deleteTemplate(template);
                   }
                 },
                 itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'open', child: Text('Open')),
+                  PopupMenuItem(value: 'open', child: Text('Open / reload')),
+                PopupMenuItem(value: 'reset', child: Text('Return to original design')),
                   PopupMenuItem(value: 'rename', child: Text('Rename')),
                   PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
                   PopupMenuItem(value: 'delete', child: Text('Delete')),
@@ -751,7 +806,6 @@ _TextLayer(
   int _nextLogoId = 1;
   int _design = 0; // Simple, Classic, Modern
 
-  final _names = TextEditingController();
 
   final _supabase = Supabase.instance.client;
   List<Map<String, dynamic>> _organizations = [];
@@ -787,12 +841,29 @@ _TextLayer(
 
   _TextLayer get _selected => _layers.firstWhere((e) => e.id == _selectedId);
 
-  List<String> get _recipients {
-    final seen = <String>{};
-    for (final line in _names.text.split(RegExp(r'\r?\n'))) {
-      if (line.trim().isNotEmpty) seen.add(line.trim());
+  // Identity, not display name, determines which attendee receives a page.
+  List<String> get _recipients => _namesForSelection(_selectedUsers);
+
+  List<String> _namesForSelection(Set<String> ids) => _attendees
+      .where((a) => ids.contains(a['user_id'].toString()))
+      .map((a) => a['name'].toString().trim())
+      .toList(growable: false);
+
+  void _applyEventContext() {
+    final org = _organizations.where((o) => o['id'].toString() == _organizationId);
+    final event = _events.where((e) => e['id'].toString() == _eventId);
+    // Some saved designs may deliberately omit these layers.
+    if (org.isNotEmpty) {
+      final layer = _textFor('org');
+      if (layer != null) layer.text.text = org.first['name'].toString();
     }
-    return seen.toList();
+    if (event.isNotEmpty) {
+      final title = _textFor('event');
+      if (title != null) title.text.text = event.first['title'].toString();
+      final start = DateTime.tryParse(event.first['starts_at']?.toString() ?? '');
+      final date = _textFor('date');
+      if (start != null && date != null) date.text.text = _longDate(start.toLocal());
+    }
   }
 
   String get _sampleName {
@@ -811,7 +882,7 @@ _TextLayer(
     for (final layer in _layers) {
       layer.text.addListener(_refresh);
     }
-    _names.addListener(_onNamesChange);
+    _defaultDesign = _serializeDesign();
     for (final layer in _layers) { _lastTextValues[layer.id] = layer.text.text; }
     _loadKaisaLogo();
     _loadOrganizations();
@@ -858,6 +929,7 @@ _TextLayer(
 
   void _restore(Map<String, dynamic> data) {
     _restoring = true;
+    _designRevision++;
     for (final layer in _layers) {
       layer.text.removeListener(_refresh);
       layer.text.dispose();
@@ -917,6 +989,7 @@ _TextLayer(
   }
 
   void _undo() {
+    if (_exporting || _loadingDesign) return;
     if (_undoStack.isEmpty) return;
     final previous = _undoStack.removeLast();
     _redoStack.add(_snapshot());
@@ -924,6 +997,7 @@ _TextLayer(
   }
 
   void _redo() {
+    if (_exporting || _loadingDesign) return;
     if (_redoStack.isEmpty) return;
     final next = _redoStack.removeLast();
     _undoStack.add(_snapshot());
@@ -956,9 +1030,7 @@ _TextLayer(
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
-  void _onNamesChange() {
-    if (mounted) setState(() => _recipientIndex = 0);
-  }
+
 
   List<Map<String, dynamic>> _asMaps(dynamic raw) {
     if (raw is! List) return [];
@@ -1003,7 +1075,7 @@ _TextLayer(
 
   Future<void> _changeOrganization(String? id) async {
     if (id == null || id == _organizationId) return;
-    if (!await _confirmDiscardChanges()) return;
+    if (!await _confirmDiscardChanges() || !mounted) return;
     _draftTimer?.cancel();
     leave_guard.setUnsaved(false);
     _libraryReady = false;
@@ -1014,9 +1086,21 @@ _TextLayer(
       _attendees = [];
       _selectedUsers.clear();
       _hasLoadedAttendees = false;
-      _names.clear();
+      _recipientIndex = 0;
+      _loadingAttendees = false;
       _dataError = null;
     });
+    _loadingDesign = true;
+    try {
+      await _applySavedDesign(_defaultDesign);
+      if (!mounted) return;
+      _applyEventContext();
+      _undoStack.clear();
+      _redoStack.clear();
+    } finally {
+      _loadingDesign = false;
+    }
+    if (!mounted) return;
     await _loadTemplateLibrary();
     await _loadEvents();
   }
@@ -1056,7 +1140,7 @@ _TextLayer(
       _loadingAttendees = true;
       _attendees = [];
       _selectedUsers.clear();
-      _names.clear();
+      _recipientIndex = 0;
       _hasLoadedAttendees = false;
       _dataError = null;
     });
@@ -1066,27 +1150,25 @@ _TextLayer(
         params: {'p_organization_id': orgId, 'p_event_id': eventId},
       );
       if (!mounted || _organizationId != orgId || _eventId != eventId) return;
-      final people = _asMaps(raw);
-      final event = _events.firstWhere((e) => e['id'].toString() == eventId);
-      final organization = _organizations.firstWhere(
-        (o) => o['id'].toString() == orgId,
-      );
+      // Collapse duplicate check-in rows by user ID, not by name.
+      final byUser = <String, Map<String, dynamic>>{};
+      var invalidRows = 0;
+      for (final person in _asMaps(raw)) {
+        final uid = person['user_id']?.toString().trim() ?? '';
+        final name = person['name']?.toString().trim() ?? '';
+        if (uid.isEmpty || name.isEmpty) { invalidRows++; continue; }
+        byUser.putIfAbsent(uid, () => {...person, 'user_id': uid, 'name': name});
+      }
       setState(() {
-        _attendees = people;
-        _selectedUsers.addAll(people.map((p) => p['user_id'].toString()));
+        _attendees = byUser.values.toList();
+        _selectedUsers.addAll(byUser.keys);
+        if (invalidRows > 0) {
+          _dataError = '$invalidRows attendance row(s) lacked a user ID or name and were excluded. Check the attendance records.';
+        }
         _loadingAttendees = false;
         _hasLoadedAttendees = true;
-        _layers.firstWhere((l) => l.id == 'org').text.text =
-            organization['name'].toString();
-        _layers.firstWhere((l) => l.id == 'event').text.text = event['title']
-            .toString();
-        final start = DateTime.tryParse(event['starts_at']?.toString() ?? '');
-        if (start != null) {
-          final date = start.toLocal();
-          _layers.firstWhere((l) => l.id == 'date').text.text =
-              _longDate(date);
-        }
-        _updateSelectedNames();
+        _applyEventContext();
+        _recipientIndex = 0;
       });
     } catch (error) {
       if (mounted && _eventId == eventId) {
@@ -1098,175 +1180,151 @@ _TextLayer(
     }
   }
 
-  void _updateSelectedNames() {
-    _names.text = _attendees
-        .where((a) => _selectedUsers.contains(a['user_id'].toString()))
-        .map((a) => a['name'].toString().trim())
-        .where((n) => n.isNotEmpty)
-        .toSet()
-        .join('\n');
-    _recipientIndex = 0;
+
+
+  String _checkInLabel(dynamic value) {
+    final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    if (date == null) return value?.toString() ?? '—';
+    final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
+    final minute = date.minute.toString().padLeft(2, '0');
+    return '${_longDate(date)} · $hour:$minute ${date.hour < 12 ? 'AM' : 'PM'}';
   }
 
   Widget _supabasePanel() {
     final canUse = !_loadingOrganizations && _organizationId != null;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Verified attendees from KAISA',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Only published events assigned to your organization and checked-in Tier 2 residents are eligible.',
-            ),
-            if (_loadingOrganizations || _loadingEvents || _loadingAttendees)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: LinearProgressIndicator(),
-              ),
-            if (_dataError != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(
-                  _dataError!,
-                  style: const TextStyle(color: Colors.red),
-                ),
-              ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: ValueKey('organization_$_organizationId'),
-              initialValue: _organizationId,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Authorized organization',
-                border: OutlineInputBorder(),
-              ),
-              items: _organizations
-                  .map(
-                    (o) => DropdownMenuItem<String>(
-                      value: o['id'].toString(),
-                      child: Text(
-                        o['name'].toString(),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: widget.organizationId != null
-                  ? null
-                  : _changeOrganization,
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: ValueKey('event_$_organizationId-$_eventId'),
-              initialValue: _eventId,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Organization event',
-                border: OutlineInputBorder(),
-              ),
-              items: _events
-                  .map(
-                    (e) => DropdownMenuItem<String>(
-                      value: e['id'].toString(),
-                      child: Text(
-                        e['title'].toString(),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  )
-                  .toList(),
-              onChanged: canUse && !_loadingEvents ? _loadAttendees : null,
-            ),
-            if (canUse && !_loadingEvents && _events.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 10),
-                child: Text(
-                  'No published events with an attendance-session assignment for this organization.',
-                ),
-              ),
-            if (_hasLoadedAttendees) ...[
-              const SizedBox(height: 12),
-              Text(
-                '${_selectedUsers.length} selected of ${_attendees.length} verified, checked-in attendees',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              if (_attendees.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Text(
-                    'No verified check-ins found. Complete QR check-in and Tier 2 verification first.',
-                  ),
-                ),
-              if (_attendees.isNotEmpty) ...[
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _selectedUsers.addAll(
-                          _attendees.map((p) => p['user_id'].toString()),
-                        );
-                        _updateSelectedNames();
-                      }),
-                      child: const Text('Select all'),
-                    ),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _selectedUsers.clear();
-                        _updateSelectedNames();
-                      }),
-                      child: const Text('Clear selection'),
-                    ),
-                  ],
-                ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 240),
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: [
-                      for (final a in _attendees)
-                        CheckboxListTile(
-                          dense: true,
-                          title: Text(a['name'].toString()),
-                          subtitle: Text(
-                            'Checked in: ${a['checked_in_at'] ?? '-'}',
-                          ),
-                          value: _selectedUsers.contains(
-                            a['user_id'].toString(),
-                          ),
-                          onChanged: (checked) => setState(() {
-                            final uid = a['user_id'].toString();
-                            if (checked == true) {
-                              _selectedUsers.add(uid);
-                            } else {
-                              _selectedUsers.remove(uid);
-                            }
-                            _updateSelectedNames();
-                          }),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ],
-        ),
+    final loading = _loadingOrganizations || _loadingEvents || _loadingAttendees;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('Certificate recipients', style: TextStyle(fontSize: 15,
+        fontWeight: FontWeight.w700, color: _studioInk)),
+      const SizedBox(height: 5),
+      const Text('Only verified Tier 2 residents with eligible event check-ins.',
+        style: TextStyle(fontSize: 12)),
+      const SizedBox(height: 14),
+      if (loading) const LinearProgressIndicator(),
+      if (_dataError != null) ...[
+        const SizedBox(height: 8),
+        Text(_dataError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+      ],
+      DropdownButtonFormField<String>(
+        key: ValueKey('organization_$_organizationId'),
+        initialValue: _organizationId,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Authorized organization'),
+        items: _organizations.map((o) => DropdownMenuItem<String>(
+          value: o['id'].toString(), child: Text(o['name'].toString(),
+            overflow: TextOverflow.ellipsis))).toList(),
+        onChanged: widget.organizationId != null || loading || _templatesBusy || _exporting
+            ? null : _changeOrganization,
       ),
-    );
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        key: ValueKey('event_$_organizationId-$_eventId'),
+        initialValue: _eventId,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Organization event'),
+        items: _events.map((e) => DropdownMenuItem<String>(
+          value: e['id'].toString(), child: Text(e['title'].toString(),
+            overflow: TextOverflow.ellipsis))).toList(),
+        onChanged: canUse && !loading && !_templatesBusy && !_exporting ? _loadAttendees : null,
+      ),
+      const SizedBox(height: 14),
+      if (canUse && !loading && _events.isEmpty)
+        const Text('No eligible published events for this organization.', style: TextStyle(fontSize: 12))
+      else if (!_hasLoadedAttendees && !loading)
+        const Text('Choose an event to load verified recipients.', style: TextStyle(fontSize: 12))
+      else if (_hasLoadedAttendees) ...[
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: _studioMint, borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: _studioLine)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.verified_user_outlined, color: _studioBrand, size: 22),
+            const SizedBox(height: 6),
+            Text('${_attendees.length}', style: const TextStyle(fontSize: 27,
+              fontWeight: FontWeight.w800, color: _studioBrand)),
+            const Text('Eligible attendees', style: TextStyle(fontSize: 12)),
+            const Divider(height: 20),
+            Text('${_selectedUsers.length} included · ${_attendees.length - _selectedUsers.length} excluded',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        if (_attendees.isEmpty)
+          const Text('No verified check-ins found. Complete attendance and Tier 2 verification first.',
+            style: TextStyle(fontSize: 12))
+        else ...[
+          FilledButton.icon(onPressed: _exporting ? null : _manageRecipients,
+            icon: const Icon(Icons.people_outline, size: 18),
+            label: const Text('Manage recipients')),
+          const SizedBox(height: 7),
+          OutlinedButton.icon(onPressed: _exporting ? null : () => _export(print: false),
+            icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+            label: const Text('Review & export')),
+          const SizedBox(height: 8),
+          const Text('Search, filter and select attendees in the recipient manager. You can review the selection again before exporting.',
+            style: TextStyle(fontSize: 11)),
+        ],
+      ],
+    ]);
+  }
+
+  String get _recipientEventName {
+    for (final e in _events) {
+      if (e['id'].toString() == _eventId) return e['title'].toString();
+    }
+    return 'Organization event';
+  }
+
+  Future<Set<String>?> _reviewRecipients({required bool export, bool print = false}) async {
+    if (_recipientDialogOpen || _exporting) return null;
+    if (!_hasLoadedAttendees || _eventId == null || _attendees.isEmpty || _loadingAttendees) {
+      setState(() {
+        _studioTool = 5;
+        _showTools = true;
+        _message = 'Choose an organization event with verified check-ins first.';
+      });
+      return null;
+    }
+    final eventId = _eventId;
+    final orgId = _organizationId;
+    _recipientDialogOpen = true;
+    try {
+      final result = await showDialog<Set<String>>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _CertificateRecipientDialog(
+          attendees: List<Map<String, dynamic>>.of(_attendees),
+          selected: Set<String>.of(_selectedUsers),
+          eventName: _recipientEventName,
+          dateLabel: _checkInLabel,
+          export: export,
+          print: print,
+          maxExport: _maxExportRecipients,
+        ),
+      );
+      if (!mounted || orgId != _organizationId || eventId != _eventId || result == null) return null;
+      return result.intersection(_attendees.map((a) => a['user_id'].toString()).toSet());
+    } finally {
+      _recipientDialogOpen = false;
+    }
+  }
+
+  void _commitRecipients(Set<String> selected) {
+    setState(() {
+      _selectedUsers..clear()..addAll(selected);
+      _recipientIndex = 0;
+    });
+  }
+
+  Future<void> _manageRecipients() async {
+    final selected = await _reviewRecipients(export: false);
+    if (selected != null && mounted) _commitRecipients(selected);
   }
 
   @override
   void dispose() {
     _draftTimer?.cancel();
     leave_guard.setUnsaved(false);
-    _names.removeListener(_onNamesChange);
-    _names.dispose();
     for (final layer in _layers) {
       layer.text.removeListener(_refresh);
       layer.text.dispose();
@@ -1446,7 +1504,7 @@ _TextLayer(
     'Montserrat Thin Italic': 'MontserratThinItalic',
   };
 
-  
+
 
   Future<bool> _loadBundledFont(String name) async {
     if (_namedFontBytes.containsKey(name)) return true;
@@ -1527,7 +1585,7 @@ _TextLayer(
   PdfColor _pdfColor(Color color) =>
       PdfColor(color.r, color.g, color.b, color.a);
 
- pw.Font _pdfFont(
+pw.Font _pdfFont(
   _TextLayer e, {
   required bool bold,
   pw.Font? custom,
@@ -1587,6 +1645,7 @@ _TextLayer(
   }
 
   void _copySelectedObject() {
+    if (_exporting) return;
     if (_editingTextField) return;
     if (_selectedImageId == 'kaisa_default') {
       if (_kaisaLogoBytes == null) return;
@@ -1617,6 +1676,7 @@ _TextLayer(
   }
 
   void _pasteCopiedObject() {
+    if (_exporting) return;
     if (_editingTextField || _copiedObject == null) return;
     _checkpoint();
     final copied = _copiedObject!;
@@ -1684,7 +1744,7 @@ _TextLayer(
     margin: EdgeInsets.zero,
     clipBehavior: Clip.antiAlias,
     child: ExpansionTile(
-      
+
       initiallyExpanded: _layersExpanded,
       onExpansionChanged: (expanded) {
         setState(() {
@@ -1709,7 +1769,7 @@ _TextLayer(
                 child: OutlinedButton.icon(
                   onPressed: _addTextLayer,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add text'),
+                  label: const Text('Text'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1717,7 +1777,7 @@ _TextLayer(
                 child: OutlinedButton.icon(
                   onPressed: _addLogo,
                   icon: const Icon(Icons.add_photo_alternate_outlined),
-                  label: const Text('Add image'),
+                  label: const Text('Image'),
                 ),
               ),
             ],
@@ -1825,7 +1885,7 @@ _TextLayer(
                 child: OutlinedButton.icon(
                   onPressed: _removeSelectedObject,
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Remove selected'),
+                  label: const Text('Remove'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1956,14 +2016,7 @@ _TextLayer(
     );
   }
 
-  void _applyDesign(int design) {
-    _checkpoint();
-    setState(() {
-      _design = design;
-      _background = null;
-      _backgroundName = null;
-    });
-  }
+
 
   pw.Widget _pdfDecoration() {
     if (!_showKaisaBorder) return pw.Container(color: PdfColors.white);
@@ -1986,15 +2039,14 @@ _TextLayer(
     );
   }
 
-  Future<Uint8List> _makePdf() async {
-    final recipients = _recipients;
+  Future<Uint8List> _makePdf(List<String> recipients) async {
 
     if (recipients.isEmpty) {
       throw StateError('Enter at least one recipient name.');
     }
 
-    if (recipients.length > 200) {
-      throw StateError('Maximum 200 recipients per batch.');
+    if (recipients.length > _maxExportRecipients) {
+      throw StateError('Maximum $_maxExportRecipients recipients per batch.');
     }
 
     for (final fontName in _layers.map((layer) => layer.font).toSet()) {
@@ -2008,6 +2060,10 @@ _TextLayer(
     final document = pw.Document(compress: true);
 
     final bg = _background == null ? null : pw.MemoryImage(_background!);
+    final kaisaImage = _kaisaLogoBytes == null ? null : pw.MemoryImage(_kaisaLogoBytes!);
+    final logoImages = <String, pw.MemoryImage>{
+      for (final logo in _logos) logo.id: pw.MemoryImage(logo.bytes),
+    };
 
     final customFont = _customFontBytes == null
         ? null
@@ -2046,13 +2102,13 @@ _TextLayer(
                 ),
               ],
               for (final id in _zOrder) ...[
-                if (id == 'kaisa_default' && _showKaisaLogo && _kaisaLogoBytes != null)
+                if (id == 'kaisa_default' && _showKaisaLogo && kaisaImage != null)
                   pw.Positioned(
                     left: _kaisaLogoX * _pageWidth,
                     top: _kaisaLogoY * _pageHeight,
                     child: pw.SizedBox(
                       width: _kaisaLogoWidth * _pageWidth,
-                      child: pw.Image(pw.MemoryImage(_kaisaLogoBytes!), fit: pw.BoxFit.contain),
+                      child: pw.Image(kaisaImage, fit: pw.BoxFit.contain),
                     ),
                   ),
                 if (_imageFor(id) case final logo? when logo.visible)
@@ -2061,7 +2117,7 @@ _TextLayer(
                     top: logo.y * _pageHeight,
                     child: pw.SizedBox(
                       width: logo.width * _pageWidth,
-                      child: pw.Image(pw.MemoryImage(logo.bytes), fit: pw.BoxFit.contain),
+                      child: pw.Image(logoImages[logo.id]!, fit: pw.BoxFit.contain),
                     ),
                   ),
                 if (_textFor(id) case final layer? when layer.visible)
@@ -2098,33 +2154,33 @@ _TextLayer(
   }
 
   Future<void> _export({required bool print}) async {
-    if (_exporting) return;
-    if (!_hasLoadedAttendees || _selectedUsers.isEmpty || _eventId == null) {
-      setState(
-        () => _message =
-            'Select an organization event and at least one verified checked-in attendee before exporting.',
-      );
+    if (_exporting || _recipientDialogOpen || _templatesBusy || _loadingDesign) return;
+    if (_hasLoadedAttendees && _attendees.isNotEmpty &&
+        !_layers.any((layer) => layer.visible && layer.text.text.contains('{recipient}'))) {
+      setState(() => _message = 'Add {recipient} to a visible text layer before exporting personalized certificates.');
       return;
     }
-    setState(() {
-      _exporting = true;
-      _message = null;
-    });
+    final orgId = _organizationId;
+    final eventId = _eventId;
+    final selected = await _reviewRecipients(export: true, print: print);
+    if (!mounted || selected == null || selected.isEmpty ||
+        orgId != _organizationId || eventId != _eventId) return;
+    final names = _namesForSelection(selected);
+    if (names.isEmpty || names.length > _maxExportRecipients) return;
+    // The dialog returns a selection only after the explicit confirmation.
+    FocusManager.instance.primaryFocus?.unfocus();
+    _commitRecipients(selected);
+    setState(() { _exporting = true; _message = null; });
     try {
-      final bytes = await _makePdf();
+      final bytes = await _makePdf(names);
+      if (!mounted) return;
       if (print) {
-        await Printing.layoutPdf(
-          onLayout: (_) async => bytes,
-          name: 'KAISA Certificates',
-        );
+        await Printing.layoutPdf(onLayout: (_) async => bytes, name: 'KAISA Certificates');
       } else {
-        await Printing.sharePdf(
-          bytes: bytes,
-          filename: 'kaisa_certificates.pdf',
-        );
+        await Printing.sharePdf(bytes: bytes, filename: 'kaisa_certificates.pdf');
       }
     } catch (e) {
-      if (mounted) setState(() => _message = e.toString());
+      if (mounted) setState(() => _message = 'Certificate export failed: $e');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -2144,48 +2200,48 @@ _TextLayer(
         child: ClipRect(
           child: Stack(
             children: [
-                             Positioned.fill(
-                 child: Container(
-                   decoration: BoxDecoration(
-                     color: Colors.white,
-                     image: _background == null ? null : DecorationImage(
-                       image: MemoryImage(_background!), fit: BoxFit.fill),
-                   ),
-                   child: _showKaisaBorder ? Stack(children: [
-                     Positioned.fill(child: Container(
-                       margin: EdgeInsets.all(22 * scale),
-                       decoration: BoxDecoration(border: Border.all(
-                         color: _forest, width: 4 * scale)),
-                     )),
-                     Positioned.fill(child: Container(
-                       margin: EdgeInsets.all(31 * scale),
-                       decoration: BoxDecoration(border: Border.all(
-                         color: _gold, width: 1.5 * scale)),
-                     )),
-                   ]) : null,
-                 ),
-               ),
+                            Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    image: _background == null ? null : DecorationImage(
+                      image: MemoryImage(_background!), fit: BoxFit.fill),
+                  ),
+                  child: _showKaisaBorder ? Stack(children: [
+                    Positioned.fill(child: Container(
+                      margin: EdgeInsets.all(22 * scale),
+                      decoration: BoxDecoration(border: Border.all(
+                        color: _forest, width: 4 * scale)),
+                    )),
+                    Positioned.fill(child: Container(
+                      margin: EdgeInsets.all(31 * scale),
+                      decoration: BoxDecoration(border: Border.all(
+                        color: _gold, width: 1.5 * scale)),
+                    )),
+                  ]) : null,
+                ),
+              ),
               for (final id in _zOrder) ...[
-               if (id == 'kaisa_default' && _showKaisaLogo && _kaisaLogoBytes != null)
-                 Positioned(
-                   left: _kaisaLogoX * w, top: _kaisaLogoY * h,
-                   width: _kaisaLogoWidth * w,
-                   child: GestureDetector(
-                                           onTap: () => _selectImageLayer('kaisa_default'),
+              if (id == 'kaisa_default' && _showKaisaLogo && _kaisaLogoBytes != null)
+                Positioned(
+                  left: _kaisaLogoX * w, top: _kaisaLogoY * h,
+                  width: _kaisaLogoWidth * w,
+                  child: GestureDetector(
+                                          onTap: () => _selectImageLayer('kaisa_default'),
                       onPanStart: (_) { _checkpoint(); _selectImageLayer('kaisa_default'); },
                       onPanUpdate: (details) => setState(() {
                         _kaisaLogoX = (_kaisaLogoX + details.delta.dx / w)
-                           .clamp(0.0, 1 - _kaisaLogoWidth);
-                       _kaisaLogoY = (_kaisaLogoY + details.delta.dy / h)
-                           .clamp(0.0, .95);
-                     }),
-                                           child: Container(
+                          .clamp(0.0, 1 - _kaisaLogoWidth);
+                      _kaisaLogoY = (_kaisaLogoY + details.delta.dy / h)
+                          .clamp(0.0, .95);
+                    }),
+                                          child: Container(
                         decoration: BoxDecoration(border: _selectedImageId == 'kaisa_default'
                           ? Border.all(color: _forest, width: 2) : null),
                         child: Image.memory(_kaisaLogoBytes!, fit: BoxFit.contain),
                       ),
-                   ),
-                 ),
+                  ),
+                ),
 // Uploaded image layers sit above the template, below text.
               if (_imageFor(id) case final logo? when logo.visible)
   Positioned(
@@ -2194,24 +2250,24 @@ _TextLayer(
                   width: logo.width * w,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                                         onTap: () => _selectImageLayer(logo.id),
-                     onPanStart: (_) { _checkpoint(); _selectImageLayer(logo.id); },
-                     onPanUpdate: (details) => setState(() {
-                       logo.x = (logo.x + details.delta.dx / w).clamp(
+                                        onTap: () => _selectImageLayer(logo.id),
+                    onPanStart: (_) { _checkpoint(); _selectImageLayer(logo.id); },
+                    onPanUpdate: (details) => setState(() {
+                      logo.x = (logo.x + details.delta.dx / w).clamp(
                         0.0,
                         1.0 - logo.width,
                       );
                       logo.y = (logo.y + details.delta.dy / h).clamp(0.0, 0.95);
                     }),
-                                         child: Container(
-                       decoration: BoxDecoration(border: _selectedImageId == logo.id
-                         ? Border.all(color: _forest, width: 2) : null),
-                       child: Image.memory(
-                         logo.bytes,
-                         fit: BoxFit.contain,
-                         gaplessPlayback: true,
-                       ),
-                     ),
+                                        child: Container(
+                      decoration: BoxDecoration(border: _selectedImageId == logo.id
+                        ? Border.all(color: _forest, width: 2) : null),
+                      child: Image.memory(
+                        logo.bytes,
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                      ),
+                    ),
                   ),
                 ),
                 if (_textFor(id) case final layer? when layer.visible)
@@ -2289,13 +2345,13 @@ _TextLayer(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
 
-         if (_selectedImageId != null) ...[
-           Text('Selected image', style: Theme.of(context).textTheme.titleMedium),
-           const SizedBox(height: 8),
-           const Text('Drag the image on the canvas to move it. Use Layers to hide or remove it.'),
-           const SizedBox(height: 10),
-           const Text('Image size'),
-           Slider(
+        if (_selectedImageId != null) ...[
+          Text('Selected image', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          const Text('Drag the image on the canvas to move it. Use Layers to hide or remove it.'),
+          const SizedBox(height: 10),
+          const Text('Image size'),
+          Slider(
   value: (_selectedImageId == 'kaisa_default'
           ? _kaisaLogoWidth
           : _logos.firstWhere(
@@ -2326,10 +2382,10 @@ _TextLayer(
     });
   },
 ),
-         ] else ...[
+        ] else ...[
         const SizedBox(height: 16),
         TextFormField(
-          key: ValueKey('label_${e.id}'),
+          key: ValueKey('label_${e.id}_$_designRevision'),
           initialValue: e.label,
           decoration: const InputDecoration(labelText: 'Layer name'),
           onChanged: (value) { _checkpoint(); setState(() => e.label = value); },
@@ -2342,6 +2398,7 @@ _TextLayer(
           maxLines: 3,
           decoration: InputDecoration(
             labelText: 'Edit ${e.label}',
+            helperMaxLines: 3,
             helperText: e.id == 'recipient'
                 ? 'Use {recipient} to insert each attendee name.'
                 : null,
@@ -2430,7 +2487,7 @@ _TextLayer(
           max: 64,
           divisions: 55,
           onChangeStart: (_) => _checkpoint(),
-           onChanged: (v) => setState(() => e.size = v),
+          onChanged: (v) => setState(() => e.size = v),
         ),
         const SizedBox(height: 4),
         const Text('Alignment'),
@@ -2517,7 +2574,7 @@ _TextLayer(
                 min: 0,
                 max: .96,
                 onChangeStart: (_) => _checkpoint(),
-                 onChanged: (v) => setState(() => e.y = v),
+                onChanged: (v) => setState(() => e.y = v),
               ),
             ),
           ], // Row children
@@ -2528,14 +2585,19 @@ _TextLayer(
         ], // ExpansionTile children
         ), // ExpansionTile
         ), // Card
-         ], // Text controls else spread
+        ], // Text controls else spread
       ], // Control panel Column children
     );
   }
 
   static const _studioGreen = Color(0xFF00301B);
-  static const _studioSurface = Color(0xFFEEF1FF);
-  static const _studioLine = Color(0xFFC0C9C0);
+  static const _studioBrand = Color(0xFF00492C);
+  static const _studioAccent = Color(0xFFFBBA16);
+  static const _studioSurface = Color(0xFFE5ECE7);
+  static const _studioPanelColor = Color(0xFFF7FAF8);
+  static const _studioMint = Color(0xFFEAF5EE);
+  static const _studioLine = Color(0xFFD6E2DA);
+  static const _studioInk = Color(0xFF183C2A);
   int _studioTool = 4;
   bool _showTools = true;
   bool _showProperties = true;
@@ -2580,19 +2642,19 @@ _TextLayer(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-         SwitchListTile.adaptive(
-           title: const Text('Show default KAISA logo'),
-           value: _showKaisaLogo,
-           onChanged: (value) { _checkpoint(); setState(() { _showKaisaLogo = value; if (!value && _selectedImageId == 'kaisa_default') _selectedImageId = null; }); },
-         ),
-         SwitchListTile.adaptive(
-           title: const Text('Show KAISA green-and-gold border'),
-           value: _showKaisaBorder,
-           onChanged: (value) { _checkpoint(); setState(() => _showKaisaBorder = value); },
-         ),
-         if (_showKaisaLogo) ...[
-           const Text('KAISA logo size'),
-           Slider(
+        SwitchListTile.adaptive(
+          title: const Text('Show default KAISA logo'),
+          value: _showKaisaLogo,
+          onChanged: (value) { _checkpoint(); setState(() { _showKaisaLogo = value; if (!value && _selectedImageId == 'kaisa_default') _selectedImageId = null; }); },
+        ),
+        SwitchListTile.adaptive(
+          title: const Text('Show KAISA green-and-gold border'),
+          value: _showKaisaBorder,
+          onChanged: (value) { _checkpoint(); setState(() => _showKaisaBorder = value); },
+        ),
+        if (_showKaisaLogo) ...[
+          const Text('KAISA logo size'),
+          Slider(
   value: _kaisaLogoWidth.clamp(0.05, 0.40).toDouble(),
   min: 0.05,
   max: 0.40,
@@ -2606,7 +2668,7 @@ _TextLayer(
     });
   },
 ),
-         ],
+        ],
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _pickBackground,
@@ -2626,7 +2688,7 @@ _TextLayer(
             }); },
             child: const Text('Use simple built-in border'),
           ),
-                                   ],
+                                  ],
                 ),
               ),
             ],
@@ -2640,49 +2702,168 @@ _TextLayer(
     return 'Untitled certificate';
   }
 
-  Widget _studioHeader() => Material(
-    color: Colors.white,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _studioLine))),
-      child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        IconButton(tooltip: 'Back to dashboard', onPressed: _backToDashboard, icon: const Icon(Icons.arrow_back)),
-        const Text('E-Certificate Studio', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-        Container(constraints: const BoxConstraints(maxWidth: 190), padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: _studioSurface, borderRadius: BorderRadius.circular(5)), child: Text(_studioTemplateName, overflow: TextOverflow.ellipsis)),
-        IconButton(tooltip: 'Undo (Ctrl+Z)', onPressed: _undoStack.isEmpty ? null : _undo, icon: const Icon(Icons.undo)),
-        IconButton(tooltip: 'Redo (Ctrl+Y)', onPressed: _redoStack.isEmpty ? null : _redo, icon: const Icon(Icons.redo)),
-        Text(_hasUncommittedEdits ? 'Unsaved edits · $_draftStatus' : _draftStatus, style: const TextStyle(fontSize: 12)),
-        TextButton.icon(onPressed: _libraryReady && !_templatesBusy ? () => _saveTemplate() : null, icon: const Icon(Icons.save_outlined), label: Text(_activeTemplateId == null ? 'Save template' : 'Save changes')),
-        TextButton.icon(onPressed: _libraryReady && !_templatesBusy ? () => _saveTemplate(saveAs: true) : null, icon: const Icon(Icons.copy_outlined), label: const Text('Save as new')),
-        TextButton.icon(onPressed: _exporting ? null : () => _export(print: true), icon: const Icon(Icons.print_outlined), label: const Text('Print')),
-        FilledButton.icon(onPressed: _exporting ? null : () => _export(print: false), icon: const Icon(Icons.picture_as_pdf_outlined), label: Text(_exporting ? 'Exporting…' : 'Export PDF')),
-      ]),
-    ),
-  );
+  // Keep a single, fixed-height toolbar. Secondary actions move into a menu
+  // at smaller widths instead of wrapping to a mostly empty second row.
+  Widget _headerIcon(String tooltip, IconData icon, VoidCallback? action) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: action,
+      icon: Icon(icon, size: 20),
+      color: Colors.white,
+      disabledColor: Colors.white38,
+      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+      padding: EdgeInsets.zero,
+    );
+  }
 
-  Widget _toolButton(int i, {bool mobile = false}) => Padding(
-    padding: const EdgeInsets.all(3),
-    child: Material(
-      color: _studioTool == i ? _studioGreen : Colors.transparent,
-      borderRadius: BorderRadius.circular(5),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(5),
-        onTap: () => setState(() { _studioTool = i; _showTools = true; }),
-        child: SizedBox(width: mobile ? 76 : 72, height: 60, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(_toolIcons[i], size: 21, color: _studioTool == i ? Colors.white : _studioGreen),
-          const SizedBox(height: 4),
-          Text(_toolNames[i], style: TextStyle(fontSize: 10, color: _studioTool == i ? Colors.white : _studioGreen)),
-        ])),
+  Widget _studioHeader({required bool desktop}) {
+    final canSave = _libraryReady && !_templatesBusy;
+    final status = _hasUncommittedEdits
+        ? 'Unsaved edits · $_draftStatus'
+        : _draftStatus;
+    final buttonStyle = TextButton.styleFrom(
+      foregroundColor: Colors.white,
+      disabledForegroundColor: Colors.white38,
+      minimumSize: const Size(0, 38),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+    return Material(
+      color: _studioGreen,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 1120;
+        return SizedBox(
+          height: 60,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(children: [
+              _headerIcon('Back to dashboard', Icons.arrow_back_rounded, _backToDashboard),
+              if (wide) ...[
+                const SizedBox(width: 4),
+                Container(
+                  width: 34, height: 34,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7)),
+                  child: Image.asset('assets/images/kaisa_logo.png', fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(Icons.workspace_premium_outlined, color: _studioBrand)),
+                ),
+                const SizedBox(width: 9),
+              ],
+              Expanded(child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(wide ? 'KAISA · E-Certificate Studio' : 'E-Certificate Studio',
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 3),
+                  Tooltip(message: '$_studioTemplateName · $status', child: Text(
+                    '$_studioTemplateName · $status', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: _hasUncommittedEdits ? _studioAccent : const Color(0xFFBCD7C8)),
+                  )),
+                ],
+              )),
+              if (desktop) ...[
+                _headerIcon(_showTools ? 'Hide tools panel' : 'Show tools panel', Icons.view_sidebar_outlined,
+                  () => setState(() => _showTools = !_showTools)),
+                _headerIcon(_showProperties ? 'Hide properties' : 'Show properties', Icons.tune_rounded,
+                  () => setState(() => _showProperties = !_showProperties)),
+              ],
+              if (wide) ...[
+                const SizedBox(width: 4),
+                _headerIcon('Undo (Ctrl+Z)', Icons.undo_rounded, _undoStack.isEmpty ? null : _undo),
+                _headerIcon('Redo (Ctrl+Y)', Icons.redo_rounded, _redoStack.isEmpty ? null : _redo),
+                const SizedBox(height: 26, child: VerticalDivider(width: 14, color: Color(0xFF46765B))),
+                TextButton.icon(style: buttonStyle, onPressed: canSave ? () => _saveTemplate() : null,
+                  icon: const Icon(Icons.save_outlined, size: 18), label: const Text('Save')),
+                TextButton.icon(style: buttonStyle, onPressed: canSave ? () => _saveTemplate(saveAs: true) : null,
+                  icon: const Icon(Icons.copy_outlined, size: 18), label: const Text('Save as new')),
+                TextButton.icon(style: buttonStyle, onPressed: _exporting ? null : () => _export(print: true),
+                  icon: const Icon(Icons.print_outlined, size: 18), label: const Text('Print')),
+              ] else ...[
+                PopupMenuButton<String>(
+                  tooltip: 'Studio actions',
+                  icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'undo': _undo(); break;
+                      case 'redo': _redo(); break;
+                      case 'save': _saveTemplate(); break;
+                      case 'saveAs': _saveTemplate(saveAs: true); break;
+                      case 'print': _export(print: true); break;
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'undo', enabled: _undoStack.isNotEmpty, child: const Text('Undo')),
+                    PopupMenuItem(value: 'redo', enabled: _redoStack.isNotEmpty, child: const Text('Redo')),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(value: 'save', enabled: canSave, child: const Text('Save template')),
+                    PopupMenuItem(value: 'saveAs', enabled: canSave, child: const Text('Save as new')),
+                    PopupMenuItem(value: 'print', enabled: !_exporting, child: const Text('Print')),
+                  ],
+                ),
+              ],
+              const SizedBox(width: 4),
+              if (constraints.maxWidth >= 520)
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: _studioAccent, foregroundColor: _studioGreen,
+                    minimumSize: const Size(0, 38), padding: const EdgeInsets.symmetric(horizontal: 12),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  onPressed: _exporting ? null : () => _export(print: false),
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                  label: Text(_exporting ? 'Exporting…' : 'Export PDF'),
+                )
+              else
+                Tooltip(message: 'Export PDF', child: IconButton(
+                  style: IconButton.styleFrom(backgroundColor: _studioAccent, foregroundColor: _studioGreen),
+                  onPressed: _exporting ? null : () => _export(print: false),
+                  icon: _exporting ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.picture_as_pdf_outlined),
+                )),
+            ]),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _toolButton(int i, {bool mobile = false}) {
+    final active = _studioTool == i && (mobile || _showTools);
+    return Padding(
+      padding: const EdgeInsets.all(3),
+      child: Tooltip(
+        message: _toolNames[i],
+        child: Material(
+          color: active ? const Color(0xFF176044) : Colors.transparent,
+          borderRadius: BorderRadius.circular(7),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(7),
+            onTap: () => setState(() { _studioTool = i; _showTools = true; }),
+            child: SizedBox(width: mobile ? 72 : 66, height: 52, child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(_toolIcons[i], size: 21, color: active ? _studioAccent : const Color(0xFFD6E4DD)),
+                const SizedBox(height: 4),
+                Text(_toolNames[i], style: TextStyle(fontSize: 10, color: Colors.white,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
+              ],
+            )),
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _toolContent() {
     switch (_studioTool) {
       case 0: return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('Built-in designs', style: TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        ListTile(dense: true, selected: _background == null, leading: const Icon(Icons.article_outlined), title: const Text('KAISA built-in design'), onTap: () => _applyDesign(0)),
+        ListTile(dense: true, selected: _activeTemplateId == null,
+          leading: const Icon(Icons.restart_alt_rounded),
+          title: const Text('New / original design'),
+          subtitle: const Text('Reset all layers and styling'),
+          onTap: _templatesBusy || _templatesLoading ? null : _resetToDefault),
         const Divider(), _myTemplatesPanel(),
       ]);
       case 1: return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2697,20 +2878,29 @@ _TextLayer(
       ]);
       case 3: return _backgroundTools();
       case 4: return _layerNavigator();
-      default: return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _supabasePanel(), const SizedBox(height: 12),
-        Text('${_recipients.length} unique recipient(s)', style: const TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8), TextField(controller: _names, readOnly: true, maxLines: 4, decoration: const InputDecoration(labelText: 'Selected recipient names')),
-      ]);
+      default: return _supabasePanel();
     }
   }
 
-  Widget _studioPanel(String title, Widget child) => Material(
-    color: Colors.white,
+  Widget _studioPanel(String title, Widget child, {VoidCallback? onClose}) => Material(
+    color: _studioPanelColor,
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(padding: const EdgeInsets.fromLTRB(14, 16, 14, 12), child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
-      const Divider(height: 1),
-      Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(12), child: child)),
+      Container(
+        height: 46,
+        padding: const EdgeInsets.only(left: 12, right: 4),
+        decoration: const BoxDecoration(color: _studioMint,
+          border: Border(bottom: BorderSide(color: _studioLine))),
+        child: Row(children: [
+          Expanded(child: Text(title, style: const TextStyle(color: _studioInk, fontSize: 15, fontWeight: FontWeight.w700))),
+          if (onClose != null) IconButton(tooltip: 'Hide $title panel', onPressed: onClose,
+            icon: const Icon(Icons.close_rounded, size: 18), color: _studioBrand),
+        ]),
+      ),
+      Expanded(child: SingleChildScrollView(
+        primary: false,
+        padding: const EdgeInsets.all(10),
+        child: child,
+      )),
     ]),
   );
 
@@ -2728,17 +2918,19 @@ _TextLayer(
   Widget _studioCanvas() => ColoredBox(
     color: _studioSurface,
     child: Column(children: [
-      Padding(padding: const EdgeInsets.all(12), child: Row(children: [
-        const Expanded(child: Text('A4 Landscape', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+      Container(padding: const EdgeInsets.symmetric(horizontal: 8), height: 42,
+        decoration: const BoxDecoration(color: _studioMint, border: Border(bottom: BorderSide(color: _studioLine))),
+        child: Row(children: [
+        const Expanded(child: Text('A4 Landscape', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _studioInk))),
         IconButton(tooltip: 'Zoom out', onPressed: _canvasZoom <= .5 ? null : () => setState(() => _canvasZoom = (_canvasZoom - .25).clamp(.5, 2.5).toDouble()), icon: const Icon(Icons.remove)),
-        TextButton(onPressed: () => setState(() => _canvasZoom = 1), child: Text('${(_canvasZoom * 100).round()}%')),
+        Tooltip(message: 'Fit to screen', child: TextButton(style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5), minimumSize: const Size(44, 36)), onPressed: () => setState(() => _canvasZoom = 1), child: Text(_canvasZoom == 1 ? 'Fit' : '${(_canvasZoom * 100).round()}%'))),
         IconButton(tooltip: 'Zoom in', onPressed: _canvasZoom >= 2.5 ? null : () => setState(() => _canvasZoom = (_canvasZoom + .25).clamp(.5, 2.5).toDouble()), icon: const Icon(Icons.add)),
         IconButton(tooltip: 'Editing help', icon: const Icon(Icons.help_outline), onPressed: () => showDialog<void>(context: context, builder: (context) => AlertDialog(title: const Text('Editing shortcuts'), content: const Text('Click to select. Double-click text to edit. Drag to move. Ctrl+Z: undo. Ctrl+Y: redo. Ctrl+C: copy. Ctrl+V: paste.'), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))]))),
       ])),
       Expanded(child: LayoutBuilder(builder: (context, constraints) {
         final width = (constraints.maxWidth - 24).clamp(0.0, (constraints.maxHeight - 16).clamp(0.0, 2000.0) * _pageWidth / _pageHeight).toDouble();
         if (width < 1) return const SizedBox.shrink();
-        return SingleChildScrollView(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: SizedBox(width: (width * _canvasZoom + 24).clamp(constraints.maxWidth, double.infinity).toDouble(), height: (width * _canvasZoom * _pageHeight / _pageWidth + 16).clamp(constraints.maxHeight, double.infinity).toDouble(), child: Center(child: Container(width: width * _canvasZoom, decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x2200301B), blurRadius: 18, offset: Offset(0, 8))]), child: _certificateCanvas())))));
+        return SingleChildScrollView(primary: false, child: SingleChildScrollView(primary: false, scrollDirection: Axis.horizontal, child: SizedBox(width: (width * _canvasZoom + 24).clamp(constraints.maxWidth, double.infinity).toDouble(), height: (width * _canvasZoom * _pageHeight / _pageWidth + 16).clamp(constraints.maxHeight, double.infinity).toDouble(), child: Center(child: Container(width: width * _canvasZoom, decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x2200301B), blurRadius: 18, offset: Offset(0, 8))]), child: _certificateCanvas())))));
       })),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         IconButton(tooltip: 'Previous recipient', onPressed: _recipientIndex <= 0 ? null : () => setState(() => _recipientIndex--), icon: const Icon(Icons.chevron_left)),
@@ -2749,29 +2941,75 @@ _TextLayer(
   );
 
   Widget _studioBody() => LayoutBuilder(builder: (context, constraints) {
-    final desktop = constraints.maxWidth >= 1000;
-    return Column(children: [
-      _studioHeader(),
-      if (desktop) Material(color: Colors.white, child: Row(children: [
-        TextButton.icon(onPressed: () => setState(() => _showTools = !_showTools), icon: const Icon(Icons.view_sidebar_outlined), label: Text(_showTools ? 'Hide tools' : 'Show tools')),
-        const Spacer(),
-        TextButton.icon(onPressed: () => setState(() => _showProperties = !_showProperties), icon: const Icon(Icons.tune), label: Text(_showProperties ? 'Hide properties' : 'Show properties')),
-      ])),
-      if (_message != null) Material(color: const Color(0xFFFFE9E5), child: Padding(padding: const EdgeInsets.all(10), child: Row(children: [Expanded(child: Text(_message!, style: const TextStyle(color: Colors.red))), IconButton(onPressed: () => setState(() => _message = null), icon: const Icon(Icons.close))]))),
-      Expanded(child: desktop ? Row(children: [
-        Material(color: Colors.white, child: SizedBox(width: 78, child: ListView(children: [for (var i = 0; i < _toolNames.length; i++) _toolButton(i)]))),
-        const VerticalDivider(width: 1, color: _studioLine),
-        if (_showTools) SizedBox(width: 260, child: _studioPanel(_studioTool == 6 ? 'Layers' : _toolNames[_studioTool], _studioTool == 6 ? _layerNavigator() : _toolContent())),
-        const VerticalDivider(width: 1, color: _studioLine),
+    final desktop = constraints.maxWidth >= 1000 && constraints.maxHeight >= 360;
+    final leftWidth = constraints.maxWidth >= 1350 ? 280.0 : 250.0;
+    final rightWidth = constraints.maxWidth >= 1350 ? 300.0 : 275.0;
+    final tool = _studioTool == 6 ? 4 : _studioTool;
+    final leftContent = _studioTool == 6 ? _layerNavigator() : _toolContent();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _studioHeader(desktop: desktop),
+      if (_message != null) Material(
+        color: const Color(0xFFEAF5EE),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          child: Row(children: [
+            const Icon(Icons.info_outline, color: _studioBrand, size: 18),
+            const SizedBox(width: 8),
+            Expanded(child: Text(_message!, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: _studioInk))),
+            IconButton(tooltip: 'Dismiss message', onPressed: () => setState(() => _message = null), icon: const Icon(Icons.close, size: 18)),
+          ]),
+        ),
+      ),
+      Expanded(child: desktop ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Material(color: _studioBrand, child: SizedBox(width: 72,
+          child: ListView(primary: false, padding: const EdgeInsets.symmetric(vertical: 5),
+            children: [for (var i = 0; i < _toolNames.length; i++) _toolButton(i)]))),
+        if (_showTools) ...[
+          SizedBox(width: leftWidth, child: _studioPanel(_toolNames[tool], leftContent,
+            onClose: () => setState(() => _showTools = false))),
+          const VerticalDivider(width: 1, thickness: 1, color: _studioLine),
+        ],
         Expanded(child: _studioCanvas()),
-        const VerticalDivider(width: 1, color: _studioLine),
-        if (_showProperties) SizedBox(width: 290, child: _studioPanel('Properties', _studioInspector())),
+        if (_showProperties) ...[
+          const VerticalDivider(width: 1, thickness: 1, color: _studioLine),
+          SizedBox(width: rightWidth, child: _studioPanel('Properties', _studioInspector(),
+            onClose: () => setState(() => _showProperties = false))),
+        ],
       ]) : Column(children: [
-        Expanded(flex: 5, child: _studioCanvas()),
-        Material(color: Colors.white, child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (var i = 0; i < _toolNames.length; i++) _toolButton(i, mobile: true), TextButton.icon(onPressed: () => setState(() => _studioTool = 6), icon: const Icon(Icons.tune), label: const Text('Properties'))]))),
-        Expanded(flex: 5, child: _studioPanel(_studioTool == 6 ? 'Properties' : _toolNames[_studioTool], _studioTool == 6 ? _studioInspector() : _toolContent())),
+        Expanded(flex: 6, child: _studioCanvas()),
+        Material(color: _studioBrand, child: SingleChildScrollView(
+          primary: false, scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (var i = 0; i < _toolNames.length; i++) _toolButton(i, mobile: true),
+            Padding(padding: const EdgeInsets.all(3), child: Material(
+              color: _studioTool == 6 ? const Color(0xFF176044) : Colors.transparent,
+              borderRadius: BorderRadius.circular(7),
+              child: InkWell(onTap: () => setState(() { _studioTool = 6; _showTools = true; }),
+                child: SizedBox(width: 72, height: 52, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.tune_rounded, size: 21, color: _studioTool == 6 ? _studioAccent : Colors.white),
+                  const SizedBox(height: 4),
+                  const Text('Properties', style: TextStyle(color: Colors.white, fontSize: 10)),
+                ]))),
+            )),
+          ]),
+        )),
+        if (_showTools) Expanded(flex: 5, child: _studioPanel(
+          _studioTool == 6 ? 'Properties' : _toolNames[tool],
+          _studioTool == 6 ? _studioInspector() : leftContent,
+          onClose: () => setState(() => _showTools = false))),
       ])),
-      Material(color: Colors.white, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text('${_recipients.length} verified recipients selected · Local PDF export', style: const TextStyle(fontSize: 11)))),
+      Container(
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: const BoxDecoration(color: _studioPanelColor, border: Border(top: BorderSide(color: _studioLine))),
+        child: Row(children: [
+          const Icon(Icons.verified_user_outlined, color: _studioBrand, size: 14),
+          const SizedBox(width: 6),
+          Expanded(child: Text('${_selectedUsers.length} of ${_attendees.length} recipients included · Local PDF export',
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: _studioInk))),
+          if (desktop) const Text('KAISA STUDIO', style: TextStyle(fontSize: 10, color: _studioBrand, fontWeight: FontWeight.w700)),
+        ]),
+      ),
     ]);
   });
 
@@ -2781,32 +3019,388 @@ _TextLayer(
       if (mounted) _scheduleDraftIfChanged();
     });
     return PopScope(
-      canPop: _allowRouteExit || !_hasUncommittedEdits,
+      canPop: !_exporting && (_allowRouteExit || !_hasUncommittedEdits),
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _confirmRouteExit();
+        if (!didPop && !_exporting) _confirmRouteExit();
       },
       child: CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyZ, control: true): _undo,
         const SingleActivator(LogicalKeyboardKey.keyY, control: true): _redo,
-                 const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): _redo,
-         const SingleActivator(LogicalKeyboardKey.keyC, control: true): _copySelectedObject,
-         const SingleActivator(LogicalKeyboardKey.keyV, control: true): _pasteCopiedObject,
+                const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): _redo,
+        const SingleActivator(LogicalKeyboardKey.keyC, control: true): _copySelectedObject,
+        const SingleActivator(LogicalKeyboardKey.keyV, control: true): _pasteCopiedObject,
       },
       child: Focus(
       focusNode: _editorFocus,
       autofocus: true,
       child: Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: ColorScheme.fromSeed(seedColor: _studioGreen, surface: Colors.white),
+          colorScheme: ColorScheme.fromSeed(seedColor: _studioBrand, surface: _studioPanelColor).copyWith(
+            primary: _studioBrand, onPrimary: Colors.white, secondary: _studioAccent,
+            onSecondary: _studioGreen, outline: _studioLine, outlineVariant: _studioLine,
+            onSurface: _studioInk,
+          ),
           scaffoldBackgroundColor: _studioSurface,
-          cardTheme: const CardThemeData(color: Colors.white, elevation: 0, margin: EdgeInsets.zero),
-          inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: _studioSurface, isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide.none)),
+          textTheme: Theme.of(context).textTheme.apply(bodyColor: _studioInk, displayColor: _studioInk),
+          cardTheme: CardThemeData(color: _studioPanelColor, elevation: 0, margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7))),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true, fillColor: Colors.white, isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: _studioLine)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: _studioLine)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: _studioBrand, width: 1.5)),
+          ),
+          filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
+            backgroundColor: _studioBrand, foregroundColor: Colors.white,
+            minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          )),
+          outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
+            foregroundColor: _studioBrand, minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            side: const BorderSide(color: _studioLine),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          )),
+          textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(
+            foregroundColor: _studioBrand, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            minimumSize: const Size(0, 32),
+          )),
+          listTileTheme: const ListTileThemeData(dense: true, selectedColor: _studioBrand,
+            selectedTileColor: _studioMint, contentPadding: EdgeInsets.symmetric(horizontal: 8)),
+          dividerTheme: const DividerThemeData(color: _studioLine, thickness: 1),
           dividerColor: _studioLine,
         ),
-        child: Scaffold(body: _studioBody()),
+        child: Scaffold(body: SafeArea(child: AbsorbPointer(
+          absorbing: _exporting || _loadingDesign,
+          child: _studioBody(),
+        ))),
       ),
       ),
+      ),
+    );
+  }
+}
+
+/// A single reusable recipient manager for selection, print and PDF review.
+/// Selection is staged locally: cancelling either dialog leaves the studio unchanged.
+class _CertificateRecipientDialog extends StatefulWidget {
+  const _CertificateRecipientDialog({
+    required this.attendees,
+    required this.selected,
+    required this.eventName,
+    required this.dateLabel,
+    required this.export,
+    required this.print,
+    required this.maxExport,
+  });
+
+  final List<Map<String, dynamic>> attendees;
+  final Set<String> selected;
+  final String eventName;
+  final String Function(dynamic) dateLabel;
+  final bool export;
+  final bool print;
+  final int maxExport;
+
+  @override
+  State<_CertificateRecipientDialog> createState() => _CertificateRecipientDialogState();
+}
+
+class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog> {
+  static const _green = Color(0xFF00492C);
+  static const _deep = Color(0xFF00301B);
+  static const _mint = Color(0xFFEAF5EE);
+  static const _line = Color(0xFFD6E2DA);
+  static const _yellow = Color(0xFFFBBA16);
+  static const _pageSize = 25;
+  late final Set<String> _selected = Set<String>.of(widget.selected);
+  final _search = TextEditingController();
+  String _filter = 'all';
+  String _sort = 'name';
+  int _page = 0;
+  bool _confirming = false;
+
+  String _id(Map<String, dynamic> a) => a['user_id'].toString();
+  String _name(Map<String, dynamic> a) => a['name'].toString().trim();
+  DateTime _date(Map<String, dynamic> a) =>
+      DateTime.tryParse(a['checked_in_at']?.toString() ?? '') ??
+      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+  List<Map<String, dynamic>> get _matching {
+    final terms = _search.text.toLowerCase().trim().split(RegExp(r'\s+'));
+    final result = widget.attendees.where((a) {
+      final included = _selected.contains(_id(a));
+      if (_filter == 'included' && !included) return false;
+      if (_filter == 'excluded' && included) return false;
+      final name = _name(a).toLowerCase();
+      return terms.every(name.contains);
+    }).toList();
+    result.sort((a, b) {
+      final order = switch (_sort) {
+        'name_desc' => _name(b).toLowerCase().compareTo(_name(a).toLowerCase()),
+        'latest' => _date(b).compareTo(_date(a)),
+        'earliest' => _date(a).compareTo(_date(b)),
+        _ => _name(a).toLowerCase().compareTo(_name(b).toLowerCase()),
+      };
+      return order == 0 ? _id(a).compareTo(_id(b)) : order;
+    });
+    return result;
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _toggle(Map<String, dynamic> a, bool? checked) => setState(() {
+    if (checked == true) {
+      _selected.add(_id(a));
+    } else {
+      _selected.remove(_id(a));
+    }
+    final maxPage = (_matching.length - 1).clamp(0, widget.attendees.length).toInt() ~/ _pageSize;
+    _page = _page.clamp(0, maxPage).toInt();
+  });
+
+  Future<void> _finish() async {
+    if (_confirming) return;
+    if (!widget.export) {
+      Navigator.of(context).pop(Set<String>.of(_selected));
+      return;
+    }
+    if (_selected.isEmpty || _selected.length > widget.maxExport) return;
+    setState(() => _confirming = true);
+    try {
+      final verb = widget.print ? 'print' : 'export';
+      final yes = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.workspace_premium_outlined, color: _green),
+          title: Text('Confirm certificate $verb'),
+          content: Text('Are you sure you want to $verb ${_selected.length} '
+            'certificate(s) for ${widget.eventName}?\n\n'
+            'One PDF page per included attendee. Excluded attendees will not be included. '
+            'This action does not send emails or issue resident copies.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Review again')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true),
+              child: Text(widget.print ? 'Yes, print' : 'Yes, export')),
+          ],
+        ),
+      );
+      if (yes == true && mounted) Navigator.of(context).pop(Set<String>.of(_selected));
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
+  }
+
+  Widget _recipientRow(Map<String, dynamic> a, bool compact) {
+    final included = _selected.contains(_id(a));
+    final date = widget.dateLabel(a['checked_in_at']);
+    final name = _name(a);
+    if (compact) {
+      return CheckboxListTile(
+        key: ValueKey(_id(a)),
+        controlAffinity: ListTileControlAffinity.leading,
+        value: included,
+        onChanged: (v) => _toggle(a, v),
+        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        subtitle: Text('$date · ${included ? 'Included' : 'Excluded'}',
+          style: const TextStyle(fontSize: 11)),
+        dense: true,
+      );
+    }
+    return InkWell(
+      key: ValueKey(_id(a)),
+      onTap: () => _toggle(a, !included),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Row(children: [
+          Checkbox(value: included, onChanged: (v) => _toggle(a, v)),
+          const SizedBox(width: 8),
+          Expanded(flex: 4, child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+          const SizedBox(width: 10),
+          Expanded(flex: 4, child: Text(date, style: const TextStyle(fontSize: 12))),
+          SizedBox(width: 80, child: Text(included ? 'Included' : 'Excluded',
+            style: TextStyle(fontSize: 12, color: included ? _green : Colors.grey.shade700,
+              fontWeight: FontWeight.w600))),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final matching = _matching;
+    final pages = matching.isEmpty ? 1 : (matching.length + _pageSize - 1) ~/ _pageSize;
+    final page = _page.clamp(0, pages - 1).toInt();
+    final visible = matching.skip(page * _pageSize).take(_pageSize).toList();
+    final tooMany = _selected.length > widget.maxExport;
+    final count = _selected.length;
+    return Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: 880,
+        height: 760,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final compact = constraints.maxWidth < 620;
+          // At very short viewport heights, the modal itself can also scroll.
+          final height = constraints.maxHeight.clamp(compact ? 680.0 : 590.0, double.infinity).toDouble();
+          return SingleChildScrollView(
+            primary: false,
+            child: SizedBox(height: height, child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  color: _deep,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                  child: Row(children: [
+                    const Icon(Icons.groups_outlined, color: _yellow, size: 25),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(widget.export ? 'Review certificates' : 'Manage recipients',
+                        style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 3),
+                      Text(widget.eventName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFFD6E4DD), fontSize: 12)),
+                    ])),
+                    IconButton(tooltip: 'Cancel review', onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close, color: Colors.white)),
+                  ]),
+                ),
+                Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 6), child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('$count included of ${widget.attendees.length} eligible attendees · '
+                      '${widget.attendees.length - count} excluded',
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: _green, fontSize: 13)),
+                    const SizedBox(height: 8),
+                    TextField(controller: _search,
+                      onChanged: (_) => setState(() => _page = 0),
+                      decoration: InputDecoration(hintText: 'Search attendee names...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: _search.text.isEmpty ? null : IconButton(
+                          tooltip: 'Clear search', icon: const Icon(Icons.close),
+                          onPressed: () => setState(() { _search.clear(); _page = 0; })))),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(child: DropdownButtonFormField<String>(
+                        initialValue: _filter,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Selection'),
+                        items: const [
+                          DropdownMenuItem(value: 'all', child: Text('All attendees')),
+                          DropdownMenuItem(value: 'included', child: Text('Included')),
+                          DropdownMenuItem(value: 'excluded', child: Text('Excluded')),
+                        ],
+                        onChanged: (v) => setState(() { _filter = v ?? 'all'; _page = 0; }),
+                      )),
+                      const SizedBox(width: 8),
+                      Expanded(child: DropdownButtonFormField<String>(
+                        initialValue: _sort,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Sort by'),
+                        items: const [
+                          DropdownMenuItem(value: 'name', child: Text('Name A–Z')),
+                          DropdownMenuItem(value: 'name_desc', child: Text('Name Z–A')),
+                          DropdownMenuItem(value: 'latest', child: Text('Latest check-in')),
+                          DropdownMenuItem(value: 'earliest', child: Text('Earliest check-in')),
+                        ],
+                        onChanged: (v) => setState(() { _sort = v ?? 'name'; _page = 0; }),
+                      )),
+                    ]),
+                    const SizedBox(height: 4),
+                    Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      TextButton(onPressed: matching.isEmpty ? null : () => setState(() {
+                        _selected.addAll(matching.map(_id)); _page = 0;
+                      }), child: Text('Include matching (${matching.length})')),
+                      TextButton(onPressed: matching.isEmpty ? null : () => setState(() {
+                        _selected.removeAll(matching.map(_id)); _page = 0;
+                      }), child: const Text('Exclude matching')),
+                      PopupMenuButton<String>(tooltip: 'All attendees actions',
+                        onSelected: (v) => setState(() {
+                          if (v == 'all') { _selected.addAll(widget.attendees.map(_id)); }
+                          else { _selected.clear(); }
+                          _page = 0;
+                        }),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'all', child: Text('Include everyone')),
+                          PopupMenuItem(value: 'none', child: Text('Exclude everyone')),
+                        ],
+                        child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.more_horiz))),
+                    ]),
+                  ],
+                )),
+                if (!compact) Container(color: _mint, padding: const EdgeInsets.fromLTRB(22, 9, 22, 9),
+                  child: const Row(children: [
+                    SizedBox(width: 48, child: Icon(Icons.check_box_outlined, size: 19, color: _green)),
+                    Expanded(flex: 4, child: Text('Recipient', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                    SizedBox(width: 10),
+                    Expanded(flex: 4, child: Text('Check-in', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                    SizedBox(width: 80, child: Text('Selection', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                  ])),
+                const Divider(height: 1, color: _line),
+                Expanded(child: visible.isEmpty
+                  ? const Center(child: Text('No matching attendees. Try another search or filter.'))
+                  : ListView.separated(
+                    key: ValueKey('recipient-page-$page-$_sort-$_filter-${_search.text}'),
+                    primary: false,
+                    itemCount: visible.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1, color: _line),
+                    itemBuilder: (_, i) => _recipientRow(visible[i], compact),
+                  )),
+                const Divider(height: 1, color: _line),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                  child: Row(children: [
+                    Expanded(child: Text(matching.isEmpty ? '0 results' :
+                      '${page * _pageSize + 1}–${page * _pageSize + visible.length} of ${matching.length}',
+                      style: const TextStyle(fontSize: 12))),
+                    IconButton(tooltip: 'Previous page', onPressed: page == 0 ? null : () => setState(() => _page = page - 1),
+                      icon: const Icon(Icons.chevron_left)),
+                    Text('${page + 1} / $pages', style: const TextStyle(fontSize: 12)),
+                    IconButton(tooltip: 'Next page', onPressed: page >= pages - 1 ? null : () => setState(() => _page = page + 1),
+                      icon: const Icon(Icons.chevron_right)),
+                  ])),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  decoration: const BoxDecoration(color: _mint, border: Border(top: BorderSide(color: _line))),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (widget.export) ...[
+                      Text(tooMany ? 'Select at most ${widget.maxExport} recipients per PDF. '
+                        'Your current selection contains $count.' : '$count certificate(s) · one page per attendee',
+                        style: TextStyle(fontSize: 12, color: tooMany ? Colors.red.shade800 : _green,
+                          fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      const Text('Email and resident delivery are not connected yet.', style: TextStyle(fontSize: 11)),
+                      const SizedBox(height: 6),
+                    ],
+                    Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 6, children: [
+                      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                      if (widget.export && !widget.print)
+                        Tooltip(message: 'Requires secure certificate issuance and email integration',
+                          child: OutlinedButton.icon(onPressed: null,
+                            icon: const Icon(Icons.send_outlined, size: 17), label: const Text('Send certificates'))),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white),
+                        onPressed: _confirming || (widget.export && (count == 0 || tooMany)) ? null : _finish,
+                        icon: Icon(widget.export ? (widget.print ? Icons.print_outlined : Icons.picture_as_pdf_outlined) : Icons.check, size: 17),
+                        label: Text(widget.export ? (widget.print ? 'Print certificates' : 'Export PDF') : 'Apply selection'),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ],
+            )),
+          );
+        }),
       ),
     );
   }
