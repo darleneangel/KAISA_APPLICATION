@@ -97,6 +97,9 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Variable.ttf
+    - family: Noto Sans Tagalog
+      fonts:
+        - asset: assets/fonts/NotoSansTagalog-Regular.ttf
     - family: Montserrat
       fonts:
         - asset: assets/fonts/Montserrat-Regular.ttf

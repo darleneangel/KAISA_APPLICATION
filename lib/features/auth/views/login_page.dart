@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/kaisa_auth_service.dart';
 import '../../../core/services/kaisa_resident_profile_gate.dart';
+import '../widgets/auth_photo_backdrop.dart';
 
 /// KAISA login — centered Civic Dignity form over a civic photo slideshow.
 ///
@@ -48,44 +49,36 @@ class _LoginPageState extends State<LoginPage> {
   // Documented civic milestones. Keep each image and caption together.
   static const _slides = <_AchievementSlide>[
     _AchievementSlide(
-      'assets/images/cavite/unlad_pier.jpg',
-      'https://thecaviterising.com/wp-content/uploads/2023/09/Photo-1-Article-180-091623.png',
+      AuthBackdropPhoto.unladPier,
       'Unlad Pier opens to the public',
       'Binuksan sa publiko ang Unlad Pier',
       'A waterfront facility supporting local transport and tourism.',
       'Pasilidad sa baybayin para sa transportasyon at turismo.',
       'INFRASTRUCTURE • SEP 2023',
-      'The Cavite Rising',
     ),
     _AchievementSlide(
-      'assets/images/cavite/corregidor_2025.jpg',
-      'https://thecaviterising.com/wp-content/uploads/2025/06/Photo-8-Article-143-060625.jpg',
+      AuthBackdropPhoto.corregidor,
       'Corregidor tours launched',
       'Inilunsad ang Corregidor tours',
       'The City Tourism Office launched group tours from Unlad Pier.',
       'Inilunsad ng City Tourism Office ang group tours mula sa Unlad Pier.',
       'TOURISM • JUN 2025',
-      'The Cavite Rising',
     ),
     _AchievementSlide(
-      'assets/images/cavite/regada_foam_2025.jpg',
-      'https://media.assettype.com/tribune%2F2025-07-20%2Fq9frrgh4%2FRevelers-enjoying-a-foam-party-Photo-by-Roel-Hoang-Manipon.jpg',
+      AuthBackdropPhoto.regadaFoam,
       'Regada community celebration',
       'Pagdiriwang ng Regada',
       'Residents celebrate together at the Regada foam party.',
       'Sama-samang nagdiriwang ang mga residente sa Regada.',
       'COMMUNITY • JUN 2025',
-      'Roel Hoang Manipon / Daily Tribune',
     ),
     _AchievementSlide(
-      'assets/images/cavite/regada_2025.jpg',
-      'https://media.assettype.com/tribune%2F2025-07-20%2Fg6tgw5si%2FFirefighters-drenching-attendees-with-cool-water-Photo-by-Roel-Hoang-Manipon.jpg',
+      AuthBackdropPhoto.regada,
       'Regada Water Festival',
       'Pista ng Regada',
       'The city celebrated local culture through festivities and community activities.',
       'Ipinagdiwang ng lungsod ang kultura sa pamamagitan ng mga gawaing pangkomunidad.',
       'CULTURE • JUN 2025',
-      'Roel Hoang Manipon / Daily Tribune',
     ),
   ];
   Timer? _slideTimer;
@@ -104,7 +97,7 @@ class _LoginPageState extends State<LoginPage> {
     _slideTimer?.cancel();
     _slideTimer = null;
     if (_paused || _reduceMotion) return;
-    _slideTimer = Timer.periodic(const Duration(seconds: 7), (_) {
+    _slideTimer = Timer.periodic(AuthPhotoBackdrop.slideInterval, (_) {
       if (mounted)
         setState(() => _activeSlide = (_activeSlide + 1) % _slides.length);
     });
@@ -259,59 +252,6 @@ class _LoginPageState extends State<LoginPage> {
   // PRESENTATION — adapted from the supplied Stitch screenshot / DESIGN.md.
   // -------------------------------------------------------------------------
 
-  Widget _background() {
-    final slide = _slides[_activeSlide % _slides.length];
-    return Positioned.fill(
-      child: IgnorePointer(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const ColoredBox(color: _CivicColors.dark),
-            AnimatedSwitcher(
-              duration: _reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 450),
-              switchInCurve: Curves.easeInOut,
-              switchOutCurve: Curves.easeInOut,
-              layoutBuilder: (current, previous) => Stack(
-                fit: StackFit.expand,
-                children: [...previous, ?current],
-              ),
-              child: SizedBox.expand(
-                key: ValueKey(slide.asset),
-                child: Image.asset(
-                  slide.asset,
-                  filterQuality: FilterQuality.high,
-                  fit: slide.contain ? BoxFit.contain : BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Image.network(
-                    slide.url,
-                    filterQuality: FilterQuality.high,
-                    fit: slide.contain ? BoxFit.contain : BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
-                        const ColoredBox(color: _CivicColors.dark),
-                  ),
-                ),
-              ),
-            ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xA6002115),
-                    Color(0x5500301B),
-                    Color(0xC6002818),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _dots() => Wrap(
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,
@@ -358,7 +298,9 @@ class _LoginPageState extends State<LoginPage> {
         backgroundColor: _CivicColors.dark,
         body: Stack(
           children: [
-            _background(),
+            Positioned.fill(
+              child: AuthPhotoBackdrop(photo: _slides[_activeSlide].photo),
+            ),
             SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -938,7 +880,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
         Text(
-          slide.credit,
+          slide.photo.credit,
           textAlign: TextAlign.center,
           style: GoogleFonts.inter(color: Colors.white70, fontSize: 11),
         ),
@@ -949,25 +891,15 @@ class _LoginPageState extends State<LoginPage> {
 
 class _AchievementSlide {
   const _AchievementSlide(
-    this.asset,
-    this.url,
+    this.photo,
     this.title,
     this.titleTl,
     this.description,
     this.descriptionTl,
     this.category,
-    this.credit, {
-    this.contain = false,
-  });
-  final String asset,
-      url,
-      title,
-      titleTl,
-      description,
-      descriptionTl,
-      category,
-      credit;
-  final bool contain;
+  );
+  final AuthBackdropPhoto photo;
+  final String title, titleTl, description, descriptionTl, category;
 }
 
 const _googleLogoSvg =

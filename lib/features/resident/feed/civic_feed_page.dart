@@ -12,6 +12,7 @@ import '../organizations/kaisa_organizations_repository.dart';
 import '../widgets/kaisa_resident_design.dart';
 
 import 'feed_event_filters.dart';
+import 'feed_event_images.dart';
 
 TextStyle _feedHeadline(double size) => KaisaTypography.heading(
   TextStyle(
@@ -1021,13 +1022,7 @@ class _EventCard extends StatelessWidget {
     final badgeTextColor = event.isFull && !event.isRegistered
         ? colors.onErrorContainer
         : Colors.white;
-    final photo = switch (event.id) {
-      'd32111fd-8580-48bc-9ab6-c7f4afb96301' => 'stitch-feed-mangroves.jpg',
-      'd32111fd-8580-48bc-9ab6-c7f4afb96302' => 'stitch-feed-health.jpg',
-      'd32111fd-8580-48bc-9ab6-c7f4afb96303' => 'stitch-feed-mural.jpg',
-      _ => 'unlad_pier.jpg',
-    };
-    final coverAsset = 'assets/images/cavite/$photo';
+    final coverAsset = feedEventCoverAsset(event.id);
     final router = GoRouter.of(context);
     void openOrganizer() {
       final organization = organizer;
@@ -1074,7 +1069,9 @@ class _EventCard extends StatelessWidget {
                     Navigator.of(dialogContext).pop();
                     openOrganizer();
                   },
-                  coverAsset: photo == 'stitch-feed-mangroves.jpg'
+                  coverAsset:
+                      coverAsset ==
+                          'assets/images/cavite/stitch-feed-mangroves.jpg'
                       ? 'assets/images/cavite/stitch-event-details-mangroves.jpg'
                       : coverAsset,
                   onRegistrationChanged: onRegistrationChanged,
