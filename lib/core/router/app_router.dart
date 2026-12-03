@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../features/account/account_settings_page.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
@@ -54,6 +55,7 @@ import '../../features/organization_admin/members/organization_members_page.dart
 
 import '../../features/auth/views/welcome_page.dart';
 import '../../features/auth/views/login_page.dart';
+import '../services/kaisa_resident_profile_gate.dart';
 import '../../features/auth/views/signup_page.dart';
 import '../../features/auth/views/forgot_password_page.dart';
 import '../../features/auth/views/profile_setup_page.dart';
@@ -123,6 +125,24 @@ String getHomeRoute(User user) {
   return '/resident/home';
 }
 
+Uri? _residentLink(Uri? uri) {
+  if (uri == null || uri.hasAuthority || uri.hasScheme) return null;
+  if (uri.path == '/resident/settings' ||
+      uri.path == '/resident/organizations') {
+    return Uri(path: uri.path);
+  }
+  final key = switch (uri.path) {
+    '/resident/event-details' => 'event',
+    '/resident/organization-details' => 'organization',
+    _ => null,
+  };
+  final id = key == null ? null : uri.queryParameters[key];
+  if (id != null && RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id)) {
+    return Uri(path: uri.path, queryParameters: {key!: id});
+  }
+  return null;
+}
+
 final appRouter = GoRouter(
   initialLocation: '/welcome',
   refreshListenable: _authRefresh,
@@ -131,6 +151,12 @@ final appRouter = GoRouter(
     final path = state.matchedLocation;
 
     if (user == null) {
+      if (_residentLink(state.uri) != null) {
+        return Uri(
+          path: '/login',
+          queryParameters: {'next': state.uri.toString()},
+        ).toString();
+      }
       if (path.startsWith('/resident/') ||
           path.startsWith('/lgu-admin/') ||
           path == '/lgu-admin-preview' ||
@@ -167,6 +193,23 @@ final appRouter = GoRouter(
       }
     }
 
+    if (path == '/login' && user.appMetadata['is_super_admin'] != true) {
+      final next = _residentLink(
+        Uri.tryParse(state.uri.queryParameters['next'] ?? ''),
+      );
+      if (next != null) {
+        try {
+          final destination = await KaisaResidentProfileGate.destinationFor(
+            user,
+          );
+          return destination == '/resident/home'
+              ? next.toString()
+              : destination;
+        } catch (_) {
+          return '/profile-setup';
+        }
+      }
+    }
     if (path == '/login' || path == '/signup' || path == '/welcome') {
       return getHomeRoute(user);
     }
@@ -182,6 +225,8 @@ final appRouter = GoRouter(
       if (role == null) {
         return '/resident/home';
       }
+
+      if (path == '/lgu-admin/account-settings') return null;
 
       if (role == 'lgu_verification_admin') {
         if (!path.startsWith('/lgu-admin/verification/')) {
@@ -217,7 +262,14 @@ final appRouter = GoRouter(
   },
   routes: [
     GoRoute(path: '/welcome', builder: (context, state) => const WelcomePage()),
-    GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
+    GoRoute(
+      path: '/login',
+      builder: (context, state) => LoginPage(
+        residentDestination: _residentLink(
+          Uri.tryParse(state.uri.queryParameters['next'] ?? ''),
+        )?.toString(),
+      ),
+    ),
     GoRoute(path: '/signup', builder: (context, state) => const SignUpPage()),
     GoRoute(
       path: '/forgot-password',
@@ -257,11 +309,13 @@ final appRouter = GoRouter(
                 ? state.extra! as Map<String, dynamic>
                 : <String, dynamic>{};
             return OrganizationDetailsPage(
-              organizationId: data['organization_id'] as String?,
-              name: data['name'],
-              category: data['category'],
-              description: data['description'],
-              members: data['members'],
+              organizationId:
+                  data['organization_id'] as String? ??
+                  state.uri.queryParameters['organization'],
+              name: data['name'] as String? ?? 'Organization',
+              category: data['category'] as String? ?? '',
+              description: data['description'] as String? ?? '',
+              members: data['members'] as int? ?? 0,
             );
           },
         ),
@@ -296,22 +350,29 @@ final appRouter = GoRouter(
                 ? state.extra! as Map<String, dynamic>
                 : <String, dynamic>{};
             return EventDetailsPage(
-              eventId: data['event_id'] as String?,
-              title: data['title'],
-              organization: data['organization'],
-              category: data['category'],
-              description: data['description'],
-              date: data['date'],
-              time: data['time'],
-              location: data['location'],
-              participants: data['participants'],
-              capacity: data['capacity'],
+              eventId:
+                  data['event_id'] as String? ??
+                  state.uri.queryParameters['event'],
+              title: data['title'] as String? ?? '',
+              organization: data['organization'] as String? ?? '',
+              category: data['category'] as String? ?? '',
+              description: data['description'] as String? ?? '',
+              date: data['date'] as String? ?? '',
+              time: data['time'] as String? ?? '',
+              location: data['location'] as String? ?? '',
+              participants: data['participants'] as int? ?? 0,
+              capacity: data['capacity'] as int? ?? 0,
             );
           },
         ),
         GoRoute(
           path: '/resident/my-events',
           builder: (context, state) => const MyEventsPage(),
+        ),
+        GoRoute(
+          path: '/resident/settings',
+          builder: (_, _) =>
+              const AccountSettingsPage(residentNotifications: true),
         ),
         GoRoute(
           path: '/resident/profile',
@@ -351,8 +412,10 @@ final appRouter = GoRouter(
 
     // Isolated debug-only navigation preview. Never mounts live LGU pages.
     if (lguPreviewEnabled)
-      GoRoute(path: '/lgu-admin-preview',
-        builder: (context, state) => const LguDeveloperPreviewPage()),
+      GoRoute(
+        path: '/lgu-admin-preview',
+        builder: (context, state) => const LguDeveloperPreviewPage(),
+      ),
 
     // LGU routes require server-assigned metadata; backend authorization
     // must independently enforce all sensitive operations.
@@ -448,7 +511,8 @@ final appRouter = GoRouter(
               ? const OrganizationRegistryPreviewPage()
               : const LguPlannedModulePage(
                   title: 'Organization Registry',
-                  description: 'Transfer of live registry access requires backend authorization changes. Existing registry remains with Operations during transition.',
+                  description:
+                      'Transfer of live registry access requires backend authorization changes. Existing registry remains with Operations during transition.',
                 ),
         ),
 
@@ -458,7 +522,8 @@ final appRouter = GoRouter(
               ? const AdminAssignmentsPreviewPage()
               : const LguPlannedModulePage(
                   title: 'Admin Assignments',
-                  description: 'Transfer of live assignment access requires backend authorization changes.',
+                  description:
+                      'Transfer of live assignment access requires backend authorization changes.',
                 ),
         ),
 
@@ -466,7 +531,8 @@ final appRouter = GoRouter(
           path: '/lgu-admin/operations/organization-monitoring',
           builder: (context, state) => const LguPlannedModulePage(
             title: 'Organization Monitoring',
-            description: 'Read-only organization monitoring will be implemented separately from registry administration.',
+            description:
+                'Read-only organization monitoring will be implemented separately from registry administration.',
           ),
         ),
 
@@ -474,7 +540,8 @@ final appRouter = GoRouter(
           path: '/lgu-admin/operations/moderation',
           builder: (context, state) => const LguPlannedModulePage(
             title: 'Event Moderation',
-            description: 'Warning, hold, correction, release and cancellation workflows are planned.',
+            description:
+                'Warning, hold, correction, release and cancellation workflows are planned.',
           ),
         ),
 
@@ -490,7 +557,8 @@ final appRouter = GoRouter(
           path: '/lgu-admin/operations/announcements',
           builder: (context, state) => const LguPlannedModulePage(
             title: 'Official Announcements',
-            description: 'LGU publication authority requires client approval and backend integration.',
+            description:
+                'LGU publication authority requires client approval and backend integration.',
           ),
         ),
 
@@ -533,6 +601,10 @@ final appRouter = GoRouter(
         ),
 
         // 7. LGU Settings
+        GoRoute(
+          path: '/lgu-admin/account-settings',
+          builder: (_, _) => const AccountSettingsPage(),
+        ),
         GoRoute(
           path: '/lgu-admin/settings',
           builder: (context, state) => const LguSettingsPage(),
@@ -642,7 +714,12 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/organization-admin/settings',
-          builder: (context, state) => const KaisaOrgProfilePage(),
+          redirect: (_, state) =>
+              state.uri.replace(path: '/organization-admin/profile').toString(),
+        ),
+        GoRoute(
+          path: '/organization-admin/account-settings',
+          builder: (_, _) => const AccountSettingsPage(),
         ),
         GoRoute(
           path: '/organization-admin/profile',

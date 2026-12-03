@@ -17,7 +17,8 @@ import '../widgets/kaisa_auth_brand.dart';
 ///
 /// Important: Server-side RLS must continue to protect privileged data.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.residentDestination});
+  final String? residentDestination;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -170,7 +171,11 @@ class _LoginPageState extends State<LoginPage> {
           await KaisaResidentProfileGate.destinationFor(user);
       if (!mounted) return;
 
-      context.go(destination);
+      context.go(
+        destination == '/resident/home'
+            ? widget.residentDestination ?? destination
+            : destination,
+      );
     } on AuthException catch (error) {
       if (mounted) _showError(_messageForAuthError(error));
     } on FormatException catch (error) {
@@ -274,7 +279,8 @@ class _LoginPageState extends State<LoginPage> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildHeader(),                            Padding(
+                            _buildHeader(),
+                            Padding(
                               padding: EdgeInsets.symmetric(
                                 vertical: mobile ? 6 : 18,
                               ),
@@ -310,7 +316,8 @@ class _LoginPageState extends State<LoginPage> {
         color: Colors.white,
         icon: const Icon(Icons.arrow_back_rounded),
       ),
-      const Expanded(child: KaisaAuthBrand(showCityLabel: true)),    ],
+      const Expanded(child: KaisaAuthBrand(showCityLabel: true)),
+    ],
   );
 
   Widget _buildLoginCard({required bool isMobile}) {

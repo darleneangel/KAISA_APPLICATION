@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'kaisa_resident_design.dart';
-import 'kaisa_theme_switch.dart';
 
 /// The single navigation schema for sidebar, tablet rail and bottom bar.
 /// KAISA feature labels use existing resident routes; Stitch informs visuals only.
@@ -40,12 +39,6 @@ abstract final class KaisaResidentNavigation {
       Icons.groups_2_rounded,
     ),
     KaisaNavDestination(
-      'Events',
-      '/resident/events',
-      Icons.event_outlined,
-      Icons.event_rounded,
-    ),
-    KaisaNavDestination(
       'Profile',
       '/resident/profile',
       Icons.person_outline_rounded,
@@ -62,13 +55,12 @@ abstract final class KaisaResidentNavigation {
       return 2;
     }
     if (route == '/resident/events' ||
-        route.startsWith('/resident/event-details') ||
-        route.startsWith('/resident/my-events')) {
-      return 3;
+        route.startsWith('/resident/event-details')) {
+      return 1;
     }
     if (route.startsWith('/resident/profile') ||
         route.contains('verification')) {
-      return 4;
+      return 3;
     }
     return -1; // Notifications and other utilities have no primary selection.
   }
@@ -306,20 +298,12 @@ class KaisaResidentNavbar extends StatelessWidget {
               child: Column(
                 children: [
                   const Divider(color: Color(0xFF32654A)),
-                  Row(
-                    mainAxisAlignment: compact
-                        ? MainAxisAlignment.center
-                        : MainAxisAlignment.start,
-                    children: [
-                      const KaisaThemeSwitch(compact: true),
-                      if (!compact)
-                        Text(
-                          'Appearance',
-                          style: KaisaTypography.body(
-                            TextStyle(color: Color(0xFFD6E4DD), fontSize: 12),
-                          ),
-                        ),
-                    ],
+                  _link(
+                    context,
+                    'Settings',
+                    '/resident/settings',
+                    Icons.settings_outlined,
+                    currentPath == '/resident/settings',
                   ),
                   if (!compact)
                     Padding(
@@ -379,7 +363,7 @@ class KaisaMobileNavbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = KaisaResidentNavigation.selectedIndex(currentPath);
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         top: false,
         child: Container(
@@ -400,6 +384,22 @@ class KaisaMobileNavbar extends StatelessWidget {
                     active: selected == i,
                   ),
                 ),
+              Expanded(
+                child: _MobileNavItem(
+                  item: const KaisaNavDestination(
+                    'More',
+                    '',
+                    Icons.more_horiz,
+                    Icons.more_horiz,
+                  ),
+                  active: const [
+                    '/resident/my-events',
+                    '/resident/my-organizations',
+                    '/resident/notifications',
+                    '/resident/settings',
+                  ].contains(currentPath),
+                ),
+              ),
             ],
           ),
         ),
@@ -419,6 +419,41 @@ class _MobileNavItem extends StatelessWidget {
     label: item.label,
     child: InkWell(
       onTap: () {
+        if (item.path.isEmpty) {
+          showModalBottomSheet<void>(
+            context: context,
+            builder: (sheet) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (label, route, icon) in const [
+                    ('My Events', '/resident/my-events', Icons.event_outlined),
+                    (
+                      'My Organizations',
+                      '/resident/my-organizations',
+                      Icons.groups_outlined,
+                    ),
+                    (
+                      'Notifications',
+                      '/resident/notifications',
+                      Icons.notifications_outlined,
+                    ),
+                    ('Settings', '/resident/settings', Icons.settings_outlined),
+                  ])
+                    ListTile(
+                      leading: Icon(icon),
+                      title: Text(label),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        context.go(route);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          );
+          return;
+        }
         if (GoRouterState.of(context).uri.path != item.path) {
           context.go(item.path);
         }
@@ -438,7 +473,7 @@ class _MobileNavItem extends StatelessWidget {
               active ? item.selectedIcon : item.icon,
               color: active
                   ? KaisaResidentDesign.forest
-                  : KaisaResidentDesign.muted,
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
               size: 22,
             ),
           ),
@@ -451,7 +486,7 @@ class _MobileNavItem extends StatelessWidget {
               TextStyle(
                 color: active
                     ? KaisaResidentDesign.forest
-                    : KaisaResidentDesign.muted,
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 10,
                 fontWeight: active ? FontWeight.w800 : FontWeight.w500,
               ),

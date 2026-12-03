@@ -14,14 +14,15 @@ import '../widgets/kaisa_resident_design.dart';
 import 'feed_event_filters.dart';
 import 'feed_event_images.dart';
 
-TextStyle _feedHeadline(double size) => KaisaTypography.heading(
-  TextStyle(
-    fontSize: size,
-    height: 1.2,
-    letterSpacing: -.25,
-    color: KaisaResidentDesign.forest,
-  ),
-);
+TextStyle _feedHeadline(BuildContext context, double size) =>
+    KaisaTypography.heading(
+      TextStyle(
+        fontSize: size,
+        height: 1.2,
+        letterSpacing: -.25,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+    );
 
 class FeedPage extends StatefulWidget {
   const FeedPage({super.key});
@@ -368,12 +369,12 @@ class _CivicFeedPageState extends State<FeedPage> {
             hintText: 'Try an event, organizer or location',
             labelStyle: KaisaTypography.body(const TextStyle(fontSize: 13)),
             hintStyle: KaisaTypography.body(const TextStyle(fontSize: 13)),
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.search,
-              color: KaisaResidentDesign.forest,
+              color: Theme.of(context).colorScheme.primary,
             ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: Theme.of(context).colorScheme.surface,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             suffixIcon: _search.text.isEmpty
                 ? null
@@ -559,10 +560,10 @@ class _CivicFeedPageState extends State<FeedPage> {
     child: Text(
       title,
       style: compact
-          ? _feedHeadline(20)
+          ? _feedHeadline(context, 20)
           : pageTitle
-          ? _feedHeadline(32)
-          : _feedHeadline(24),
+          ? _feedHeadline(context, 32)
+          : _feedHeadline(context, 24),
     ),
   );
 
@@ -662,12 +663,11 @@ class _CivicFeedPageState extends State<FeedPage> {
     return Theme(
       data: baseTheme.copyWith(
         colorScheme: baseTheme.colorScheme.copyWith(
-          primary: KaisaResidentDesign.forest,
           secondary: KaisaResidentDesign.yellow,
         ),
       ),
       child: Scaffold(
-        backgroundColor: KaisaResidentDesign.paper,
+        backgroundColor: baseTheme.scaffoldBackgroundColor,
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -855,7 +855,9 @@ class _CivicFeedPageState extends State<FeedPage> {
                                       Container(
                                         padding: const EdgeInsets.all(16),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFF0F3FF),
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.surfaceContainerHigh,
                                           borderRadius: BorderRadius.circular(
                                             12,
                                           ),
@@ -1228,7 +1230,9 @@ class _EventCard extends StatelessWidget {
             event.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: compact && !featured ? _feedHeadline(18) : _feedHeadline(20),
+            style: compact && !featured
+                ? _feedHeadline(context, 18)
+                : _feedHeadline(context, 20),
           ),
           if (event.description.isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -1243,7 +1247,7 @@ class _EventCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0F3FF),
+              color: Theme.of(context).colorScheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(

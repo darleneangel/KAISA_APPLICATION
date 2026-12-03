@@ -30,7 +30,7 @@ class KaisaProfileRepository {
   Future<Map<String, dynamic>?> privateProfile() async => await db
       .from('resident_profiles')
       .select(
-        'first_name,last_name,middle_name,province,city_municipality,barangay,bio,avatar_path',
+        'first_name,last_name,middle_name,full_name,birth_date,gender,mobile_number,street_address,province,city_municipality,barangay,bio,avatar_path,interests,skills,profile_completed',
       )
       .eq('user_id', myId)
       .maybeSingle();
@@ -77,20 +77,71 @@ class KaisaProfileRepository {
     final result = await db
         .from('kaisa_event_registrations')
         .select(
-          'status,registered_at, event:kaisa_events(title,starts_at,location)',
+          'event_id,status,registered_at,event:kaisa_events(title,organization_name,category,starts_at,ends_at,location)',
         )
         .eq('user_id', myId)
-        .eq('status', 'attended')
         .order('registered_at', ascending: false);
     return (result as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
   }
 
+  Future<List<Map<String, dynamic>>> checkIns() => db
+      .from('kaisa_event_attendance')
+      .select('event_id,checked_in_at,checked_out_at,checked_out_by')
+      .eq('user_id', myId);
+
+  Future<List<Map<String, dynamic>>> memberships() => db
+      .from('kaisa_organization_memberships')
+      .select(
+        'organization_id,role,status,reviewed_at,organization:kaisa_organizations(name,category,profile:kaisa_organization_profiles(logo_image))',
+      )
+      .eq('user_id', myId)
+      .eq('status', 'approved');
+
+  Future<int> followedCount() async =>
+      (await db
+              .from('kaisa_organization_follows')
+              .select('organization_id')
+              .eq('user_id', myId)
+              .count(CountOption.exact))
+          .count;
+
+  Future<List<Map<String, dynamic>>> ownReviews(bool organization) => db
+      .from(
+        organization ? 'kaisa_organization_feedback' : 'kaisa_event_feedback',
+      )
+      .select()
+      .eq('user_id', myId)
+      .order('created_at', ascending: false);
+
+  Future<void> submitReview({
+    required bool organization,
+    required String id,
+    required int rating,
+    required String comment,
+  }) async {
+    await db
+        .from(
+          organization ? 'kaisa_organization_feedback' : 'kaisa_event_feedback',
+        )
+        .insert({
+          if (organization) 'organization_id': id else 'event_id': id,
+          'user_id': myId,
+          'rating': rating,
+          if (organization) 'comment': comment else 'feedback': comment,
+        });
+  }
+
+  Future<Uint8List> certificatePdf(String path) =>
+      db.storage.from('kaisa-certificates').download(path);
+
   Future<List<Map<String, dynamic>>> certificates() async {
     final result = await db
         .from('kaisa_resident_certificates')
-        .select('id,title,issued_at')
+        .select(
+          'id,title,issued_at,storage_path,event:kaisa_events(title,organization_name)',
+        )
         .eq('resident_id', myId)
         .order('issued_at', ascending: false);
     return (result as List)

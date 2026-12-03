@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'shared/repositories/verification_auth_audit_store.dart';
+import 'core/theme/kaisa_theme_controller.dart';
 
 import 'app.dart';
 
@@ -34,5 +35,7 @@ Future<void> main() async {
   debugPrint('KAISA: Starting Flutter UI');
   VerificationAuthAuditStore.instance.start();
 
+  await KaisaThemeController.instance.restore();
+  KaisaThemeController.instance.syncWithAccount(Supabase.instance.client);
   runApp(const ProviderScope(child: KaisaApp()));
 }

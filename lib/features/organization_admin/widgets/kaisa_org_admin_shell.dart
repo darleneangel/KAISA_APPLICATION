@@ -34,7 +34,8 @@ class KaisaOrgAdminShell extends StatelessWidget {
     ]),
     ('ORGANIZATION', [
       ('Organization Profile', Icons.storefront_outlined, 'profile'),
-      ('Settings', Icons.settings_outlined, 'workspace-settings'),
+      ('Workspace Settings', Icons.tune_outlined, 'workspace-settings'),
+      ('Account Settings', Icons.settings_outlined, 'account-settings'),
     ]),
   ];
 
@@ -113,18 +114,29 @@ class KaisaOrgAdminShell extends StatelessWidget {
       return Scaffold(
         backgroundColor: _background,
         appBar: AppBar(
-          backgroundColor: Colors.white,
-          foregroundColor: _green,
+          backgroundColor: theme.colorScheme.surface,
+          foregroundColor: theme.colorScheme.onSurface,
           elevation: 0,
           surfaceTintColor: Colors.transparent,
           title: const Text('KAISA · Organization Administration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          actions: [IconButton(tooltip: 'Organization profile', onPressed: () => context.go(_destination(uri, 'profile')), icon: const Icon(Icons.person_outline)), const SizedBox(width: 8)],
+          actions: [
+            PopupMenuButton<String>(
+              tooltip: 'Organization account',
+              icon: const Icon(Icons.person_outline),
+              onSelected: (path) => context.go(_destination(uri, path)),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'profile', child: Text('Organization profile')),
+                PopupMenuItem(value: 'account-settings', child: Text('Account settings')),
+              ],
+            ),
+            const SizedBox(width: 8),
+          ],
         ),
         drawer: desktop ? null : Drawer(backgroundColor: _green, child: Builder(builder: (drawerContext) => _navigation(drawerContext, uri, drawer: true))),
         body: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (desktop) SizedBox(width: 260, child: _navigation(context, uri, drawer: false)),
           Expanded(child: Material(
-            color: _background,
+            color: theme.brightness == Brightness.dark ? theme.colorScheme.surface : _background,
             child: DefaultTextStyle(
               style: (theme.textTheme.bodyMedium ?? const TextStyle(fontSize: 14)).copyWith(color: theme.colorScheme.onSurface, decoration: TextDecoration.none),
               child: child,

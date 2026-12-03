@@ -4,9 +4,7 @@ import 'kaisa_events_repository.dart';
 
 const _dark = Color(0xFF00301B);
 const _green = Color(0xFF00492C);
-const _canvas = Color(0xFFF9F9FF);
-const _panel = Color(0xFFF0F3FF);
-const _ink = Color(0xFF151C27);
+
 const _gold = Color(0xFFFDBC19);
 const _red = Color(0xFFBA1A1A);
 
@@ -52,7 +50,7 @@ class EventDetailsModal extends StatelessWidget {
       info?['contact_email'] as String?,
     ].whereType<String>().where((value) => value.trim().isNotEmpty).join('\n');
     return Scaffold(
-      backgroundColor: _canvas,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
           ListView(
@@ -115,7 +113,7 @@ class EventDetailsModal extends StatelessWidget {
                 )
               else ...[
                 Material(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                     leading: const Icon(Icons.groups_outlined, color: _green),
@@ -175,7 +173,9 @@ class EventDetailsModal extends StatelessWidget {
                                     SizedBox(
                                       width: width,
                                       child: Material(
-                                        color: _panel,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.surfaceContainerHigh,
                                         borderRadius: BorderRadius.circular(8),
                                         child: ListTile(
                                           leading: Icon(item.$1, color: _green),
@@ -293,7 +293,9 @@ class EventDetailsModal extends StatelessWidget {
                                           .clamp(0.0, 1.0)
                                     : 0,
                                 color: _green,
-                                backgroundColor: _panel,
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHigh,
                               ),
                               FilledButton(
                                 style: FilledButton.styleFrom(
@@ -403,7 +405,7 @@ class _ModalPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       border: Border.all(color: const Color(0xFFDCE2F3)),
       borderRadius: BorderRadius.circular(12),
     ),
@@ -413,7 +415,9 @@ class _ModalPanel extends StatelessWidget {
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: _ink),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
         ...children,
       ],
@@ -562,7 +566,7 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: _canvas,
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     icon: const Icon(Icons.flag_outlined, color: _red),
     title: const Text('Submit private report'),
     content: SizedBox(

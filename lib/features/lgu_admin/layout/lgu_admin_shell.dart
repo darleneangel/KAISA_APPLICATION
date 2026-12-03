@@ -35,6 +35,12 @@ class LguAdminShell extends StatelessWidget {
     _NavItem('Reports & Analytics', Icons.bar_chart_rounded, '/lgu-admin/reports', 'GOVERNANCE'),
     _NavItem('Audit Logs', Icons.history_rounded, '/lgu-admin/audit-logs', 'GOVERNANCE'),
     _NavItem('Settings', Icons.settings_rounded, '/lgu-admin/settings', 'GOVERNANCE'),
+    _NavItem(
+      'Account Settings',
+      Icons.tune_rounded,
+      '/lgu-admin/account-settings',
+      'GOVERNANCE',
+    ),
     _NavItem('Organization Registry (legacy)', Icons.apartment_rounded, '/lgu-admin/organizations', 'LEGACY ACCESS · TRANSITION'),
     _NavItem('Admin Assignments (legacy)', Icons.admin_panel_settings_rounded, '/lgu-admin/assignments', 'LEGACY ACCESS · TRANSITION'),
   ];
@@ -47,6 +53,12 @@ class LguAdminShell extends StatelessWidget {
     _NavItem('Security Management', Icons.security_rounded, '/lgu-admin/it/security', 'SYSTEM ADMINISTRATION'),
     _NavItem('Security & Audit Logs', Icons.history_rounded, '/lgu-admin/it/security-logs', 'GOVERNANCE'),
     _NavItem('Settings', Icons.settings_rounded, '/lgu-admin/it/system-settings', 'GOVERNANCE'),
+    _NavItem(
+      'Account Settings',
+      Icons.tune_rounded,
+      '/lgu-admin/account-settings',
+      'GOVERNANCE',
+    ),
   ];
 
   static const _verificationItems = <_NavItem>[
@@ -59,6 +71,12 @@ class LguAdminShell extends StatelessWidget {
     _NavItem('Reports & Analytics', Icons.bar_chart_rounded, '/lgu-admin/verification/reports', 'GOVERNANCE'),
     _NavItem('Audit Logs', Icons.history_rounded, '/lgu-admin/verification/audit-logs', 'GOVERNANCE'),
     _NavItem('Settings', Icons.settings_rounded, '/lgu-admin/verification/settings', 'GOVERNANCE'),
+    _NavItem(
+      'Account Settings',
+      Icons.tune_rounded,
+      '/lgu-admin/account-settings',
+      'GOVERNANCE',
+    ),
   ];
 
   @override
@@ -110,6 +128,8 @@ class LguAdminShell extends StatelessWidget {
             : role == LguAdminRole.it && path == '/lgu-admin/dashboard'
                 ? const LguItDashboardPage() : child;
 
+        final theme = Theme.of(context);
+        final accountSettings = path == '/lgu-admin/account-settings';
         return Scaffold(
           backgroundColor: _paper,
           drawer: desktop
@@ -145,11 +165,11 @@ class LguAdminShell extends StatelessWidget {
                   children: [
                     _topBar(title, role, desktop, user?.email),
                     Expanded(child: Material(
-                      color: _paper,
+                      color: accountSettings ? theme.colorScheme.surface : _paper,
                       child: DefaultTextStyle(
                         style: (Theme.of(context).textTheme.bodyMedium ??
                             const TextStyle(fontSize: 14)).copyWith(
-                              decoration: TextDecoration.none, color: _ink),
+                              decoration: TextDecoration.none, color: accountSettings ? theme.colorScheme.onSurface : _ink),
                         child: content,
                       ),
                     )),
@@ -485,6 +505,10 @@ class LguAdminShell extends StatelessWidget {
                   context.go('/lgu-admin-preview');
                   return;
                 }
+                if (value == 'settings') {
+                  context.go('/lgu-admin/account-settings');
+                  return;
+                }
                 if (value != 'logout') return;
                 final confirm = await showDialog<bool>(
                   context: context,
@@ -520,6 +544,11 @@ class LguAdminShell extends StatelessWidget {
                 }
               },
               itemBuilder: (_) => [
+                if (email != null)
+                  const PopupMenuItem<String>(
+                    value: 'settings',
+                    child: Text('Settings'),
+                  ),
                 if (email != null)
                   PopupMenuItem<String>(
                     enabled: false,

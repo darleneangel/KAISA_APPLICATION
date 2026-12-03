@@ -44,7 +44,7 @@ class _KaisaResponsiveShellState extends State<KaisaResponsiveShell> {
           final sidebarCollapsed = tablet || _sidebarCollapsed;
 
           return Scaffold(
-            backgroundColor: KaisaResidentDesign.paper,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             body: KaisaShellScope(
               child: mobile
                   ? Column(
@@ -363,7 +363,7 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
     final width = MediaQuery.sizeOf(context).width;
     final tiny = width < 390;
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         bottom: false,
         child: Container(
@@ -411,7 +411,7 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                           'KAISA',
                           style: KaisaTypography.heading(
                             TextStyle(
-                              color: KaisaResidentDesign.forest,
+                              color: Theme.of(context).colorScheme.primary,
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                               height: 1.05,
@@ -423,7 +423,9 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                             'CAVITE CITY',
                             style: KaisaTypography.body(
                               TextStyle(
-                                color: KaisaResidentDesign.muted,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
                                 fontSize: 8,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1,
@@ -454,7 +456,9 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                     ),
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: KaisaResidentDesign.border),
-                      foregroundColor: KaisaResidentDesign.muted,
+                      foregroundColor: Theme.of(
+                        context,
+                      ).colorScheme.onSurfaceVariant,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -467,7 +471,7 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                   tooltip: 'Explore KAISA',
                   icon: const Icon(Icons.search_rounded),
                   onPressed: _explore,
-                  color: KaisaResidentDesign.ink,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               const SizedBox(width: 1),
               const NotificationBell(),
@@ -493,6 +497,10 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                   PopupMenuItem(
                     value: '/resident/profile',
                     child: Text('My profile'),
+                  ),
+                  const PopupMenuItem(
+                    value: '/resident/settings',
+                    child: Text('Settings'),
                   ),
                   PopupMenuItem(
                     value: '/resident/identity-verification',

@@ -1260,6 +1260,12 @@ _TextLayer(
           OutlinedButton.icon(onPressed: _exporting ? null : () => _export(print: false),
             icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
             label: const Text('Review & export')),
+          const SizedBox(height: 7),
+          OutlinedButton.icon(
+            onPressed: _exporting || _selectedUsers.isEmpty ? null : _issueToProfiles,
+            icon: const Icon(Icons.workspace_premium_outlined, size: 18),
+            label: const Text('Issue to resident profiles'),
+          ),
           const SizedBox(height: 8),
           const Text('Search, filter and select attendees in the recipient manager. You can review the selection again before exporting.',
             style: TextStyle(fontSize: 11)),
@@ -2181,6 +2187,70 @@ pw.Font _pdfFont(
       }
     } catch (e) {
       if (mounted) setState(() => _message = 'Certificate export failed: $e');
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+
+  Future<void> _issueToProfiles() async {
+    if (_exporting || _recipientDialogOpen || _templatesBusy || _loadingDesign) return;
+    final organization = _organizationId;
+    final event = _eventId;
+    if (organization == null || event == null || _selectedUsers.isEmpty) return;
+    if (!_layers.any((layer) => layer.visible && layer.text.text.contains('{recipient}'))) {
+      setState(() => _message = 'Add {recipient} to a visible text layer before issuing.');
+      return;
+    }
+    final recipients = _attendees
+        .where((person) => _selectedUsers.contains(person['user_id']))
+        .toList();
+    if (recipients.isEmpty || recipients.length > _maxExportRecipients) {
+      setState(() => _message = 'Select up to $_maxExportRecipients attendees to issue certificates.');
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Issue certificates to resident profiles?'),
+        content: Text(
+          'Issue ${recipients.length} individual PDFs for $_recipientEventName using the current design. A previously issued PDF from this Studio is kept.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Issue PDFs')),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || event != _eventId || organization != _organizationId) return;
+    setState(() { _exporting = true; _message = null; });
+    var issued = 0;
+    try {
+      for (final person in recipients) {
+        if (!mounted) break;
+        final id = person['user_id'] as String;
+        final path = '$organization/$event/$id.pdf';
+        final bytes = await _makePdf([person['name'] as String]);
+        try {
+          await _supabase.storage.from('kaisa-certificates').uploadBinary(
+            path, bytes, fileOptions: const FileOptions(contentType: 'application/pdf'),
+          );
+        } on StorageException catch (error) {
+          if (error.statusCode != '409' && error.error != 'Duplicate') rethrow;
+        }
+        await _supabase.rpc('kaisa_studio_issue_certificate', params: {
+          'p_organization_id': organization,
+          'p_event_id': event,
+          'p_resident_id': id,
+        });
+        issued++;
+      }
+      if (mounted) setState(() => _message = 'Certificates available in $issued resident profiles.');
+    } catch (_) {
+      if (mounted) {
+        setState(() => _message = '$issued of ${recipients.length} certificates confirmed. Try again to finish the batch.');
+      }
     } finally {
       if (mounted) setState(() => _exporting = false);
     }

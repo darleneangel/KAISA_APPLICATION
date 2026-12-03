@@ -319,7 +319,7 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
     }
     final event = _event;
     return Scaffold(
-      backgroundColor: KaisaResidentDesign.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: RefreshIndicator(
         onRefresh: _reload,
         child: LayoutBuilder(

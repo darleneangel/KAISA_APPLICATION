@@ -7,7 +7,7 @@ class KaisaOrganizationPageFrame extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: KaisaResidentDesign.paper,
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(
@@ -52,7 +52,7 @@ class KaisaOrganizationHeading extends StatelessWidget {
       Text(
         title,
         style: TextStyle(
-          color: KaisaResidentDesign.ink,
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: MediaQuery.sizeOf(context).width < 600 ? 29 : 35,
           letterSpacing: -.7,
           fontWeight: FontWeight.w900,
@@ -61,8 +61,8 @@ class KaisaOrganizationHeading extends StatelessWidget {
       const SizedBox(height: 6),
       Text(
         subtitle,
-        style: const TextStyle(
-          color: KaisaResidentDesign.muted,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontSize: 13,
           height: 1.45,
         ),

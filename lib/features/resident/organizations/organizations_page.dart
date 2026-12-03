@@ -159,7 +159,7 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
           ..sort();
     final goals = _organizations.expand(_goals).toSet().toList()..sort();
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -176,9 +176,9 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
               decoration: InputDecoration(
                 labelText: 'Search organizations',
                 hintText: 'Name, cause or location',
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.search,
-                  color: KaisaResidentDesign.forest,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
                 suffixIcon: _search.text.isEmpty
                     ? null
@@ -365,12 +365,12 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
           label: Text(
             '${score.toStringAsFixed(1)} (${snapshot.data?['count']})',
           ),
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
         );
       },
     );
     return Card(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -404,13 +404,13 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                         avatar: Icon(
                           kaisaOrganizationIcon(organization.category),
                           size: 16,
-                          color: KaisaResidentDesign.forest,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         label: Text(
                           organization.category,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        backgroundColor: Colors.white,
+                        backgroundColor: Theme.of(context).colorScheme.surface,
                       ),
                     ),
                   ),
@@ -430,16 +430,16 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.titleLarge?.copyWith(
-                        color: KaisaResidentDesign.forest,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                     if (organization.location.isNotEmpty)
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.place_outlined,
                             size: 15,
-                            color: KaisaResidentDesign.forest,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           const SizedBox(width: 5),
                           Expanded(
@@ -463,10 +463,10 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.people_outline,
                           size: 16,
-                          color: KaisaResidentDesign.forest,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         Text(
                           '${organization.memberCount} members',

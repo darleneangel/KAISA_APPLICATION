@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:file_saver/file_saver.dart';
+import 'package:printing/printing.dart';
+import '../../../core/theme/kaisa_responsive_layout.dart';
+import '../feed/feed_event_images.dart';
+import '../organizations/organization_profile_widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../widgets/kaisa_resident_design.dart';
 import 'kaisa_profile_repository.dart';
 import 'kaisa_profile_widgets.dart';
 
@@ -17,15 +21,22 @@ class _ProfilePageState extends State<ProfilePage> {
   Map<String, dynamic>? data, privateData;
   List<Map<String, dynamic>> posts = [], attendance = [], certificates = [];
   bool loading = true, saving = false, verified = false;
+  List<Map<String, dynamic>> _checkIns = [], _memberships = [];
+  String _filter = 'All';
+  int _followedCount = 0;
+  int _historyLimit = 20;
+  late Future<List<List<Map<String, dynamic>>>?> _reviews;
   String? error;
   String get uid => Supabase.instance.client.auth.currentUser!.id;
-  String get name => '${data?['display_name'] ?? 'KAISA Resident'}';
+  String get name =>
+      '${data?['display_name'] ?? privateData?['full_name'] ?? 'KAISA Resident'}';
   String get photoPath => '${data?['avatar_path'] ?? ''}';
   String? get photoUrl => photoPath.isEmpty ? null : repo.avatarUrl(photoPath);
 
   @override
   void initState() {
     super.initState();
+    _reviews = _loadReviews();
     _load();
   }
 
@@ -42,6 +53,9 @@ class _ProfilePageState extends State<ProfilePage> {
         repo.isTier2(),
         repo.attendance(),
         repo.certificates(),
+        repo.checkIns(),
+        repo.memberships(),
+        repo.followedCount(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -51,6 +65,9 @@ class _ProfilePageState extends State<ProfilePage> {
         verified = result[3] == true;
         attendance = result[4] as List<Map<String, dynamic>>;
         certificates = result[5] as List<Map<String, dynamic>>;
+        _checkIns = result[6] as List<Map<String, dynamic>>;
+        _memberships = result[7] as List<Map<String, dynamic>>;
+        _followedCount = result[8] as int;
       });
     } catch (e) {
       if (mounted) {
@@ -112,10 +129,25 @@ class _ProfilePageState extends State<ProfilePage> {
                             );
                             if (file == null) return;
                             setDialogState(() => photoBusy = true);
-                            final bytes = await file.readAsBytes();
+                            if (await file.length() > 2 * 1024 * 1024) {
+                              throw StateError(
+                                'Maximum profile photo size is 2 MB.',
+                              );
+                            }
+                            final mime =
+                                file.mimeType ??
+                                switch (file.name
+                                    .split('.')
+                                    .last
+                                    .toLowerCase()) {
+                                  'jpg' || 'jpeg' => 'image/jpeg',
+                                  'png' => 'image/png',
+                                  'webp' => 'image/webp',
+                                  _ => '',
+                                };
                             final path = await repo.uploadAvatar(
-                              bytes,
-                              file.mimeType ?? 'image/jpeg',
+                              await file.readAsBytes(),
+                              mime,
                             );
                             if (dialogContext.mounted) {
                               setDialogState(() => newPath = path);
@@ -136,7 +168,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         )
                       : const Icon(Icons.add_a_photo_outlined),
                   label: Text(
-                    newPath == photoPath
+                    (newPath ?? '') == photoPath
                         ? 'Choose profile photo'
                         : 'New photo selected',
                   ),
@@ -161,7 +193,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     );
-    if (saved == true) {
+    if (saved == true && mounted) {
       setState(() => saving = true);
       try {
         await repo.saveProfile(
@@ -205,338 +237,711 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: KaisaResidentDesign.paper,
-    body: RefreshIndicator(
-      onRefresh: _load,
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final compact = c.maxWidth < 600;
-          return SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              compact ? 16 : 28,
-              20,
-              compact ? 16 : 28,
-              80,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1040),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'YOUR COMMUNITY IDENTITY',
-                      style: TextStyle(
-                        color: KaisaResidentDesign.green,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'My Profile',
-                      style: TextStyle(
-                        color: KaisaResidentDesign.ink,
-                        fontSize: 29,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Your story, activities and community journey.',
-                      style: TextStyle(
-                        color: KaisaResidentDesign.muted,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    if (loading)
-                      const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(40),
-                          child: CircularProgressIndicator(),
-                        ),
-                      )
-                    else if (error != null)
-                      KaisaResidentCard(
-                        child: Column(
-                          children: [
-                            Text(error!),
-                            TextButton(
-                              onPressed: _load,
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      )
-                    else ...[
-                      Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.all(compact ? 21 : 30),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              KaisaResidentDesign.forest,
-                              Color(0xFF267A50),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Wrap(
-                          spacing: 20,
-                          runSpacing: 14,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            KaisaProfileAvatar(
-                              name: name,
-                              url: photoUrl,
-                              radius: 48,
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  name,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 23,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  Supabase
-                                          .instance
-                                          .client
-                                          .auth
-                                          .currentUser
-                                          ?.email ??
-                                      '',
-                                  style: const TextStyle(
-                                    color: Color(0xFFE1F1E6),
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 9),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      verified
-                                          ? Icons.verified_rounded
-                                          : Icons.shield_outlined,
-                                      color: KaisaResidentDesign.yellow,
-                                      size: 19,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      verified
-                                          ? 'Tier 2 · Verified resident'
-                                          : 'Tier 1 · Basic account',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            FilledButton.icon(
-                              onPressed: saving ? null : _editProfile,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: KaisaResidentDesign.yellow,
-                                foregroundColor: KaisaResidentDesign.forest,
-                              ),
-                              icon: const Icon(Icons.edit_outlined),
-                              label: const Text('Edit photo & bio'),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (!verified)
-                        KaisaResidentCard(
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.verified_user_outlined,
-                                color: KaisaResidentDesign.green,
-                              ),
-                              const SizedBox(width: 10),
-                              const Expanded(
-                                child: Text(
-                                  'Unlock Tier 2 by completing LGU identity verification.',
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () => context.push(
-                                  '/resident/identity-verification',
-                                ),
-                                child: const Text('Verify'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      KaisaResidentCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const KaisaResidentSectionHeading(
-                              title: 'About me',
-                            ),
-                            const SizedBox(height: 9),
-                            Text(
-                              '${data?['bio'] ?? ''}'.trim().isEmpty
-                                  ? 'No bio yet. Add a short introduction to your community.'
-                                  : '${data?['bio']}',
-                              style: const TextStyle(
-                                color: KaisaResidentDesign.ink,
-                                height: 1.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          _nav(
-                            'My KAISA QR',
-                            Icons.qr_code_2_rounded,
-                            '/resident/my-qr',
-                          ),
-                          _nav(
-                            'My Events',
-                            Icons.event_available_outlined,
-                            '/resident/my-events',
-                          ),
-                          _nav(
-                            'My Organizations',
-                            Icons.groups_2_outlined,
-                            '/resident/my-organizations',
-                          ),
-                          _nav(
-                            'Identity Status',
-                            Icons.shield_outlined,
-                            '/resident/verification-status',
-                          ),
-                          _nav(
-                            'Notifications',
-                            Icons.notifications_none_outlined,
-                            '/resident/notifications',
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 25),
-                      KaisaResidentSectionHeading(
-                        title: 'My posts',
-                        subtitle:
-                            'Your public contributions · ${posts.length} post(s)',
-                      ),
-                      const SizedBox(height: 12),
-                      if (posts.isEmpty)
-                        const KaisaResidentCard(child: Text('No posts yet.')),
-                      for (final post in posts)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: KaisaProfilePostCard(
-                            post: post,
-                            imageUrl: repo.feedImageUrl,
-                          ),
-                        ),
-                      const SizedBox(height: 25),
-                      const KaisaResidentSectionHeading(
-                        title: 'Events attended',
-                        subtitle: 'Private participation history',
-                      ),
-                      const SizedBox(height: 12),
-                      if (attendance.isEmpty)
-                        const KaisaResidentCard(
-                          child: Text(
-                            'No attended events recorded yet. Events appear here after an authorized attendance check-in.',
-                          ),
-                        ),
-                      for (final reg in attendance)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: KaisaResidentCard(
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(
-                                Icons.event_available_rounded,
-                                color: KaisaResidentDesign.green,
-                              ),
-                              title: Text(
-                                '${(reg['event'] as Map?)?['title'] ?? 'Community event'}',
-                              ),
-                              subtitle: const Text('Attendance confirmed'),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 25),
-                      const KaisaResidentSectionHeading(
-                        title: 'My e-certificates',
-                        subtitle:
-                            'Certificates issued by authorized organizers',
-                      ),
-                      const SizedBox(height: 12),
-                      if (certificates.isEmpty)
-                        const KaisaResidentCard(
-                          child: Text(
-                            'No e-certificates issued yet. Only official certificates will appear here.',
-                          ),
-                        ),
-                      for (final cert in certificates)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: KaisaResidentCard(
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(
-                                Icons.workspace_premium_outlined,
-                                color: KaisaResidentDesign.green,
-                              ),
-                              title: Text('${cert['title']}'),
-                              subtitle: const Text(
-                                'Issued certificate · Download support to follow',
-                              ),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 26),
-                      OutlinedButton.icon(
-                        onPressed: _logout,
-                        icon: const Icon(Icons.logout_rounded),
-                        label: const Text('Sign out'),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
+  Future<List<List<Map<String, dynamic>>>?> _loadReviews() async {
+    try {
+      return await Future.wait([repo.ownReviews(false), repo.ownReviews(true)]);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String get _location => ['barangay', 'city_municipality']
+      .map((key) => '${privateData?[key] ?? ''}'.trim())
+      .where((value) => value.isNotEmpty)
+      .join(', ');
+
+  Map<String, dynamic>? _checkIn(String id) =>
+      _checkIns.where((entry) => entry['event_id'] == id).firstOrNull;
+
+  int get _completion {
+    const fields = [
+      'first_name',
+      'last_name',
+      'birth_date',
+      'mobile_number',
+      'barangay',
+      'city_municipality',
+      'province',
+      'street_address',
+    ];
+    final completed = fields
+        .where((field) => '${privateData?[field] ?? ''}'.trim().isNotEmpty)
+        .length;
+    return (completed * 100 / fields.length).round();
+  }
+
+  String _date(Object? value) {
+    final date = DateTime.tryParse('$value');
+    return date == null
+        ? ''
+        : MaterialLocalizations.of(context).formatMediumDate(date.toLocal());
+  }
+
+  Widget _title(String title) => Text(
+    title,
+    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+      fontFamily: 'Plus Jakarta Sans',
+      fontWeight: FontWeight.w700,
     ),
   );
 
-  Widget _nav(String text, IconData icon, String path) => OutlinedButton.icon(
-    onPressed: () => context.push(path),
-    icon: Icon(icon, size: 19),
-    label: Text(text),
-    style: OutlinedButton.styleFrom(
-      foregroundColor: KaisaResidentDesign.forest,
-      backgroundColor: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+  Widget _header() => Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 64, child: ColoredBox(color: Color(0xFF00492C))),
+        Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 14,
+            children: [
+              Row(
+                spacing: 14,
+                children: [
+                  KaisaProfileAvatar(name: name, url: photoUrl, radius: 40),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 5,
+                      children: [
+                        Text(
+                          name,
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                fontFamily: 'Plus Jakarta Sans',
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        if (_location.isNotEmpty) Text(_location),
+                        Text(
+                          verified
+                              ? 'Tier 2 · Identity verified'
+                              : 'Tier 1 · Identity verification incomplete',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (privateData != null) ...[
+                Text('Profile completion · $_completion%'),
+                LinearProgressIndicator(
+                  value: _completion / 100,
+                  semanticsLabel: 'Profile completion',
+                ),
+              ],
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  FilledButton.icon(
+                    onPressed: saving ? null : _editProfile,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit Profile'),
+                  ),
+                  if (!verified)
+                    OutlinedButton(
+                      onPressed: () =>
+                          context.push('/resident/verification-status'),
+                      child: const Text('Verification status'),
+                    ),
+                  if (verified)
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/resident/my-qr'),
+                      icon: const Icon(Icons.qr_code_2),
+                      label: const Text('My QR Pass'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _overview() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 14,
+    children: [
+      _title('Community participation'),
+      Wrap(
+        spacing: 24,
+        runSpacing: 12,
+        children: [
+          for (final (label, count) in [
+            ('Events checked in', _checkIns.length),
+            ('Approved memberships', _memberships.length),
+            ('Organizations followed', _followedCount),
+            ('Certificates earned', certificates.length),
+          ])
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$count',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.headlineMedium?.copyWith(fontFamily: 'Outfit'),
+                ),
+                Text(label),
+              ],
+            ),
+        ],
+      ),
+      const Divider(),
+      _title('About me'),
+      Text(
+        '${data?['bio'] ?? ''}'.trim().isEmpty
+            ? 'Add a short introduction using Edit Profile.'
+            : '${data?['bio']}',
+      ),
+      for (final (key, title) in const [
+        ('interests', 'Community interests'),
+        ('skills', 'Skills and causes'),
+      ])
+        if (privateData?[key] case final List values
+            when values.isNotEmpty) ...[
+          _title(title),
+          Wrap(
+            spacing: 8,
+            children: [for (final value in values) Chip(label: Text('$value'))],
+          ),
+        ],
+      if (_memberships.isNotEmpty) ...[
+        _title('Affiliated organizations'),
+        for (final row in _memberships)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.groups_outlined),
+            title: Text('${row['organization']?['name'] ?? 'Organization'}'),
+            subtitle: Text('${row['role']}'),
+          ),
+      ],
+      if (attendance.isNotEmpty) ...[
+        _title('Recent participation'),
+        _activityRow(attendance.first),
+      ],
+      if (certificates.isNotEmpty) ...[
+        _title('Latest certificate'),
+        _certificateRow(certificates.first),
+      ],
+      _title('Feedback opportunities'),
+      _reviewsPanel(preview: true),
+      if (posts.isNotEmpty) ...[
+        _title('Community posts'),
+        for (final post in posts)
+          KaisaProfilePostCard(post: post, imageUrl: repo.feedImageUrl),
+      ],
+    ],
+  );
+
+  Widget _certificateRow(Map<String, dynamic> cert) {
+    final event = cert['event'] as Map?;
+    final path = '${cert['storage_path'] ?? ''}'.trim();
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.workspace_premium_outlined),
+      title: Text('${cert['title']}'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+                  event?['title'],
+                  event?['organization_name'],
+                  _date(cert['issued_at']),
+                ]
+                .whereType<String>()
+                .where((value) => value.isNotEmpty)
+                .join(' · '),
+          ),
+          Text('Issued · Record ${cert['id']}'),
+          if (path.isEmpty)
+            const Text('A PDF has not been attached to this record.')
+          else
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => _openCertificate(cert, path, false),
+                  child: const Text('View Certificate'),
+                ),
+                TextButton(
+                  onPressed: () => _openCertificate(cert, path, true),
+                  child: const Text('Download PDF'),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openCertificate(
+    Map<String, dynamic> certificate,
+    String path,
+    bool download,
+  ) async {
+    try {
+      final bytes = await repo.certificatePdf(path);
+      if (!mounted) return;
+      if (download) {
+        await FileSaver.instance.saveFile(
+          name: 'kaisa-certificate-${certificate['id']}',
+          bytes: bytes,
+          fileExtension: 'pdf',
+          mimeType: MimeType.pdf,
+        );
+      } else {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => Dialog(
+            child: SizedBox(
+              width: 660,
+              height: 650,
+              child: Column(
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: IconButton(
+                      tooltip: 'Close certificate',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ),
+                  Expanded(
+                    child: PdfPreview(
+                      build: (_) async => bytes,
+                      canChangeOrientation: false,
+                      canChangePageFormat: false,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      _toast('Could not open the issued PDF. Try again or contact the issuer.');
+    }
+  }
+
+  Widget _activityRow(Map<String, dynamic> row) {
+    final event = row['event'] as Map?;
+    final id = '${row['event_id']}';
+    final checkIn = _checkIn(id);
+    final status = checkIn != null
+        ? (checkIn['checked_out_by'] == null
+              ? 'Checked in'
+              : 'Attendance verified')
+        : row['status'] == 'cancelled'
+        ? 'Cancelled'
+        : 'Registered';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.asset(
+          feedEventCoverAsset(id),
+          width: 52,
+          height: 40,
+          fit: BoxFit.cover,
+        ),
+      ),
+      title: Text('${event?['title'] ?? 'Event record'}'),
+      subtitle: Text(
+        [
+          '${event?['organization_name'] ?? ''}',
+          _date(event?['starts_at'] ?? row['registered_at']),
+          status,
+          if (checkIn != null) 'Check-in: ${_date(checkIn['checked_in_at'])}',
+        ].where((value) => value.isNotEmpty).join(' · '),
+      ),
+    );
+  }
+
+  Widget _activity() {
+    final ordered = [...attendance]
+      ..sort((a, b) {
+        String date(Map row) =>
+            '${row['event']?['starts_at'] ?? row['registered_at'] ?? ''}';
+        return date(b).compareTo(date(a));
+      });
+    final shown = ordered.where(
+      (row) => switch (_filter) {
+        'Attended' => _checkIn('${row['event_id']}') != null,
+        'Registered' =>
+          row['status'] == 'registered' &&
+              _checkIn('${row['event_id']}') == null,
+        'Cancelled' => row['status'] == 'cancelled',
+        _ => true,
+      },
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final filter in const [
+              'All',
+              'Attended',
+              'Registered',
+              'Cancelled',
+            ])
+              ChoiceChip(
+                label: Text(filter),
+                selected: _filter == filter,
+                onSelected: (_) => setState(() => _filter = filter),
+              ),
+          ],
+        ),
+        if (shown.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Text('No activity matches this filter.'),
+          ),
+        for (final row in shown.take(_historyLimit)) _activityRow(row),
+        if (shown.length > _historyLimit)
+          TextButton(
+            onPressed: () => setState(() => _historyLimit += 20),
+            child: const Text('Show more activity'),
+          ),
+        if (_filter == 'All' && _memberships.isNotEmpty) ...[
+          const Divider(),
+          _title('Organization participation'),
+          for (final row in _memberships)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.groups_outlined),
+              title: Text('${row['organization']?['name'] ?? 'Organization'}'),
+              subtitle: Text(
+                'Approved ${row['role']} · ${_date(row['reviewed_at'])}',
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _reviewsPanel({
+    bool preview = false,
+  }) => FutureBuilder<List<List<Map<String, dynamic>>>?>(
+    future: _reviews,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done)
+        return const LinearProgressIndicator();
+      if (!snapshot.hasData)
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Reviews are currently unavailable.'),
+            TextButton(
+              onPressed: () => setState(() => _reviews = _loadReviews()),
+              child: const Text('Try again'),
+            ),
+          ],
+        );
+      final [events, organizations] = snapshot.requireData!;
+      final pending = <(bool, String, String, String, String?)>[
+        for (final row in attendance)
+          if (_checkIn('${row['event_id']}')?['checked_out_by'] != null &&
+              (DateTime.tryParse(
+                    '${row['event']?['ends_at']}',
+                  )?.isBefore(DateTime.now()) ??
+                  false) &&
+              !events.any((entry) => entry['event_id'] == row['event_id']))
+            (
+              false,
+              '${row['event_id']}',
+              '${row['event']?['title'] ?? 'Event'}',
+              'Verified attendance · ${_date(row['event']?['starts_at'])}',
+              null,
+            ),
+        for (final row in _memberships)
+          if ('${row['role']}'.toLowerCase() == 'member' &&
+              row['organization'] != null &&
+              !organizations.any(
+                (entry) => entry['organization_id'] == row['organization_id'],
+              ))
+            (
+              true,
+              '${row['organization_id']}',
+              '${row['organization']?['name'] ?? 'Organization'}',
+              'Approved membership',
+              row['organization']?['profile']?['logo_image'] as String?,
+            ),
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!preview) _title('Pending Reviews'),
+          if (pending.isEmpty) const Text('No reviews are waiting for you.'),
+          for (final (org, id, label, status, logo)
+              in (preview ? pending.take(2) : pending))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: org
+                  ? ClipOval(
+                      child: SizedBox.square(
+                        dimension: 42,
+                        child: OrganizationImage(
+                          reference: logo,
+                          icon: Icons.groups_outlined,
+                        ),
+                      ),
+                    )
+                  : Image.asset(
+                      feedEventCoverAsset(id),
+                      width: 44,
+                      height: 34,
+                      fit: BoxFit.cover,
+                    ),
+              title: Text(label),
+              subtitle: Text(status),
+              trailing: TextButton(
+                onPressed: () => _rate(org, id, label),
+                child: const Text('Rate and Review'),
+              ),
+            ),
+          if (!preview) ...[
+            const SizedBox(height: 20),
+            _title('My Reviews'),
+            if (events.isEmpty && organizations.isEmpty)
+              const Text('You have not submitted any reviews.'),
+            for (final row in events)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.star_outline),
+                title: Text(
+                  '${attendance.where((event) => event['event_id'] == row['event_id']).firstOrNull?['event']?['title'] ?? 'Event review'} · ${row['rating']}/5',
+                ),
+                subtitle: Text('${row['feedback']}'),
+              ),
+            for (final row in organizations)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.star_outline),
+                title: Text(
+                  '${_memberships.where((group) => group['organization_id'] == row['organization_id']).firstOrNull?['organization']?['name'] ?? 'Organization review'} · ${row['rating']}/5',
+                ),
+                subtitle: Text('${row['comment']}'),
+              ),
+          ],
+        ],
+      );
+    },
+  );
+
+  Future<void> _rate(bool organization, String id, String title) async {
+    var comment = '';
+    int score = 0;
+    final result = await showDialog<(int, String)>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          scrollable: true,
+          title: Text('Review $title'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                children: [
+                  for (int stars = 1; stars <= 5; stars++)
+                    IconButton(
+                      tooltip: '$stars out of 5',
+                      onPressed: () => setDialogState(() => score = stars),
+                      icon: Icon(
+                        stars <= score ? Icons.star : Icons.star_border,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                onChanged: (value) => comment = value,
+                maxLength: organization ? 1200 : 2000,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Feedback (optional)',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: score == 0
+                  ? null
+                  : () => Navigator.pop(dialog, (score, comment.trim())),
+              child: const Text('Submit Review'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    try {
+      await repo.submitReview(
+        organization: organization,
+        id: id,
+        rating: result.$1,
+        comment: result.$2,
+      );
+      if (!mounted) return;
+      setState(() => _reviews = _loadReviews());
+      _toast('Review submitted.');
+    } catch (_) {
+      _toast(
+        'Could not submit the review. It may already exist or no longer be eligible.',
+      );
+    }
+  }
+
+  Widget _personal() {
+    final user = repo.db.auth.currentUser;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (heading, rows) in [
+          (
+            'Basic information',
+            [
+              ('Full name', name),
+              ('Date of birth', _date(privateData?['birth_date'])),
+              ('Gender', privateData?['gender']),
+            ],
+          ),
+          (
+            'Contact information',
+            [
+              ('Email address', user?.email),
+              ('Phone number', privateData?['mobile_number']),
+            ],
+          ),
+          (
+            'Residency information',
+            [
+              ('Barangay', privateData?['barangay']),
+              ('City', privateData?['city_municipality']),
+              ('Address', privateData?['street_address']),
+            ],
+          ),
+          (
+            'Account and verification',
+            [
+              (
+                'Email verification',
+                user?.emailConfirmedAt == null ? 'Not confirmed' : 'Confirmed',
+              ),
+              ('Account tier', 'Tier ${verified ? 2 : 1}'),
+              (
+                'Identity verification',
+                verified ? 'Verified' : 'Verification incomplete',
+              ),
+              ('Profile completeness', '$_completion%'),
+            ],
+          ),
+        ]) ...[
+          const SizedBox(height: 12),
+          _title(heading),
+          for (final (label, value) in rows)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(label),
+              subtitle: Text(
+                '${value ?? ''}'.trim().isEmpty ? 'Not provided' : '$value',
+              ),
+            ),
+          const Divider(),
+        ],
+        TextButton(onPressed: _logout, child: const Text('Sign out')),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 5,
+    child: Scaffold(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          setState(() => _reviews = _loadReviews());
+          await _load();
+        },
+        child: Column(
+          children: [
+            const TabBar(
+              isScrollable: true,
+              tabs: [
+                Tab(text: 'Overview'),
+                Tab(text: 'My Certificates'),
+                Tab(text: 'Activity History'),
+                Tab(text: 'Ratings & Reviews'),
+                Tab(text: 'Personal Information'),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  for (final Widget Function() buildTab in [
+                    () => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 22,
+                      children: [_header(), _overview()],
+                    ),
+                    () => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _title('My Certificates'),
+                        if (certificates.isEmpty)
+                          const Text(
+                            'You have not received an issued certificate yet.',
+                          ),
+                        for (final certificate in certificates)
+                          _certificateRow(certificate),
+                      ],
+                    ),
+                    _activity,
+                    () => _reviewsPanel(),
+                    _personal,
+                  ])
+                    ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        KaisaAdaptiveContent(
+                          child: loading
+                              ? const LinearProgressIndicator()
+                              : error != null
+                              ? Column(
+                                  children: [
+                                    const Text(
+                                      'Your resident profile could not be loaded.',
+                                    ),
+                                    TextButton(
+                                      onPressed: _load,
+                                      child: const Text('Try again'),
+                                    ),
+                                  ],
+                                )
+                              : buildTab(),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }

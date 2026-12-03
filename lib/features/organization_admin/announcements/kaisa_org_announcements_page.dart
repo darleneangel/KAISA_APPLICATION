@@ -713,7 +713,7 @@ class _AnnouncementComposerState extends State<_AnnouncementComposer> {
               _label('NOTIFICATION SETTINGS'),
               if (widget.mock) const Text('Simulation only: no email or in-app notifications will be sent.'),
               _notification(title: 'In-app notifications', subtitle: 'Notify approved organization members in KAISA.', value: _inApp, onChanged: (v) => setState(() => _inApp = v ?? false), icon: Icons.notifications_none_rounded),
-              _notification(title: 'Email notifications', subtitle: 'Queue emails to members. Server email delivery must be configured.', value: _email, onChanged: (v) => setState(() => _email = v ?? false), icon: Icons.mail_outline_rounded),
+              _notification(title: 'Email notifications', subtitle: 'Public announcements can email verified followers who opted in once server delivery is configured.', value: _email, onChanged: (v) => setState(() => _email = v ?? false), icon: Icons.mail_outline_rounded),
               if (_error != null) ...[
                 const SizedBox(height: 10),
                 Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12, height: 1.4)),
