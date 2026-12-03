@@ -30,18 +30,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final _email = TextEditingController();
   bool _busy = false;
 
-  bool _tagalog = false;
-  String _t(String en, String tl) => _tagalog ? tl : en;
-
   // Documented civic milestones. Keep each image and caption together.
   static const _slides = <_AchievementSlide>[
     _AchievementSlide(
       'assets/images/cavite/unlad_pier.jpg',
       'https://thecaviterising.com/wp-content/uploads/2023/09/Photo-1-Article-180-091623.png',
       'Unlad Pier opens to the public',
-      'Binuksan sa publiko ang Unlad Pier',
       'A waterfront facility supporting local transport and tourism.',
-      'Pasilidad sa baybayin para sa transportasyon at turismo.',
       'INFRASTRUCTURE • SEP 2023',
       'The Cavite Rising',
     ),
@@ -49,9 +44,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       'assets/images/cavite/corregidor_2025.jpg',
       'https://thecaviterising.com/wp-content/uploads/2025/06/Photo-8-Article-143-060625.jpg',
       'Corregidor tours launched',
-      'Inilunsad ang Corregidor tours',
       'The City Tourism Office launched group tours from Unlad Pier.',
-      'Inilunsad ng City Tourism Office ang group tours mula sa Unlad Pier.',
       'TOURISM • JUN 2025',
       'The Cavite Rising',
     ),
@@ -59,9 +52,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       'assets/images/cavite/regada_foam_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fq9frrgh4%2FRevelers-enjoying-a-foam-party-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada community celebration',
-      'Pagdiriwang ng Regada',
       'Residents celebrate together at the Regada foam party.',
-      'Sama-samang nagdiriwang ang mga residente sa Regada.',
       'COMMUNITY • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
@@ -69,16 +60,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       'assets/images/cavite/regada_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fg6tgw5si%2FFirefighters-drenching-attendees-with-cool-water-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada Water Festival',
-      'Pista ng Regada',
       'The city celebrated local culture through festivities and community activities.',
-      'Ipinagdiwang ng lungsod ang kultura sa pamamagitan ng mga gawaing pangkomunidad.',
       'CULTURE • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
   ];
   Timer? _slideTimer;
   int _activeSlide = 0;
-  bool _paused = false;
   bool _reduceMotion = false;
 
   @override
@@ -91,16 +79,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   void _scheduleSlides() {
     _slideTimer?.cancel();
     _slideTimer = null;
-    if (_paused || _reduceMotion) return;
+    if (_reduceMotion) return;
     _slideTimer = Timer.periodic(const Duration(seconds: 7), (_) {
       if (mounted)
         setState(() => _activeSlide = (_activeSlide + 1) % _slides.length);
     });
-  }
-
-  void _selectSlide(int index) {
-    setState(() => _activeSlide = (index + _slides.length) % _slides.length);
-    _scheduleSlides();
   }
 
   @override
@@ -190,34 +173,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     );
   }
 
-  Widget _dots() => Wrap(
-    alignment: WrapAlignment.center,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      for (var i = 0; i < _slides.length; i++)
-        IconButton(
-          tooltip: _slides[i].title,
-          onPressed: () => _selectSlide(i),
-          icon: Icon(
-            Icons.circle,
-            size: _activeSlide == i ? 13 : 8,
-            color: _activeSlide == i ? _CivicColors.gold : Colors.white54,
-          ),
-        ),
-      IconButton(
-        tooltip: _paused ? 'Resume slideshow' : 'Pause slideshow',
-        onPressed: _reduceMotion
-            ? null
-            : () {
-                setState(() => _paused = !_paused);
-                _scheduleSlides();
-              },
-        color: Colors.white,
-        icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-      ),
-    ],
-  );
-
   @override
   Widget build(BuildContext context) {
     final light = ThemeData(
@@ -259,9 +214,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                             _buildHeader(
                               isMobile: mobile,
                               smallPhone: constraints.maxWidth < 390,
-                            ),
-                            if (mobile) _dots(),
-                            Padding(
+                            ),                            Padding(
                               padding: EdgeInsets.symmetric(
                                 vertical: mobile ? 6 : 18,
                               ),
@@ -293,7 +246,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       Row(
         children: [
           IconButton(
-            tooltip: _t('Back to login', 'Bumalik sa login'),
+            tooltip: 'Back to login',
             onPressed: _busy ? null : () => context.go('/login'),
             color: Colors.white,
             icon: const Icon(Icons.arrow_back_rounded),
@@ -333,50 +286,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   ),
               ],
             ),
-          ),
-          if (!isMobile) _dots(),
-          _buildLanguagePicker(isMobile),
-        ],
+          ),        ],
       );
-
-  Widget _buildLanguagePicker(bool isMobile) => PopupMenuButton<bool>(
-    tooltip: 'Choose language / Piliin ang wika',
-    initialValue: _tagalog,
-    onSelected: (value) => setState(() => _tagalog = value),
-    itemBuilder: (_) => const [
-      PopupMenuItem(value: false, child: Text('English')),
-      PopupMenuItem(value: true, child: Text('Tagalog')),
-    ],
-    child: Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.black26,
-        border: Border.all(color: Colors.white24),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.translate_rounded,
-            color: _CivicColors.gold,
-            size: 18,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            _tagalog
-                ? (isMobile ? 'FIL' : 'Tagalog')
-                : (isMobile ? 'EN' : 'English'),
-            style: GoogleFonts.inter(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 
   Widget _buildRecoveryCard({required bool isMobile}) {
     return Container(
@@ -412,7 +323,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _t('ACCOUNT RECOVERY', 'PAGBAWI NG ACCOUNT'),
+                      'ACCOUNT RECOVERY',
                       style: GoogleFonts.inter(
                         color: _CivicColors.green,
                         fontSize: 10,
@@ -422,7 +333,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     ),
                     const SizedBox(height: 7),
                     Text(
-                      _t('Forgot your password?', 'Nakalimutan ang password?'),
+                      'Forgot your password?',
                       style: GoogleFonts.outfit(
                         color: _CivicColors.forest,
                         fontSize: isMobile ? 22 : 26,
@@ -433,10 +344,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     ),
                     const SizedBox(height: 7),
                     Text(
-                      _t(
-                        'Enter your registered email to receive a recovery code.',
-                        'Ilagay ang iyong rehistradong email upang makatanggap ng recovery code.',
-                      ),
+                      'Enter your registered email to receive a recovery code.',
                       style: GoogleFonts.inter(
                         color: _CivicColors.muted,
                         fontSize: 13,
@@ -445,7 +353,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      _t('Email address', 'Email address'),
+                      'Email address',
                       style: GoogleFonts.inter(
                         color: _CivicColors.ink,
                         fontSize: 13,
@@ -535,10 +443,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                               children: [
                                 Flexible(
                                   child: Text(
-                                    _t(
-                                      'Send recovery code',
-                                      'Ipadala ang recovery code',
-                                    ),
+                                    'Send recovery code',
                                     textAlign: TextAlign.center,
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
@@ -563,10 +468,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     TextButton(
                       onPressed: _busy ? null : () => context.go('/login'),
                       child: Text(
-                        _t(
-                          'Remember your password? Log in',
-                          'Naalala ang password? Mag-login',
-                        ),
+                        'Remember your password? Log in',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.inter(
                           color: _CivicColors.green,
@@ -588,10 +490,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         const SizedBox(width: 7),
                         Expanded(
                           child: Text(
-                            _t(
-                              'Your password can only be changed after verifying your recovery code.',
-                              'Maaari lamang baguhin ang password matapos ma-verify ang recovery code.',
-                            ),
+                            'Your password can only be changed after verifying your recovery code.',
                             style: GoogleFonts.inter(
                               color: _CivicColors.muted,
                               fontSize: 11,
@@ -621,7 +520,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       children: [
         const Icon(Icons.circle, color: _CivicColors.gold, size: 9),
         Text(
-          _t(slide.title, slide.titleTl),
+          slide.title,
           textAlign: TextAlign.center,
           style: GoogleFonts.inter(
             color: Colors.white,
@@ -644,20 +543,11 @@ class _AchievementSlide {
     this.asset,
     this.url,
     this.title,
-    this.titleTl,
     this.description,
-    this.descriptionTl,
     this.category,
     this.credit, {
     this.contain = false,
   });
-  final String asset,
-      url,
-      title,
-      titleTl,
-      description,
-      descriptionTl,
-      category,
-      credit;
+  final String asset, url, title, description, category, credit;
   final bool contain;
 }

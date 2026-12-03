@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -11,15 +11,19 @@ import '../../resident/feed/feed_event_filters.dart';
 import '../../resident/feed/feed_event_images.dart';
 import '../../resident/organizations/organization_profile_widgets.dart';
 import '../widgets/auth_photo_backdrop.dart';
+import '../widgets/kaisa_auth_brand.dart';
 
 part 'welcome_web.part.dart';
+part 'welcome_sections.part.dart';
 
-const _forest = Color(0xFF0E4D34);
-const _ink = Color(0xFF1E293B);
-const _muted = Color(0xFF475569);
-const _line = Color(0xFFDCE7E0);
+const _forest = Color(0xFF00492C);
+const _ink = Color(0xFF151C27);
+const _muted = Color(0xFF66736C);
+const _line = Color(0xFFD3DAEA);
 const _gold = Color(0xFFFDBC19);
-const _paper = Color(0xFFF8FCFA);
+const _paper = Color(0xFFF9F9FF);
+const _surfaceLow = Color(0xFFF0F3FF);
+const _mint = Color(0xFFDCFCE7);
 
 enum _Section {
   services('Services'),
@@ -46,7 +50,6 @@ class _WelcomePageState extends State<WelcomePage> {
   late Future<_WelcomeCatalog> _catalog;
   Timer? _timer;
   int _index = 0;
-  bool _paused = false;
   bool _reduceMotion = false;
 
   @override
@@ -64,7 +67,7 @@ class _WelcomePageState extends State<WelcomePage> {
 
   void _scheduleSlides() {
     _timer?.cancel();
-    if (_paused || _reduceMotion) return;
+    if (_reduceMotion) return;
     _timer = Timer.periodic(AuthPhotoBackdrop.slideInterval, (_) {
       setState(() => _index = (_index + 1) % AuthBackdropPhoto.values.length);
     });
@@ -148,17 +151,8 @@ class _WelcomePageState extends State<WelcomePage> {
                               children: [
                                 _WelcomeHero(
                                   desktop: desktop,
-                                  minHeight: viewport.maxHeight
-                                      .clamp(440.0, 820.0)
-                                      .toDouble(),
+                                  minHeight: viewport.maxHeight,
                                   photo: photo,
-                                  paused: _paused,
-                                  onTogglePhotos: _reduceMotion
-                                      ? null
-                                      : () {
-                                          setState(() => _paused = !_paused);
-                                          _scheduleSlides();
-                                        },
                                 ),
                                 ColoredBox(
                                   color: _paper,
@@ -213,7 +207,10 @@ class _WelcomePageState extends State<WelcomePage> {
                                               _WelcomeSection(
                                                 key: _anchors[_Section.about],
                                                 title: 'About KAISA',
-                                                child: const _AboutKaisa(),
+                                                child: _AboutKaisa(
+                                                  metrics:
+                                                      snapshot.data?.metrics,
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -242,9 +239,11 @@ class _WelcomeCatalog {
     required this.events,
     required this.topRated,
     required this.mostFollowed,
+    required this.metrics,
   });
 
   final List<Map<String, dynamic>> events, topRated, mostFollowed;
+  final Map<String, dynamic>? metrics;
 
   static Future<_WelcomeCatalog> load() async {
     final payload =
@@ -258,6 +257,7 @@ class _WelcomeCatalog {
       events: rows('events'),
       topRated: rows('top_rated'),
       mostFollowed: rows('most_followed'),
+      metrics: payload['metrics'] as Map<String, dynamic>?,
     );
   }
 }
@@ -276,60 +276,17 @@ class _WelcomeSection extends StatelessWidget {
       children: [
         const Divider(height: 1, color: _line),
         const SizedBox(height: 28),
-        Semantics(header: true, child: Text(title, style: _heading(30))),
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: _heading(MediaQuery.sizeOf(context).width < 600 ? 33 : 36),
+          ),
+        ),
         const SizedBox(height: 18),
         child,
       ],
     ),
-  );
-}
-
-class _ResidentServices extends StatelessWidget {
-  const _ResidentServices();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 20,
-    children: [
-      for (final (icon, title, description) in const [
-        (
-          Icons.verified_user_outlined,
-          'Resident verification',
-          'Submit the required information for verification and track the status of your application.',
-        ),
-        (
-          Icons.event_available_outlined,
-          'Event registration',
-          'Find upcoming activities, review event requirements, and manage your registrations.',
-        ),
-        (
-          Icons.qr_code_2,
-          'Digital event passes',
-          'Open My QR to view or download your pass for an eligible registered event.',
-        ),
-        (
-          Icons.groups_outlined,
-          'Organization participation',
-          'Explore local organizations, follow their updates, and request membership where available.',
-        ),
-        (
-          Icons.notifications_none,
-          'Community updates',
-          'Read announcements and check notifications from your resident account.',
-        ),
-      ])
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 14,
-          children: [
-            Icon(icon, color: _forest),
-            Expanded(
-              child: _WelcomeListEntry(title: title, details: description),
-            ),
-          ],
-        ),
-    ],
   );
 }
 
@@ -365,208 +322,10 @@ class _CatalogContent extends StatelessWidget {
   }
 }
 
-class _UpcomingEvents extends StatelessWidget {
-  const _UpcomingEvents({required this.events});
-  final List<Map<String, dynamic>> events;
-
-  @override
-  Widget build(BuildContext context) {
-    if (events.isEmpty) {
-      return Text(
-        'There are no upcoming published events right now.',
-        style: _body(15),
-      );
-    }
-    final localizations = MaterialLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 16,
-      children: [
-        for (final event in events)
-          _WelcomeListEntry(
-            title: event['title'] as String,
-            image: Image.asset(
-              feedEventCoverAsset(event['id'] as String?),
-              fit: BoxFit.cover,
-              excludeFromSemantics: true,
-            ),
-            details: [
-              if (DateTime.tryParse(event['starts_at'] as String)
-                  case final date?)
-                _formatDate(localizations, date),
-              if ((event['location'] as String).trim().isNotEmpty)
-                event['location'] as String,
-              event['organization_name'] as String,
-            ].join(' • '),
-          ),
-        Text('Log in to view event details and register.', style: _body(14)),
-      ],
-    );
-  }
-
-  String _formatDate(MaterialLocalizations localizations, DateTime value) {
-    final time = feedManilaTime(value);
-    return '${localizations.formatFullDate(time)} · '
-        '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(time))} PHT';
-  }
-}
-
-class _PopularOrganizations extends StatelessWidget {
-  const _PopularOrganizations({required this.data});
-  final _WelcomeCatalog data;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 700;
-      final width = wide
-          ? (constraints.maxWidth - 32) / 2
-          : constraints.maxWidth;
-      return Wrap(
-        spacing: 32,
-        runSpacing: 22,
-        children: [
-          for (final (label, rows, empty) in [
-            (
-              'Highest rated',
-              data.topRated,
-              'There are no published ratings yet.',
-            ),
-            (
-              'Most followed',
-              data.mostFollowed,
-              'There are no followed organizations yet.',
-            ),
-          ])
-            SizedBox(
-              width: width,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  Text(label, style: _heading(20)),
-                  if (rows.isEmpty) Text(empty, style: _body(15)),
-                  for (final row in rows)
-                    _WelcomeListEntry(
-                      title: row['name'] as String,
-                      image: _OrganizationThumbnail(row: row),
-                      details: [
-                        row['category'] as String,
-                        if (row['rating'] case final num rating)
-                          '${rating.toStringAsFixed(1)} / 5 (${row['rating_count']} ratings)',
-                        "${row['follower_count']} followers",
-                      ].join(' • '),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      );
-    },
-  );
-}
-
-class _WelcomeListEntry extends StatelessWidget {
-  const _WelcomeListEntry({
-    required this.title,
-    required this.details,
-    this.image,
-  });
-  final String title, details;
-  final Widget? image;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Text(title, style: _heading(17, color: _ink)),
-        Text(details, style: _body(14)),
-      ],
-    );
-    final thumbnail = image;
-    if (thumbnail == null) return text;
-    return Row(
-      spacing: 14,
-      children: [
-        SizedBox(
-          width: 104,
-          height: 72,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: thumbnail,
-          ),
-        ),
-        Expanded(child: text),
-      ],
-    );
-  }
-}
-
-class _OrganizationThumbnail extends StatelessWidget {
-  const _OrganizationThumbnail({required this.row});
-
-  final Map<String, dynamic> row;
-
-  @override
-  Widget build(BuildContext context) {
-    final cover = row['cover_image'] as String?;
-    final logo = row['logo_image'] as String?;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        OrganizationImage(
-          reference: cover ?? logo,
-          icon: Icons.groups_outlined,
-        ),
-        if (cover != null && logo != null)
-          PositionedDirectional(
-            end: 5,
-            bottom: 5,
-            child: SizedBox.square(
-              dimension: 27,
-              child: ClipOval(
-                child: OrganizationImage(
-                  reference: logo,
-                  icon: Icons.groups_outlined,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _AboutKaisa extends StatelessWidget {
-  const _AboutKaisa();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 14,
-    children: [
-      Text(
-        'KAISA is Cavite City’s civic portal. It brings local organizations, community events, and resident services together so Caviteños can find ways to participate.',
-        style: _body(16),
-      ),
-      Text(
-        'Visitors can browse published events and see which organizations residents rate and follow. A resident account lets you register for events, request organization membership, and use verification and event pass tools.',
-        style: _body(16),
-      ),
-      Text(
-        'Pamahalaang Lungsod ng Kabite • KAISA Civic Portal',
-        style: _body(12),
-      ),
-    ],
-  );
-}
-
 TextStyle _heading(double size, {Color color = _forest}) => TextStyle(
   fontFamily: 'Plus Jakarta Sans',
   fontSize: size,
-  fontWeight: FontWeight.w800,
+  fontWeight: FontWeight.w700,
   height: 1.12,
   color: color,
 );

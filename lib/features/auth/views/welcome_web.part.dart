@@ -13,15 +13,16 @@ class _WelcomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brand = TextButton(onPressed: onHome, child: const KaisaAuthBrand());
     final links = Wrap(
-      alignment: WrapAlignment.center,
+      alignment: WrapAlignment.end,
       children: [
         for (final section in _Section.values)
           TextButton(
             onPressed: () => onSection(section),
             style: TextButton.styleFrom(
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               textStyle: _body(13, weight: FontWeight.w600),
             ),
             child: Text(section.label),
@@ -29,35 +30,29 @@ class _WelcomeHeader extends StatelessWidget {
       ],
     );
     return KaisaAdaptiveContent(
-      verticalPadding: desktop ? 10 : 3,
+      verticalPadding: desktop ? 10 : 4,
       child: desktop
           ? Row(
-              spacing: 16,
               children: [
-                TextButton(
-                  onPressed: onHome,
-                  child: Row(
-                    spacing: 9,
-                    children: [
-                      const _WelcomeMark(size: 36),
-                      Text('KAISA', style: _heading(21, color: Colors.white)),
-                    ],
+                brand,
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: links,
                   ),
-                ),
-                Expanded(child: links),
-                TextButton(
-                  onPressed: () => context.go('/login'),
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  child: const Text('Log in'),
-                ),
-                TextButton(
-                  onPressed: () => context.go('/signup'),
-                  style: TextButton.styleFrom(foregroundColor: _gold),
-                  child: const Text('Create Account'),
                 ),
               ],
             )
-          : links,
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: brand,
+                ),
+                Align(alignment: AlignmentDirectional.centerEnd, child: links),
+              ],
+            ),
     );
   }
 }
@@ -67,14 +62,11 @@ class _WelcomeHero extends StatelessWidget {
     required this.desktop,
     required this.minHeight,
     required this.photo,
-    required this.paused,
-    required this.onTogglePhotos,
   });
 
-  final bool desktop, paused;
+  final bool desktop;
   final double minHeight;
   final AuthBackdropPhoto photo;
-  final VoidCallback? onTogglePhotos;
 
   static const _shadow = [Shadow(color: Color(0xD9002115), blurRadius: 12)];
 
@@ -83,7 +75,7 @@ class _WelcomeHero extends StatelessWidget {
     constraints: BoxConstraints(minHeight: minHeight),
     child: Center(
       child: KaisaAdaptiveContent(
-        verticalPadding: 20,
+        verticalPadding: desktop ? 32 : 24,
         child: Align(
           alignment: desktop
               ? AlignmentDirectional.centerStart
@@ -96,28 +88,71 @@ class _WelcomeHero extends StatelessWidget {
                   ? CrossAxisAlignment.start
                   : CrossAxisAlignment.center,
               children: [
-                if (!desktop) ...[
-                  const _WelcomeMark(size: 86),
-                  const SizedBox(height: 12),
-                  Text(
-                    'KAISA',
+                Container(width: 42, height: 4, color: _gold),
+                const SizedBox(height: 20),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Connect with your community.',
+                    textAlign: desktop ? TextAlign.start : TextAlign.center,
                     style: _heading(
-                      35,
+                      desktop ? 66 : 38,
                       color: Colors.white,
                     ).copyWith(shadows: _shadow),
                   ),
-                ] else
-                  Text(
-                    'Welcome to KAISA',
-                    style: _body(
-                      16,
-                      color: Colors.white,
-                      weight: FontWeight.w600,
-                    ).copyWith(shadows: _shadow),
-                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Find local events, meet civic organizations, and take part in Cavite City.',
+                  textAlign: desktop ? TextAlign.start : TextAlign.center,
+                  style: _body(
+                    desktop ? 19 : 16,
+                    color: Colors.white,
+                  ).copyWith(shadows: _shadow),
+                ),
+                const SizedBox(height: 23),
+                Wrap(
+                  alignment: desktop
+                      ? WrapAlignment.start
+                      : WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => context.go('/login'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        backgroundColor: const Color(0x80002818),
+                        minimumSize: const Size(0, 46),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 10,
+                        ),
+                        side: const BorderSide(color: Colors.white70),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Login'),
+                    ),
+                    FilledButton(
+                      onPressed: () => context.go('/signup'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _gold,
+                        foregroundColor: _forest,
+                        minimumSize: const Size(0, 46),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 10,
+                        ),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Create Account'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
                 const ExcludeSemantics(
                   child: Text(
-                    'ᜃᜁᜐ',
+                    '\u1703\u1701\u1710',
                     style: TextStyle(
                       fontFamily: 'Noto Sans Tagalog',
                       color: _gold,
@@ -126,110 +161,19 @@ class _WelcomeHero extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 15),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Connect with your community',
-                    textAlign: desktop ? TextAlign.start : TextAlign.center,
-                    style: _heading(
-                      desktop ? 54 : 33,
-                      color: Colors.white,
-                    ).copyWith(shadows: _shadow),
-                  ),
-                ),
-                const SizedBox(height: 13),
+                const SizedBox(height: 9),
                 Text(
-                  'Discover organizations, events, and civic services in Cavite City.',
-                  textAlign: desktop ? TextAlign.start : TextAlign.center,
+                  photo.credit,
                   style: _body(
-                    desktop ? 17 : 15,
+                    11,
                     color: Colors.white,
                   ).copyWith(shadows: _shadow),
-                ),
-                const SizedBox(height: 23),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  alignment: desktop
-                      ? WrapAlignment.start
-                      : WrapAlignment.center,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => context.go('/signup'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _gold,
-                        foregroundColor: const Color(0xFF002818),
-                        minimumSize: const Size(0, 46),
-                        shape: const StadiumBorder(),
-                      ),
-                      icon: const Icon(Icons.arrow_forward, size: 18),
-                      label: const Text('Get Started'),
-                    ),
-                    OutlinedButton(
-                      onPressed: () => context.go('/login'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 46),
-                        side: const BorderSide(color: Colors.white70),
-                        shape: const StadiumBorder(),
-                      ),
-                      child: const Text('Log in'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  alignment: desktop
-                      ? WrapAlignment.start
-                      : WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      photo.credit,
-                      style: _body(
-                        11,
-                        color: Colors.white,
-                      ).copyWith(shadows: _shadow),
-                    ),
-                    if (onTogglePhotos != null)
-                      IconButton(
-                        tooltip: paused
-                            ? 'Resume background photos'
-                            : 'Pause background photos',
-                        color: Colors.white,
-                        iconSize: 17,
-                        onPressed: onTogglePhotos,
-                        icon: Icon(
-                          paused
-                              ? Icons.play_arrow_rounded
-                              : Icons.pause_rounded,
-                        ),
-                      ),
-                  ],
                 ),
               ],
             ),
           ),
         ),
       ),
-    ),
-  );
-}
-
-class _WelcomeMark extends StatelessWidget {
-  const _WelcomeMark({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size,
-    height: size,
-    child: Image.asset(
-      'assets/images/kaisa_logo.png',
-      fit: BoxFit.contain,
-      excludeFromSemantics: true,
     ),
   );
 }

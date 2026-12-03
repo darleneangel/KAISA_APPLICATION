@@ -58,18 +58,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   static const _ink = Color(0xFF18392C);
   static const _muted = Color(0xFF667970);
 
-  bool _tagalog = false;
-  String _t(String en, String tl) => _tagalog ? tl : en;
-
   // Documented civic milestones. Keep each image and caption together.
   static const _slides = <_AchievementSlide>[
     _AchievementSlide(
       'assets/images/cavite/unlad_pier.jpg',
       'https://thecaviterising.com/wp-content/uploads/2023/09/Photo-1-Article-180-091623.png',
       'Unlad Pier opens to the public',
-      'Binuksan sa publiko ang Unlad Pier',
       'A waterfront facility supporting local transport and tourism.',
-      'Pasilidad sa baybayin para sa transportasyon at turismo.',
       'INFRASTRUCTURE • SEP 2023',
       'The Cavite Rising',
     ),
@@ -77,9 +72,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       'assets/images/cavite/corregidor_2025.jpg',
       'https://thecaviterising.com/wp-content/uploads/2025/06/Photo-8-Article-143-060625.jpg',
       'Corregidor tours launched',
-      'Inilunsad ang Corregidor tours',
       'The City Tourism Office launched group tours from Unlad Pier.',
-      'Inilunsad ng City Tourism Office ang group tours mula sa Unlad Pier.',
       'TOURISM • JUN 2025',
       'The Cavite Rising',
     ),
@@ -87,9 +80,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       'assets/images/cavite/regada_foam_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fq9frrgh4%2FRevelers-enjoying-a-foam-party-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada community celebration',
-      'Pagdiriwang ng Regada',
       'Residents celebrate together at the Regada foam party.',
-      'Sama-samang nagdiriwang ang mga residente sa Regada.',
       'COMMUNITY • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
@@ -97,16 +88,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       'assets/images/cavite/regada_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fg6tgw5si%2FFirefighters-drenching-attendees-with-cool-water-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada Water Festival',
-      'Pista ng Regada',
       'The city celebrated local culture through festivities and community activities.',
-      'Ipinagdiwang ng lungsod ang kultura sa pamamagitan ng mga gawaing pangkomunidad.',
       'CULTURE • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
   ];
   Timer? _slideTimer;
   int _activeSlide = 0;
-  bool _paused = false;
   bool _reduceMotion = false;
 
   @override
@@ -119,16 +107,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   void _scheduleSlides() {
     _slideTimer?.cancel();
     _slideTimer = null;
-    if (_paused || _reduceMotion) return;
+    if (_reduceMotion) return;
     _slideTimer = Timer.periodic(const Duration(seconds: 7), (_) {
       if (mounted)
         setState(() => _activeSlide = (_activeSlide + 1) % _slides.length);
     });
-  }
-
-  void _selectSlide(int index) {
-    setState(() => _activeSlide = (index + _slides.length) % _slides.length);
-    _scheduleSlides();
   }
 
   @override
@@ -469,10 +452,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             // The real field stays in the Form, with visible validation messages.
             // Its transparent glyphs are represented by the slots above.
             Semantics(
-              label: _t(
-                'Six-digit recovery code',
-                'Anim na digit na recovery code',
-              ),
+              label: 'Six-digit recovery code',
               child: TextFormField(
                 controller: _code,
                 focusNode: _codeFocus,
@@ -516,7 +496,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         ),
         const SizedBox(height: 5),
         Text(
-          _t('Six digits only', 'Anim na numero lamang'),
+          'Six digits only',
           style: GoogleFonts.inter(fontSize: 11, color: _muted),
         ),
       ],
@@ -576,34 +556,6 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     );
   }
 
-  Widget _dots() => Wrap(
-    alignment: WrapAlignment.center,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      for (var i = 0; i < _slides.length; i++)
-        IconButton(
-          tooltip: _slides[i].title,
-          onPressed: () => _selectSlide(i),
-          icon: Icon(
-            Icons.circle,
-            size: _activeSlide == i ? 13 : 8,
-            color: _activeSlide == i ? _CivicColors.gold : Colors.white54,
-          ),
-        ),
-      IconButton(
-        tooltip: _paused ? 'Resume slideshow' : 'Pause slideshow',
-        onPressed: _reduceMotion
-            ? null
-            : () {
-                setState(() => _paused = !_paused);
-                _scheduleSlides();
-              },
-        color: Colors.white,
-        icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-      ),
-    ],
-  );
-
   @override
   Widget build(BuildContext context) {
     final light = ThemeData(
@@ -645,9 +597,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                             _buildHeader(
                               isMobile: mobile,
                               smallPhone: constraints.maxWidth < 390,
-                            ),
-                            if (mobile) _dots(),
-                            Padding(
+                            ),                            Padding(
                               padding: EdgeInsets.symmetric(
                                 vertical: mobile ? 6 : 18,
                               ),
@@ -679,12 +629,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       Row(
         children: [
           IconButton(
-            tooltip: _otpVerified
-                ? _t('Back to login', 'Bumalik sa login')
-                : _t(
-                    'Back to forgot password',
-                    'Bumalik sa pagbawi ng password',
-                  ),
+            tooltip: _otpVerified ? 'Back to login' : 'Back to forgot password',
             onPressed: _busy
                 ? null
                 : () => _leave(_otpVerified ? '/login' : '/forgot-password'),
@@ -726,50 +671,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   ),
               ],
             ),
-          ),
-          if (!isMobile) _dots(),
-          _buildLanguagePicker(isMobile),
-        ],
+          ),        ],
       );
-
-  Widget _buildLanguagePicker(bool isMobile) => PopupMenuButton<bool>(
-    tooltip: 'Choose language / Piliin ang wika',
-    initialValue: _tagalog,
-    onSelected: (value) => setState(() => _tagalog = value),
-    itemBuilder: (_) => const [
-      PopupMenuItem(value: false, child: Text('English')),
-      PopupMenuItem(value: true, child: Text('Tagalog')),
-    ],
-    child: Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.black26,
-        border: Border.all(color: Colors.white24),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.translate_rounded,
-            color: _CivicColors.gold,
-            size: 18,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            _tagalog
-                ? (isMobile ? 'FIL' : 'Tagalog')
-                : (isMobile ? 'EN' : 'English'),
-            style: GoogleFonts.inter(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 
   Widget _buildResetCard({required bool isMobile}) => Container(
     width: double.infinity,
@@ -803,7 +706,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  _t('ACCOUNT RECOVERY', 'PAGBAWI NG ACCOUNT'),
+                  'ACCOUNT RECOVERY',
                   style: GoogleFonts.inter(
                     color: _forest,
                     fontSize: 10,
@@ -814,11 +717,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 const SizedBox(height: 7),
                 Text(
                   _otpVerified
-                      ? _t('Create a new password', 'Gumawa ng bagong password')
-                      : _t(
-                          'Verify your identity',
-                          'I-verify ang iyong pagkakakilanlan',
-                        ),
+                      ? 'Create a new password'
+                      : 'Verify your identity',
                   style: GoogleFonts.outfit(
                     color: _CivicColors.forest,
                     fontSize: isMobile ? 22 : 26,
@@ -830,14 +730,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 const SizedBox(height: 7),
                 Text(
                   _otpVerified
-                      ? _t(
-                          'Your recovery code is verified. Choose a strong new password.',
-                          'Na-verify ang code. Pumili ng matibay na password.',
-                        )
-                      : _t(
-                          'Enter the six-digit code sent to your registered email.',
-                          'Ilagay ang anim na digit na code na ipinadala sa iyong email.',
-                        ),
+                      ? 'Your recovery code is verified. Choose a strong new password.'
+                      : 'Enter the six-digit code sent to your registered email.',
                   style: GoogleFonts.inter(
                     color: _muted,
                     fontSize: 13,
@@ -846,7 +740,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 ),
                 const SizedBox(height: 16),
                 if (!_otpVerified) ...[
-                  _label(_t('Account email', 'Email ng account')),
+                  _label('Account email'),
                   TextFormField(
                     controller: _email,
                     enabled: !_busy,
@@ -864,12 +758,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         : null,
                   ),
                   const SizedBox(height: 12),
-                  _label(
-                    _t(
-                      'Six-digit recovery code',
-                      'Anim na digit na recovery code',
-                    ),
-                  ),
+                  _label('Six-digit recovery code'),
                   _buildOtpInput(),
                   Align(
                     alignment: Alignment.centerRight,
@@ -879,13 +768,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                           : _resend,
                       child: Text(
                         _resending
-                            ? _t('Sending...', 'Ipinapadala...')
+                            ? 'Sending...'
                             : _resendSeconds > 0
-                            ? _t(
-                                'Resend code in ${_resendSeconds}s',
-                                'Ipadala muli sa ${_resendSeconds}s',
-                              )
-                            : _t('Resend code', 'Ipadala muli ang code'),
+                            ? 'Resend code in ${_resendSeconds}s'
+                            : 'Resend code',
                       ),
                     ),
                   ),
@@ -913,7 +799,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _label(_t('New password', 'Bagong password')),
+                  _label('New password'),
                   TextFormField(
                     controller: _password,
                     enabled: !_busy,
@@ -937,12 +823,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   const SizedBox(height: 12),
                   KaisaPasswordStrengthIndicator(password: _password.text),
                   const SizedBox(height: 10),
-                  _label(
-                    _t(
-                      'Confirm new password',
-                      'Kumpirmahin ang bagong password',
-                    ),
-                  ),
+                  _label('Confirm new password'),
                   TextFormField(
                     controller: _confirm,
                     enabled: !_busy,
@@ -1025,15 +906,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                         : const Icon(Icons.lock_reset_rounded),
                     label: Text(
                       _busy
-                          ? (_otpVerified
-                                ? _t('Updating...', 'Ina-update...')
-                                : _t('Verifying...', 'Bine-verify...'))
+                          ? (_otpVerified ? 'Updating...' : 'Verifying...')
                           : (_otpVerified
-                                ? _t('Update password', 'I-update ang password')
-                                : _t(
-                                    'Verify recovery code',
-                                    'I-verify ang code',
-                                  )),
+                                ? 'Update password'
+                                : 'Verify recovery code'),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -1096,7 +972,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       children: [
         const Icon(Icons.circle, color: _CivicColors.gold, size: 9),
         Text(
-          _t(slide.title, slide.titleTl),
+          slide.title,
           textAlign: TextAlign.center,
           style: GoogleFonts.inter(
             color: Colors.white,
@@ -1119,20 +995,11 @@ class _AchievementSlide {
     this.asset,
     this.url,
     this.title,
-    this.titleTl,
     this.description,
-    this.descriptionTl,
     this.category,
     this.credit, {
     this.contain = false,
   });
-  final String asset,
-      url,
-      title,
-      titleTl,
-      description,
-      descriptionTl,
-      category,
-      credit;
+  final String asset, url, title, description, category, credit;
   final bool contain;
 }

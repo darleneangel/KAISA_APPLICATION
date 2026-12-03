@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../core/services/kaisa_auth_service.dart';
 import '../../../shared/repositories/resident_account_repository.dart';
 import '../widgets/kaisa_terms_privacy_dialog.dart';
@@ -11,21 +10,18 @@ import '../../../core/security/kaisa_password_policy.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
+
   @override
   State<SignUpPage> createState() => _SignUpPageState();
 }
 
 class _SignUpPageState extends State<SignUpPage> {
-  bool _tagalog = false;
-  String _t(String en, String tl) => _tagalog ? tl : en;
   static const _slides = <_AchievementSlide>[
     _AchievementSlide(
       'assets/images/cavite/unlad_pier.jpg',
       'https://thecaviterising.com/wp-content/uploads/2023/09/Photo-1-Article-180-091623.png',
       'Unlad Pier opens to the public',
-      'Binuksan sa publiko ang Unlad Pier',
       'A waterfront facility supporting local transport and tourism.',
-      'Pasilidad sa baybayin para sa transportasyon at turismo.',
       'INFRASTRUCTURE • SEP 2023',
       'The Cavite Rising',
     ),
@@ -33,9 +29,7 @@ class _SignUpPageState extends State<SignUpPage> {
       'assets/images/cavite/corregidor_2025.jpg',
       'https://thecaviterising.com/wp-content/uploads/2025/06/Photo-8-Article-143-060625.jpg',
       'Corregidor tours launched',
-      'Inilunsad ang Corregidor tours',
       'The City Tourism Office launched group tours from Unlad Pier.',
-      'Inilunsad ng City Tourism Office ang group tours mula sa Unlad Pier.',
       'TOURISM • JUN 2025',
       'The Cavite Rising',
     ),
@@ -43,9 +37,7 @@ class _SignUpPageState extends State<SignUpPage> {
       'assets/images/cavite/regada_foam_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fq9frrgh4%2FRevelers-enjoying-a-foam-party-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada community celebration',
-      'Pagdiriwang ng Regada',
       'Residents celebrate together at the Regada foam party.',
-      'Sama-samang nagdiriwang ang mga residente sa Regada.',
       'COMMUNITY • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
@@ -53,16 +45,13 @@ class _SignUpPageState extends State<SignUpPage> {
       'assets/images/cavite/regada_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fg6tgw5si%2FFirefighters-drenching-attendees-with-cool-water-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada Water Festival',
-      'Pista ng Regada',
       'The city celebrated local culture through festivities and community activities.',
-      'Ipinagdiwang ng lungsod ang kultura sa pamamagitan ng mga gawaing pangkomunidad.',
       'CULTURE • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
   ];
   Timer? _slideTimer;
   int _activeSlide = 0;
-  bool _paused = false;
   bool _reduceMotion = false;
 
   @override
@@ -75,16 +64,11 @@ class _SignUpPageState extends State<SignUpPage> {
   void _scheduleSlides() {
     _slideTimer?.cancel();
     _slideTimer = null;
-    if (_paused || _reduceMotion) return;
+    if (_reduceMotion) return;
     _slideTimer = Timer.periodic(const Duration(seconds: 7), (_) {
       if (mounted)
         setState(() => _activeSlide = (_activeSlide + 1) % _slides.length);
     });
-  }
-
-  void _selectSlide(int index) {
-    setState(() => _activeSlide = (index + _slides.length) % _slides.length);
-    _scheduleSlides();
   }
 
   final _form = GlobalKey<FormState>();
@@ -306,9 +290,11 @@ class _SignUpPageState extends State<SignUpPage> {
   static const Color _border = Color(0xFFE2E9E5);
 
   InputDecoration _fieldStyle(String hint, IconData icon, {Widget? suffix}) {
+    final radius = BorderRadius.circular(10);
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.inter(
+      hintStyle: TextStyle(
+        fontFamily: 'Inter',
         fontSize: 14,
         color: const Color(0xFF65716B),
       ),
@@ -317,21 +303,21 @@ class _SignUpPageState extends State<SignUpPage> {
       filled: true,
       fillColor: const Color(0xFFF4F6FB),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      border: OutlineInputBorder(borderRadius: radius),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: _border),
+        borderRadius: radius,
+        borderSide: BorderSide(color: _border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         borderSide: const BorderSide(color: _forest, width: 1.8),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         borderSide: const BorderSide(color: Color(0xFFB34735)),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         borderSide: const BorderSide(color: Color(0xFFB34735), width: 1.8),
       ),
     );
@@ -402,39 +388,11 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
-  Widget _dots() => Wrap(
-    alignment: WrapAlignment.center,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      for (var i = 0; i < _slides.length; i++)
-        IconButton(
-          tooltip: _slides[i].title,
-          onPressed: () => _selectSlide(i),
-          icon: Icon(
-            Icons.circle,
-            size: _activeSlide == i ? 13 : 8,
-            color: _activeSlide == i ? _CivicColors.gold : Colors.white54,
-          ),
-        ),
-      IconButton(
-        tooltip: _paused ? 'Resume slideshow' : 'Pause slideshow',
-        onPressed: _reduceMotion
-            ? null
-            : () {
-                setState(() => _paused = !_paused);
-                _scheduleSlides();
-              },
-        color: Colors.white,
-        icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-      ),
-    ],
-  );
-
   Widget _buildHeader({required bool isMobile, required bool smallPhone}) =>
       Row(
         children: [
           IconButton(
-            tooltip: _t('Back to login', 'Bumalik sa pag-login'),
+            tooltip: 'Back to login',
             onPressed: (_emailBusy || _socialBusy)
                 ? null
                 : () => context.go('/login'),
@@ -459,7 +417,8 @@ class _SignUpPageState extends State<SignUpPage> {
               children: [
                 Text(
                   'KAISA',
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
+                    fontFamily: 'Plus Jakarta Sans',
                     fontSize: isMobile ? 21 : 25,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
@@ -468,7 +427,8 @@ class _SignUpPageState extends State<SignUpPage> {
                 if (!smallPhone)
                   Text(
                     'LUNGSOD NG CAVITE',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 9,
                       letterSpacing: 1,
                       color: Colors.white70,
@@ -476,50 +436,8 @@ class _SignUpPageState extends State<SignUpPage> {
                   ),
               ],
             ),
-          ),
-          if (!isMobile) _dots(),
-          _buildLanguagePicker(isMobile),
-        ],
+          ),        ],
       );
-
-  Widget _buildLanguagePicker(bool isMobile) => PopupMenuButton<bool>(
-    tooltip: 'Choose language / Piliin ang wika',
-    initialValue: _tagalog,
-    onSelected: (value) => setState(() => _tagalog = value),
-    itemBuilder: (_) => const [
-      PopupMenuItem(value: false, child: Text('English')),
-      PopupMenuItem(value: true, child: Text('Tagalog')),
-    ],
-    child: Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.black26,
-        border: Border.all(color: Colors.white24),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.translate_rounded,
-            color: _CivicColors.gold,
-            size: 18,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            _tagalog
-                ? (isMobile ? 'FIL' : 'Tagalog')
-                : (isMobile ? 'EN' : 'English'),
-            style: GoogleFonts.inter(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -530,9 +448,7 @@ class _SignUpPageState extends State<SignUpPage> {
     );
     return Theme(
       data: light.copyWith(
-        textTheme: Theme.of(
-          context,
-        ).textTheme.apply(fontFamily: GoogleFonts.inter().fontFamily),
+        textTheme: Theme.of(context).textTheme.apply(fontFamily: 'Inter'),
         platform: Theme.of(context).platform,
       ),
       child: Scaffold(
@@ -566,9 +482,7 @@ class _SignUpPageState extends State<SignUpPage> {
                           _buildHeader(
                             isMobile: compactHeader,
                             smallPhone: constraints.maxWidth < 390,
-                          ),
-                          if (compactHeader) _dots(),
-                          Padding(
+                          ),                          Padding(
                             padding: EdgeInsets.symmetric(
                               vertical: mobile ? 8 : 16,
                             ),
@@ -601,10 +515,10 @@ class _SignUpPageState extends State<SignUpPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _fieldLabel(_t('Email address', 'Email address')),
+        _fieldLabel('Email address'),
         TextFormField(
           controller: _email,
-          style: GoogleFonts.inter(fontSize: 14, color: _ink),
+          style: TextStyle(fontFamily: 'Inter', fontSize: 14, color: _ink),
           enabled: !isBusy,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
@@ -639,17 +553,14 @@ class _SignUpPageState extends State<SignUpPage> {
         ),
         const SizedBox(height: 6),
         Text(
-          _t(
-            'Enter an email you can open. KAISA will send a verification code to it.',
-            'Gumamit ng email na mabubuksan mo. Dito ipapadala ang verification code.',
-          ),
+          'Enter an email you can open. KAISA will send a verification code to it.',
           style: TextStyle(color: _muted, fontSize: 12, height: 1.35),
         ),
         SizedBox(height: mobile ? 8 : 12),
-        _fieldLabel(_t('Password', 'Password')),
+        _fieldLabel('Password'),
         TextFormField(
           controller: _password,
-          style: GoogleFonts.inter(fontSize: 14, color: _ink),
+          style: TextStyle(fontFamily: 'Inter', fontSize: 14, color: _ink),
           enabled: !isBusy,
           onChanged: (_) {
             setState(() {});
@@ -661,7 +572,7 @@ class _SignUpPageState extends State<SignUpPage> {
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.newPassword],
           decoration: _fieldStyle(
-            _t('Create a strong password', 'Gumawa ng matibay na password'),
+            'Create a strong password',
             Icons.lock_outline_rounded,
             suffix: IconButton(
               tooltip: _hide ? 'Show password' : 'Hide password',
@@ -686,10 +597,10 @@ class _SignUpPageState extends State<SignUpPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(height: mobile ? 12 : 0),
-        _fieldLabel(_t('Confirm password', 'Kumpirmahin ang password')),
+        _fieldLabel('Confirm password'),
         TextFormField(
           controller: _confirm,
-          style: GoogleFonts.inter(fontSize: 14, color: _ink),
+          style: TextStyle(fontFamily: 'Inter', fontSize: 14, color: _ink),
           enabled: !isBusy,
           obscureText: _hideConfirm,
           textInputAction: TextInputAction.done,
@@ -698,7 +609,7 @@ class _SignUpPageState extends State<SignUpPage> {
             if (!isBusy) _submit();
           },
           decoration: _fieldStyle(
-            _t('Re-enter your password', 'Ilagay muli ang password'),
+            'Re-enter your password',
             Icons.verified_user_outlined,
             suffix: IconButton(
               tooltip: _hideConfirm ? 'Show confirmation' : 'Hide confirmation',
@@ -740,7 +651,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 spacing: 3,
                 children: [
                   Text(
-                    _t('I agree to KAISA’s', 'Sumasang-ayon ako sa'),
+                    'I agree to KAISA’s',
                     style: TextStyle(fontSize: 12, height: 1.4, color: _ink),
                   ),
                   InkWell(
@@ -749,10 +660,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 3),
                       child: Text(
-                        _t(
-                          'Terms and Privacy Notice',
-                          'Mga Tuntunin at Privacy Notice',
-                        ),
+                        'Terms and Privacy Notice',
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.4,
@@ -804,7 +712,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     children: [
                       Flexible(
                         child: Text(
-                          _t('Create account', 'Gumawa ng account'),
+                          'Create account',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
@@ -824,7 +732,7 @@ class _SignUpPageState extends State<SignUpPage> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 11),
               child: Text(
-                _t('OR SIGN UP WITH', 'O GAMITIN ANG'),
+                'OR SIGN UP WITH',
                 style: TextStyle(
                   color: _muted,
                   fontSize: 10,
@@ -870,14 +778,14 @@ class _SignUpPageState extends State<SignUpPage> {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: _t('Already registered? ', 'May account na? '),
+                    text: 'Already registered? ',
                     style: TextStyle(
                       color: _muted,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   TextSpan(
-                    text: _t('Log in', 'Mag-login'),
+                    text: 'Log in',
                     style: TextStyle(
                       color: _forest,
                       fontWeight: FontWeight.w800,
@@ -924,11 +832,9 @@ class _SignUpPageState extends State<SignUpPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _t(
-                        'RESIDENT REGISTRATION',
-                        'PAGPAPAREHISTRO NG RESIDENTE',
-                      ),
-                      style: GoogleFonts.inter(
+                      'RESIDENT REGISTRATION',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: _forest,
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -937,8 +843,9 @@ class _SignUpPageState extends State<SignUpPage> {
                     ),
                     const SizedBox(height: 7),
                     Text(
-                      _t('Create your account.', 'Gumawa ng account.'),
-                      style: GoogleFonts.outfit(
+                      'Create your account.',
+                      style: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
                         color: _forest,
                         fontSize: mobile ? 24 : 32,
                         height: 1.12,
@@ -948,10 +855,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      _t(
-                        'Join your community on KAISA.',
-                        'Makiisa sa komunidad sa KAISA.',
-                      ),
+                      'Join your community on KAISA.',
                       style: TextStyle(
                         color: _muted,
                         fontSize: 13,
@@ -992,9 +896,10 @@ class _SignUpPageState extends State<SignUpPage> {
       children: [
         const Icon(Icons.circle, color: _CivicColors.gold, size: 9),
         Text(
-          _t(slide.title, slide.titleTl),
+          slide.title,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: TextStyle(
+            fontFamily: 'Inter',
             color: Colors.white,
             fontWeight: FontWeight.w600,
             fontSize: 12,
@@ -1003,7 +908,11 @@ class _SignUpPageState extends State<SignUpPage> {
         Text(
           slide.credit,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(color: Colors.white70, fontSize: 11),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            color: Colors.white70,
+            fontSize: 11,
+          ),
         ),
       ],
     );
@@ -1072,21 +981,12 @@ class _AchievementSlide {
     this.asset,
     this.url,
     this.title,
-    this.titleTl,
     this.description,
-    this.descriptionTl,
     this.category,
     this.credit, {
     this.contain = false,
   });
-  final String asset,
-      url,
-      title,
-      titleTl,
-      description,
-      descriptionTl,
-      category,
-      credit;
+  final String asset, url, title, description, category, credit;
   final bool contain;
 }
 

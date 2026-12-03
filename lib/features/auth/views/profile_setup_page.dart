@@ -120,9 +120,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       'assets/images/cavite/unlad_pier.jpg',
       'https://thecaviterising.com/wp-content/uploads/2023/09/Photo-1-Article-180-091623.png',
       'Unlad Pier opens to the public',
-      'Binuksan sa publiko ang Unlad Pier',
       'A waterfront facility supporting local transport and tourism.',
-      'Pasilidad sa baybayin para sa transportasyon at turismo.',
       'INFRASTRUCTURE • SEP 2023',
       'The Cavite Rising',
     ),
@@ -130,9 +128,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       'assets/images/cavite/corregidor_2025.jpg',
       'https://thecaviterising.com/wp-content/uploads/2025/06/Photo-8-Article-143-060625.jpg',
       'Corregidor tours launched',
-      'Inilunsad ang Corregidor tours',
       'The City Tourism Office launched group tours from Unlad Pier.',
-      'Inilunsad ng City Tourism Office ang group tours mula sa Unlad Pier.',
       'TOURISM • JUN 2025',
       'The Cavite Rising',
     ),
@@ -140,9 +136,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       'assets/images/cavite/regada_foam_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fq9frrgh4%2FRevelers-enjoying-a-foam-party-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada community celebration',
-      'Pagdiriwang ng Regada',
       'Residents celebrate together at the Regada foam party.',
-      'Sama-samang nagdiriwang ang mga residente sa Regada.',
       'COMMUNITY • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
@@ -150,16 +144,13 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       'assets/images/cavite/regada_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fg6tgw5si%2FFirefighters-drenching-attendees-with-cool-water-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada Water Festival',
-      'Pista ng Regada',
       'The city celebrated local culture through festivities and community activities.',
-      'Ipinagdiwang ng lungsod ang kultura sa pamamagitan ng mga gawaing pangkomunidad.',
       'CULTURE • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
   ];
   Timer? _slideTimer;
   int _activeSlide = 0;
-  bool _paused = false;
   bool _reduceMotion = false;
 
   @override
@@ -172,16 +163,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   void _scheduleSlides() {
     _slideTimer?.cancel();
     _slideTimer = null;
-    if (_paused || _reduceMotion) return;
+    if (_reduceMotion) return;
     _slideTimer = Timer.periodic(const Duration(seconds: 7), (_) {
       if (mounted)
         setState(() => _activeSlide = (_activeSlide + 1) % _slides.length);
     });
-  }
-
-  void _selectSlide(int index) {
-    setState(() => _activeSlide = (index + _slides.length) % _slides.length);
-    _scheduleSlides();
   }
 
   @override
@@ -620,34 +606,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     );
   }
 
-  Widget _dots() => Wrap(
-    alignment: WrapAlignment.center,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      for (var i = 0; i < _slides.length; i++)
-        IconButton(
-          tooltip: _slides[i].title,
-          onPressed: () => _selectSlide(i),
-          icon: Icon(
-            Icons.circle,
-            size: _activeSlide == i ? 13 : 8,
-            color: _activeSlide == i ? _CivicColors.gold : Colors.white54,
-          ),
-        ),
-      IconButton(
-        tooltip: _paused ? 'Resume slideshow' : 'Pause slideshow',
-        onPressed: _reduceMotion
-            ? null
-            : () {
-                setState(() => _paused = !_paused);
-                _scheduleSlides();
-              },
-        color: Colors.white,
-        icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-      ),
-    ],
-  );
-
   Widget _buildHeader({required bool isMobile, required bool smallPhone}) =>
       Row(
         children: [
@@ -692,9 +650,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   ),
               ],
             ),
-          ),
-          if (!isMobile) _dots(),
-        ],
+          ),        ],
       );
 
   Widget _buildFooter({required bool isMobile}) {
@@ -822,9 +778,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                             isMobile: mobile,
                             smallPhone: constraints.maxWidth < 390,
                           ),
-                        ),
-                      if (mobile && !short) _dots(),
-                      Expanded(
+                        ),                      Expanded(
                         child: SingleChildScrollView(
                           controller: _scroll,
                           keyboardDismissBehavior:
@@ -1766,21 +1720,12 @@ class _AchievementSlide {
     this.asset,
     this.url,
     this.title,
-    this.titleTl,
     this.description,
-    this.descriptionTl,
     this.category,
     this.credit, {
     this.contain = false,
   });
-  final String asset,
-      url,
-      title,
-      titleTl,
-      description,
-      descriptionTl,
-      category,
-      credit;
+  final String asset, url, title, description, category, credit;
   final bool contain;
 }
 

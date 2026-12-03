@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/kaisa_auth_service.dart';
 import '../../../core/services/kaisa_resident_profile_gate.dart';
 import '../widgets/auth_photo_backdrop.dart';
+import '../widgets/kaisa_auth_brand.dart';
 
 /// KAISA login — centered Civic Dignity form over a civic photo slideshow.
 ///
@@ -44,46 +44,36 @@ class _LoginPageState extends State<LoginPage> {
   bool _hidden = true;
   bool _isLoading = false;
   bool _socialLoading = false;
-  bool _tagalog = false;
 
   // Documented civic milestones. Keep each image and caption together.
   static const _slides = <_AchievementSlide>[
     _AchievementSlide(
       AuthBackdropPhoto.unladPier,
       'Unlad Pier opens to the public',
-      'Binuksan sa publiko ang Unlad Pier',
       'A waterfront facility supporting local transport and tourism.',
-      'Pasilidad sa baybayin para sa transportasyon at turismo.',
       'INFRASTRUCTURE • SEP 2023',
     ),
     _AchievementSlide(
       AuthBackdropPhoto.corregidor,
       'Corregidor tours launched',
-      'Inilunsad ang Corregidor tours',
       'The City Tourism Office launched group tours from Unlad Pier.',
-      'Inilunsad ng City Tourism Office ang group tours mula sa Unlad Pier.',
       'TOURISM • JUN 2025',
     ),
     _AchievementSlide(
       AuthBackdropPhoto.regadaFoam,
       'Regada community celebration',
-      'Pagdiriwang ng Regada',
       'Residents celebrate together at the Regada foam party.',
-      'Sama-samang nagdiriwang ang mga residente sa Regada.',
       'COMMUNITY • JUN 2025',
     ),
     _AchievementSlide(
       AuthBackdropPhoto.regada,
       'Regada Water Festival',
-      'Pista ng Regada',
       'The city celebrated local culture through festivities and community activities.',
-      'Ipinagdiwang ng lungsod ang kultura sa pamamagitan ng mga gawaing pangkomunidad.',
       'CULTURE • JUN 2025',
     ),
   ];
   Timer? _slideTimer;
   int _activeSlide = 0;
-  bool _paused = false;
   bool _reduceMotion = false;
 
   @override
@@ -96,20 +86,14 @@ class _LoginPageState extends State<LoginPage> {
   void _scheduleSlides() {
     _slideTimer?.cancel();
     _slideTimer = null;
-    if (_paused || _reduceMotion) return;
+    if (_reduceMotion) return;
     _slideTimer = Timer.periodic(AuthPhotoBackdrop.slideInterval, (_) {
       if (mounted)
         setState(() => _activeSlide = (_activeSlide + 1) % _slides.length);
     });
   }
 
-  void _selectSlide(int index) {
-    setState(() => _activeSlide = (index + _slides.length) % _slides.length);
-    _scheduleSlides();
-  }
-
   bool get _working => _isLoading || _socialLoading;
-  String _t(String english, String tagalog) => _tagalog ? tagalog : english;
 
   @override
   void dispose() {
@@ -252,34 +236,6 @@ class _LoginPageState extends State<LoginPage> {
   // PRESENTATION — adapted from the supplied Stitch screenshot / DESIGN.md.
   // -------------------------------------------------------------------------
 
-  Widget _dots() => Wrap(
-    alignment: WrapAlignment.center,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      for (var i = 0; i < _slides.length; i++)
-        IconButton(
-          tooltip: _slides[i].title,
-          onPressed: () => _selectSlide(i),
-          icon: Icon(
-            Icons.circle,
-            size: _activeSlide == i ? 13 : 8,
-            color: _activeSlide == i ? _CivicColors.gold : Colors.white54,
-          ),
-        ),
-      IconButton(
-        tooltip: _paused ? 'Resume slideshow' : 'Pause slideshow',
-        onPressed: _reduceMotion
-            ? null
-            : () {
-                setState(() => _paused = !_paused);
-                _scheduleSlides();
-              },
-        color: Colors.white,
-        icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-      ),
-    ],
-  );
-
   @override
   Widget build(BuildContext context) {
     final light = ThemeData(
@@ -289,9 +245,7 @@ class _LoginPageState extends State<LoginPage> {
     );
     return Theme(
       data: light.copyWith(
-        textTheme: Theme.of(
-          context,
-        ).textTheme.apply(fontFamily: GoogleFonts.inter().fontFamily),
+        textTheme: Theme.of(context).textTheme.apply(fontFamily: 'Inter'),
         platform: Theme.of(context).platform,
       ),
       child: Scaffold(
@@ -320,12 +274,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildHeader(
-                              isMobile: mobile,
-                              smallPhone: constraints.maxWidth < 390,
-                            ),
-                            if (mobile) _dots(),
-                            Padding(
+                            _buildHeader(),                            Padding(
                               padding: EdgeInsets.symmetric(
                                 vertical: mobile ? 6 : 18,
                               ),
@@ -353,93 +302,15 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildHeader({required bool isMobile, required bool smallPhone}) =>
-      Row(
-        children: [
-          IconButton(
-            tooltip: _t('Back to welcome', 'Bumalik sa welcome'),
-            onPressed: _working ? null : () => context.go('/welcome'),
-            color: Colors.white,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-          Image.asset(
-            'assets/images/kaisa_logo.png',
-            width: isMobile ? 34 : 42,
-            height: isMobile ? 34 : 42,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(
-              Icons.groups_rounded,
-              color: _CivicColors.gold,
-              size: 36,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'KAISA',
-                  style: GoogleFonts.outfit(
-                    fontSize: isMobile ? 21 : 25,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-                if (!smallPhone)
-                  Text(
-                    'LUNGSOD NG CAVITE',
-                    style: GoogleFonts.inter(
-                      fontSize: 9,
-                      letterSpacing: 1,
-                      color: Colors.white70,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (!isMobile) _dots(),
-          _buildLanguagePicker(isMobile),
-        ],
-      );
-
-  Widget _buildLanguagePicker(bool isMobile) => PopupMenuButton<bool>(
-    tooltip: 'Choose language / Piliin ang wika',
-    initialValue: _tagalog,
-    onSelected: (value) => setState(() => _tagalog = value),
-    itemBuilder: (_) => const [
-      PopupMenuItem(value: false, child: Text('English')),
-      PopupMenuItem(value: true, child: Text('Tagalog')),
-    ],
-    child: Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.black26,
-        border: Border.all(color: Colors.white24),
-        borderRadius: BorderRadius.circular(8),
+  Widget _buildHeader() => Row(
+    children: [
+      IconButton(
+        tooltip: 'Back to welcome',
+        onPressed: _working ? null : () => context.go('/welcome'),
+        color: Colors.white,
+        icon: const Icon(Icons.arrow_back_rounded),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.translate_rounded,
-            color: _CivicColors.gold,
-            size: 18,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            _tagalog
-                ? (isMobile ? 'FIL' : 'Tagalog')
-                : (isMobile ? 'EN' : 'English'),
-            style: GoogleFonts.inter(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    ),
+      const Expanded(child: KaisaAuthBrand(showCityLabel: true)),    ],
   );
 
   Widget _buildLoginCard({required bool isMobile}) {
@@ -479,8 +350,9 @@ class _LoginPageState extends State<LoginPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _t('YOUR COMMUNITY PORTAL', 'ANG IYONG COMMUNITY PORTAL'),
-                      style: GoogleFonts.inter(
+                      'YOUR COMMUNITY PORTAL',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: _CivicColors.green,
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -489,11 +361,9 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     SizedBox(height: 5),
                     Text(
-                      _t(
-                        'Welcome Back to KAISA',
-                        'Maligayang pagbabalik sa KAISA',
-                      ),
-                      style: GoogleFonts.outfit(
+                      'Welcome Back to KAISA',
+                      style: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
                         color: _CivicColors.forest,
                         fontSize: isMobile ? 22 : 26,
                         height: 1.1,
@@ -503,10 +373,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      _t(
-                        'Sign in to your community portal.',
-                        'Mag-sign in sa iyong community portal.',
-                      ),
+                      'Sign in to your community portal.',
                       style: TextStyle(
                         fontSize: 13,
                         color: Color(0xFF465249),
@@ -514,13 +381,14 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                     SizedBox(height: 9),
-                    _fieldLabel(_t('Email address', 'Email address')),
+                    _fieldLabel('Email address'),
                     SizedBox(height: 4),
                     TextFormField(
                       controller: _email,
                       enabled: !_working,
                       keyboardType: TextInputType.emailAddress,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: _CivicColors.ink,
                         fontSize: 14,
                       ),
@@ -537,22 +405,20 @@ class _LoginPageState extends State<LoginPage> {
                         if (!RegExp(
                           r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
                         ).hasMatch(email)) {
-                          return _t(
-                            'Enter a valid email address',
-                            'Maglagay ng wastong email address',
-                          );
+                          return 'Enter a valid email address';
                         }
                         return null;
                       },
                     ),
                     SizedBox(height: 5),
-                    _fieldLabel(_t('Password', 'Password')),
+                    _fieldLabel('Password'),
                     SizedBox(height: 4),
                     TextFormField(
                       controller: _password,
                       enabled: !_working,
                       obscureText: _hidden,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: _CivicColors.ink,
                         fontSize: 14,
                       ),
@@ -578,10 +444,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                       validator: (value) => (value == null || value.isEmpty)
-                          ? _t(
-                              'Enter your password',
-                              'Ilagay ang iyong password',
-                            )
+                          ? 'Enter your password'
                           : null,
                     ),
                     const SizedBox(height: 4),
@@ -600,9 +463,10 @@ class _LoginPageState extends State<LoginPage> {
                           minimumSize: const Size(0, 44),
                         ),
                         child: Text(
-                          _t('Forgot password?', 'Nakalimutan ang password?'),
+                          'Forgot password?',
                           textAlign: TextAlign.end,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -639,7 +503,7 @@ class _LoginPageState extends State<LoginPage> {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      _t('Sign in', 'Mag-sign in'),
+                                      'Sign in',
                                       style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w800,
@@ -661,7 +525,7 @@ class _LoginPageState extends State<LoginPage> {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             child: Text(
-                              _t('OR CONTINUE WITH', 'O GAMITIN ANG'),
+                              'OR CONTINUE WITH',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 fontSize: 10,
@@ -719,7 +583,7 @@ class _LoginPageState extends State<LoginPage> {
                         runSpacing: 0,
                         children: [
                           Text(
-                            _t('New to KAISA?', 'Bago sa KAISA?'),
+                            'New to KAISA?',
                             style: const TextStyle(
                               color: Color(0xFF465249),
                               fontSize: 13,
@@ -737,10 +601,7 @@ class _LoginPageState extends State<LoginPage> {
                               minimumSize: const Size(0, 44),
                             ),
                             child: Text(
-                              _t(
-                                'Register as a resident',
-                                'Magrehistro bilang residente',
-                              ),
+                              'Register as a resident',
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -784,9 +645,10 @@ class _LoginPageState extends State<LoginPage> {
     Widget? suffix,
     bool compact = false,
   }) {
+    final radius = BorderRadius.circular(10);
     final regularBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: _CivicColors.border),
+      borderRadius: radius,
+      borderSide: BorderSide(color: _CivicColors.border),
     );
     return InputDecoration(
       hintText: hint,
@@ -803,15 +665,15 @@ class _LoginPageState extends State<LoginPage> {
       enabledBorder: regularBorder,
       disabledBorder: regularBorder,
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         borderSide: const BorderSide(color: _CivicColors.green, width: 2),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         borderSide: const BorderSide(color: Color(0xFFBA1A1A)),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         borderSide: const BorderSide(color: Color(0xFFBA1A1A), width: 2),
       ),
     );
@@ -871,9 +733,10 @@ class _LoginPageState extends State<LoginPage> {
       children: [
         const Icon(Icons.circle, color: _CivicColors.gold, size: 9),
         Text(
-          _t(slide.title, slide.titleTl),
+          slide.title,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: TextStyle(
+            fontFamily: 'Inter',
             color: Colors.white,
             fontWeight: FontWeight.w600,
             fontSize: 12,
@@ -882,7 +745,11 @@ class _LoginPageState extends State<LoginPage> {
         Text(
           slide.photo.credit,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(color: Colors.white70, fontSize: 11),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            color: Colors.white70,
+            fontSize: 11,
+          ),
         ),
       ],
     );
@@ -893,13 +760,11 @@ class _AchievementSlide {
   const _AchievementSlide(
     this.photo,
     this.title,
-    this.titleTl,
     this.description,
-    this.descriptionTl,
     this.category,
   );
   final AuthBackdropPhoto photo;
-  final String title, titleTl, description, descriptionTl, category;
+  final String title, description, category;
 }
 
 const _googleLogoSvg =

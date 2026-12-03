@@ -29,18 +29,13 @@ class _CivicColors {
 }
 
 class _VerificationPageState extends State<VerificationPage> {
-  bool _tagalog = false;
-  String _t(String en, String tl) => _tagalog ? tl : en;
-
   // Documented civic milestones. Keep each image and caption together.
   static const _slides = <_AchievementSlide>[
     _AchievementSlide(
       'assets/images/cavite/unlad_pier.jpg',
       'https://thecaviterising.com/wp-content/uploads/2023/09/Photo-1-Article-180-091623.png',
       'Unlad Pier opens to the public',
-      'Binuksan sa publiko ang Unlad Pier',
       'A waterfront facility supporting local transport and tourism.',
-      'Pasilidad sa baybayin para sa transportasyon at turismo.',
       'INFRASTRUCTURE • SEP 2023',
       'The Cavite Rising',
     ),
@@ -48,9 +43,7 @@ class _VerificationPageState extends State<VerificationPage> {
       'assets/images/cavite/corregidor_2025.jpg',
       'https://thecaviterising.com/wp-content/uploads/2025/06/Photo-8-Article-143-060625.jpg',
       'Corregidor tours launched',
-      'Inilunsad ang Corregidor tours',
       'The City Tourism Office launched group tours from Unlad Pier.',
-      'Inilunsad ng City Tourism Office ang group tours mula sa Unlad Pier.',
       'TOURISM • JUN 2025',
       'The Cavite Rising',
     ),
@@ -58,9 +51,7 @@ class _VerificationPageState extends State<VerificationPage> {
       'assets/images/cavite/regada_foam_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fq9frrgh4%2FRevelers-enjoying-a-foam-party-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada community celebration',
-      'Pagdiriwang ng Regada',
       'Residents celebrate together at the Regada foam party.',
-      'Sama-samang nagdiriwang ang mga residente sa Regada.',
       'COMMUNITY • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
@@ -68,16 +59,13 @@ class _VerificationPageState extends State<VerificationPage> {
       'assets/images/cavite/regada_2025.jpg',
       'https://media.assettype.com/tribune%2F2025-07-20%2Fg6tgw5si%2FFirefighters-drenching-attendees-with-cool-water-Photo-by-Roel-Hoang-Manipon.jpg',
       'Regada Water Festival',
-      'Pista ng Regada',
       'The city celebrated local culture through festivities and community activities.',
-      'Ipinagdiwang ng lungsod ang kultura sa pamamagitan ng mga gawaing pangkomunidad.',
       'CULTURE • JUN 2025',
       'Roel Hoang Manipon / Daily Tribune',
     ),
   ];
   Timer? _slideTimer;
   int _activeSlide = 0;
-  bool _paused = false;
   bool _reduceMotion = false;
 
   @override
@@ -90,16 +78,11 @@ class _VerificationPageState extends State<VerificationPage> {
   void _scheduleSlides() {
     _slideTimer?.cancel();
     _slideTimer = null;
-    if (_paused || _reduceMotion) return;
+    if (_reduceMotion) return;
     _slideTimer = Timer.periodic(const Duration(seconds: 7), (_) {
       if (mounted)
         setState(() => _activeSlide = (_activeSlide + 1) % _slides.length);
     });
-  }
-
-  void _selectSlide(int index) {
-    setState(() => _activeSlide = (index + _slides.length) % _slides.length);
-    _scheduleSlides();
   }
 
   bool _socialSent = false;
@@ -628,34 +611,6 @@ class _VerificationPageState extends State<VerificationPage> {
     );
   }
 
-  Widget _dots() => Wrap(
-    alignment: WrapAlignment.center,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      for (var i = 0; i < _slides.length; i++)
-        IconButton(
-          tooltip: _slides[i].title,
-          onPressed: () => _selectSlide(i),
-          icon: Icon(
-            Icons.circle,
-            size: _activeSlide == i ? 13 : 8,
-            color: _activeSlide == i ? _CivicColors.gold : Colors.white54,
-          ),
-        ),
-      IconButton(
-        tooltip: _paused ? 'Resume slideshow' : 'Pause slideshow',
-        onPressed: _reduceMotion
-            ? null
-            : () {
-                setState(() => _paused = !_paused);
-                _scheduleSlides();
-              },
-        color: Colors.white,
-        icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-      ),
-    ],
-  );
-
   @override
   Widget build(BuildContext context) {
     final light = ThemeData(
@@ -697,9 +652,7 @@ class _VerificationPageState extends State<VerificationPage> {
                             _buildHeader(
                               isMobile: mobile,
                               smallPhone: constraints.maxWidth < 390,
-                            ),
-                            if (mobile) _dots(),
-                            Padding(
+                            ),                            Padding(
                               padding: EdgeInsets.symmetric(
                                 vertical: mobile ? 6 : 18,
                               ),
@@ -733,7 +686,7 @@ class _VerificationPageState extends State<VerificationPage> {
       Row(
         children: [
           IconButton(
-            tooltip: _t('Back', 'Bumalik'),
+            tooltip: 'Back',
             onPressed: (_busy || _leaving) ? null : _back,
             color: Colors.white,
             icon: const Icon(Icons.arrow_back_rounded),
@@ -773,50 +726,8 @@ class _VerificationPageState extends State<VerificationPage> {
                   ),
               ],
             ),
-          ),
-          if (!isMobile) _dots(),
-          _buildLanguagePicker(isMobile),
-        ],
+          ),        ],
       );
-
-  Widget _buildLanguagePicker(bool isMobile) => PopupMenuButton<bool>(
-    tooltip: 'Choose language / Piliin ang wika',
-    initialValue: _tagalog,
-    onSelected: (value) => setState(() => _tagalog = value),
-    itemBuilder: (_) => const [
-      PopupMenuItem(value: false, child: Text('English')),
-      PopupMenuItem(value: true, child: Text('Tagalog')),
-    ],
-    child: Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.black26,
-        border: Border.all(color: Colors.white24),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.translate_rounded,
-            color: _CivicColors.gold,
-            size: 18,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            _tagalog
-                ? (isMobile ? 'FIL' : 'Tagalog')
-                : (isMobile ? 'EN' : 'English'),
-            style: GoogleFonts.inter(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 
   Widget _buildVerificationCard({required bool isMobile}) {
     final expired = _social && _seconds <= 0;
@@ -858,7 +769,7 @@ class _VerificationPageState extends State<VerificationPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _t('ACCOUNT VERIFICATION', 'PAG-VERIFY NG ACCOUNT'),
+                  'ACCOUNT VERIFICATION',
                   style: GoogleFonts.inter(
                     color: _CivicColors.green,
                     fontSize: 10,
@@ -868,7 +779,7 @@ class _VerificationPageState extends State<VerificationPage> {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  _t('Verify your email', 'I-verify ang iyong email'),
+                  'Verify your email',
                   style: GoogleFonts.outfit(
                     color: _CivicColors.forest,
                     fontSize: isMobile ? 22 : 26,
@@ -879,10 +790,7 @@ class _VerificationPageState extends State<VerificationPage> {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  _t(
-                    'Enter your six-digit verification code to continue.',
-                    'Ilagay ang anim na digit na verification code upang magpatuloy.',
-                  ),
+                  'Enter your six-digit verification code to continue.',
                   style: GoogleFonts.inter(
                     color: _CivicColors.muted,
                     fontSize: 13,
@@ -922,10 +830,7 @@ class _VerificationPageState extends State<VerificationPage> {
                     ),
                     child: Text(
                       _deliveryError ??
-                          _t(
-                            'No active verification request. Go back and sign in again.',
-                            'Walang aktibong verification request. Bumalik at mag-login muli.',
-                          ),
+                          'No active verification request. Go back and sign in again.',
                       style: GoogleFonts.inter(
                         color: const Color(0xFF9B422A),
                         fontSize: 12,
@@ -935,7 +840,7 @@ class _VerificationPageState extends State<VerificationPage> {
                 ],
                 const SizedBox(height: 16),
                 Text(
-                  _t('Verification code', 'Verification code'),
+                  'Verification code',
                   style: GoogleFonts.inter(
                     color: _CivicColors.ink,
                     fontSize: 13,
@@ -1010,33 +915,18 @@ class _VerificationPageState extends State<VerificationPage> {
                 const SizedBox(height: 12),
                 Text(
                   _sending
-                      ? _t('Requesting code…', 'Humihiling ng code…')
+                      ? 'Requesting code…'
                       : !_hasContext
-                      ? _t('Sign in again to continue.', 'Mag-login muli.')
+                      ? 'Sign in again to continue.'
                       : exhausted
-                      ? _t(
-                          'Attempt limit reached. Request a new code.',
-                          'Naabot ang limitasyon. Humiling ng bagong code.',
-                        )
+                      ? 'Attempt limit reached. Request a new code.'
                       : expired
-                      ? _t(
-                          'No active code. Request a new code.',
-                          'Walang aktibong code. Humiling ng bago.',
-                        )
+                      ? 'No active code. Request a new code.'
                       : _seconds > 0
                       ? (_social
-                            ? _t(
-                                'Code expires in $countdown',
-                                'Mag-e-expire sa $countdown',
-                              )
-                            : _t(
-                                'Resend available in $countdown',
-                                'Maaaring mag-resend sa $countdown',
-                              ))
-                      : _t(
-                          'You may request another code.',
-                          'Maaari nang humiling ng bagong code.',
-                        ),
+                            ? 'Code expires in $countdown'
+                            : 'Resend available in $countdown')
+                      : 'You may request another code.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(
                     color: expired
@@ -1070,10 +960,7 @@ class _VerificationPageState extends State<VerificationPage> {
                           children: [
                             Flexible(
                               child: Text(
-                                _t(
-                                  'Verify & continue',
-                                  'I-verify at magpatuloy',
-                                ),
+                                'Verify & continue',
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.inter(
                                   fontSize: 14,
@@ -1099,18 +986,12 @@ class _VerificationPageState extends State<VerificationPage> {
                   onPressed: canResend ? _resend : null,
                   child: Text(
                     resendLimit
-                        ? _t('Resend limit reached', 'Naabot ang resend limit')
+                        ? 'Resend limit reached'
                         : _seconds > 0
-                        ? _t(
-                            'Resend in ${_seconds}s',
-                            'Mag-resend sa ${_seconds}s',
-                          )
+                        ? 'Resend in ${_seconds}s'
                         : _initialRequestFailed
-                        ? _t('Retry sending code', 'Subukang ipadala muli')
-                        : _t(
-                            'Didn’t get the code? Resend',
-                            'Walang code? Ipadala muli',
-                          ),
+                        ? 'Retry sending code'
+                        : 'Didn’t get the code? Resend',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.inter(
                       fontSize: 12,
@@ -1121,10 +1002,7 @@ class _VerificationPageState extends State<VerificationPage> {
                 TextButton(
                   onPressed: (_busy || _leaving) ? null : _back,
                   child: Text(
-                    _t(
-                      'Return to sign in or sign up',
-                      'Bumalik sa login o sign up',
-                    ),
+                    'Return to sign in or sign up',
                     style: GoogleFonts.inter(
                       color: _CivicColors.green,
                       fontSize: 12,
@@ -1145,10 +1023,7 @@ class _VerificationPageState extends State<VerificationPage> {
                     const SizedBox(width: 7),
                     Expanded(
                       child: Text(
-                        _t(
-                          'Your account is protected with one-time email verification.',
-                          'Protektado ang iyong account sa pamamagitan ng one-time email verification.',
-                        ),
+                        'Your account is protected with one-time email verification.',
                         style: GoogleFonts.inter(
                           color: _CivicColors.muted,
                           fontSize: 11,
@@ -1176,7 +1051,7 @@ class _VerificationPageState extends State<VerificationPage> {
       children: [
         const Icon(Icons.circle, color: _CivicColors.gold, size: 9),
         Text(
-          _t(slide.title, slide.titleTl),
+          slide.title,
           textAlign: TextAlign.center,
           style: GoogleFonts.inter(
             color: Colors.white,
@@ -1199,20 +1074,11 @@ class _AchievementSlide {
     this.asset,
     this.url,
     this.title,
-    this.titleTl,
     this.description,
-    this.descriptionTl,
     this.category,
     this.credit, {
     this.contain = false,
   });
-  final String asset,
-      url,
-      title,
-      titleTl,
-      description,
-      descriptionTl,
-      category,
-      credit;
+  final String asset, url, title, description, category, credit;
   final bool contain;
 }
