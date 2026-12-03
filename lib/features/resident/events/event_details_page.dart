@@ -225,10 +225,10 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
         await showDialog<void>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            icon: const Icon(
+            icon: Icon(
               Icons.check_circle_rounded,
               size: 42,
-              color: KaisaResidentDesign.forest,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
             title: const Text('You’re registered!'),
             content: Text(
@@ -347,9 +347,9 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                             IconButton(
                               tooltip: 'Share event',
                               onPressed: _share,
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.share_outlined,
-                                color: KaisaResidentDesign.forest,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                           ],
@@ -441,16 +441,20 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.people_outline_rounded,
-                                      color: KaisaResidentDesign.green,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
                                     ),
                                     const SizedBox(width: 9),
                                     Expanded(
                                       child: Text(
                                         '${event.registeredCount} of ${event.capacity} registered',
-                                        style: const TextStyle(
-                                          color: KaisaResidentDesign.ink,
+                                        style: TextStyle(
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
                                           fontWeight: FontWeight.w800,
                                         ),
                                       ),
@@ -459,8 +463,10 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                       event.isFull
                                           ? 'Full'
                                           : '${event.capacity - event.registeredCount} open',
-                                      style: const TextStyle(
-                                        color: KaisaResidentDesign.green,
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -473,22 +479,28 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                       : (event.registeredCount / event.capacity)
                                             .clamp(0.0, 1.0),
                                   minHeight: 8,
-                                  color: KaisaResidentDesign.green,
-                                  backgroundColor: const Color(0xFFE5F1E8),
+                                  color: Theme.of(context).colorScheme.primary,
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainerHigh,
                                 ),
                                 if (event.isRegistered) ...[
                                   const SizedBox(height: 15),
-                                  const Row(
+                                  Row(
                                     children: [
                                       Icon(
                                         Icons.check_circle_rounded,
-                                        color: KaisaResidentDesign.green,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
                                       ),
                                       SizedBox(width: 8),
                                       Text(
                                         'You are registered!',
                                         style: TextStyle(
-                                          color: KaisaResidentDesign.forest,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
                                           fontWeight: FontWeight.w800,
                                         ),
                                       ),
@@ -497,10 +509,12 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                 ],
                                 if (!_tier2 && !event.isRegistered) ...[
                                   const SizedBox(height: 15),
-                                  const Text(
+                                  Text(
                                     'Tier 2 verification is required before registration.',
                                     style: TextStyle(
-                                      color: KaisaResidentDesign.muted,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
                                     ),
                                   ),
                                 ],
@@ -513,6 +527,7 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                             child: FilledButton.icon(
                               style: FilledButton.styleFrom(
                                 backgroundColor: KaisaResidentDesign.forest,
+                                foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 17,
                                 ),
@@ -573,10 +588,10 @@ class _DetailRow extends StatelessWidget {
         height: 43,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: const Color(0xFFE7F3EA),
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: KaisaResidentDesign.green),
+        child: Icon(icon, color: Theme.of(context).colorScheme.onSurface),
       ),
       const SizedBox(width: 12),
       Expanded(
@@ -585,16 +600,16 @@ class _DetailRow extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(
-                color: KaisaResidentDesign.muted,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 12,
               ),
             ),
             const SizedBox(height: 3),
             Text(
               value,
-              style: const TextStyle(
-                color: KaisaResidentDesign.ink,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w700,
               ),
             ),

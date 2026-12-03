@@ -29,6 +29,7 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
   String? _sector, _location;
   int? _sdg;
   bool _followingOnly = false;
+  bool _filtersOpen = false;
   _DirectorySort _sort = _DirectorySort.name;
   int _page = 0;
   bool _loading = true;
@@ -82,11 +83,12 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
   Future<void> _reloadFollows() async {
     try {
       final follows = await _directory.followedOrganizations();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _following = follows;
           if (_followingOnly) _page = 0;
         });
+      }
     } catch (_) {
       // A failed background read leaves the current directory visible.
     }
@@ -135,9 +137,9 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
 
   Widget _heading(BuildContext context, String label) => Text(
     label,
-    style: Theme.of(
-      context,
-    ).textTheme.headlineMedium?.copyWith(color: KaisaResidentDesign.forest),
+    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
   );
 
   Widget _searchAndFilters(BuildContext context, List<String> sectors) {
@@ -160,37 +162,61 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
     final goals = _organizations.expand(_goals).toSet().toList()..sort();
     return Material(
       color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(14),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
           children: [
-            TextField(
-              controller: _search,
-              focusNode: _focus,
-              onChanged: (_) => _filter(() {}),
-              onSubmitted: (_) => _focus.unfocus(),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                labelText: 'Search organizations',
-                hintText: 'Name, cause or location',
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        onPressed: () => _filter(_search.clear),
-                        icon: const Icon(Icons.close),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _search,
+                    focusNode: _focus,
+                    onChanged: (_) => _filter(() {}),
+                    onSubmitted: (_) => _focus.unfocus(),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      labelText: 'Search organizations',
+                      hintText: 'Name, cause or location',
+                      prefixIcon: Icon(
+                        Icons.search,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear search',
+                              onPressed: () => _filter(_search.clear),
+                              icon: const Icon(Icons.close),
+                              style: IconButton.styleFrom(
+                                foregroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.onSurface,
+                              ),
+                            ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: _filtersOpen ? 'Hide filters' : 'Show filters',
+                  isSelected: _filtersOpen,
+                  onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
+                  icon: const Icon(Icons.filter_list_rounded),
+                  style: IconButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ],
             ),
             if (suggestions.isNotEmpty)
               Column(
@@ -198,7 +224,10 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                   for (final organization in suggestions)
                     ListTile(
                       dense: true,
-                      leading: const Icon(Icons.manage_search),
+                      leading: Icon(
+                        Icons.manage_search,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                       title: Text(organization.name),
                       onTap: () {
                         _filter(() => _search.text = organization.name);
@@ -207,112 +236,185 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                     ),
                 ],
               ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                spacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: const Text('All organizations'),
-                    selected: _sector == null,
-                    onSelected: (_) => _filter(() => _sector = null),
+            if (_filtersOpen) ...[
+              _organizationFilterGroup(
+                context,
+                'CATEGORY',
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('All organizations'),
+                        selected: _sector == null,
+                        onSelected: (_) => _filter(() => _sector = null),
+                      ),
+                      for (final category in sectors)
+                        ChoiceChip(
+                          avatar: Icon(
+                            kaisaOrganizationIcon(category),
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          label: Text(category),
+                          selected: _sector == category,
+                          onSelected: (_) => _filter(() => _sector = category),
+                        ),
+                    ],
                   ),
-                  for (final category in sectors)
-                    ChoiceChip(
-                      avatar: Icon(kaisaOrganizationIcon(category), size: 16),
-                      label: Text(category),
-                      selected: _sector == category,
-                      onSelected: (_) => _filter(() => _sector = category),
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _organizationFilterGroup(
+                    context,
+                    'LOCATION',
+                    PopupMenuButton<String>(
+                      tooltip: 'Filter by location',
+                      onSelected: (value) => _filter(
+                        () => _location = value.isEmpty ? null : value,
+                      ),
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(
+                          value: '',
+                          child: Text('All locations'),
+                        ),
+                        for (final location in locations)
+                          PopupMenuItem(value: location, child: Text(location)),
+                      ],
+                      child: Chip(
+                        avatar: Icon(
+                          Icons.place_outlined,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        label: Text(_location ?? 'Any location'),
+                      ),
                     ),
+                  ),
+                  _organizationFilterGroup(
+                    context,
+                    'SDG ALIGNMENT',
+                    PopupMenuButton<int>(
+                      tooltip: 'Filter by SDG',
+                      onSelected: (value) =>
+                          _filter(() => _sdg = value == 0 ? null : value),
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 0, child: Text('All SDGs')),
+                        for (final goal in goals)
+                          PopupMenuItem(value: goal, child: Text('SDG $goal')),
+                      ],
+                      child: Chip(
+                        avatar: Icon(
+                          Icons.track_changes,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        label: Text(_sdg == null ? 'Any SDG' : 'SDG $_sdg'),
+                      ),
+                    ),
+                  ),
+                  if (_following != null)
+                    _organizationFilterGroup(
+                      context,
+                      'MEMBERSHIP',
+                      FilterChip(
+                        label: const Text('Following'),
+                        selected: _followingOnly,
+                        onSelected: (value) =>
+                            _filter(() => _followingOnly = value),
+                      ),
+                    ),
+                  _organizationFilterGroup(
+                    context,
+                    'SORT BY',
+                    PopupMenuButton<_DirectorySort>(
+                      tooltip: 'Sort organizations',
+                      onSelected: (value) => _filter(() => _sort = value),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: _DirectorySort.name,
+                          child: Text('Name A–Z'),
+                        ),
+                        PopupMenuItem(
+                          value: _DirectorySort.members,
+                          child: Text('Most members'),
+                        ),
+                      ],
+                      child: Chip(
+                        avatar: Icon(
+                          Icons.sort,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        label: Text(
+                          _sort == _DirectorySort.name
+                              ? 'Name A–Z'
+                              : 'Most members',
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                PopupMenuButton<String>(
-                  tooltip: 'Filter by location',
-                  onSelected: (value) =>
-                      _filter(() => _location = value.isEmpty ? null : value),
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: '',
-                      child: Text('All locations'),
-                    ),
-                    for (final location in locations)
-                      PopupMenuItem(value: location, child: Text(location)),
-                  ],
-                  child: Chip(
-                    avatar: const Icon(Icons.place_outlined, size: 16),
-                    label: Text(_location ?? 'Location'),
-                  ),
-                ),
-                PopupMenuButton<int>(
-                  tooltip: 'Filter by SDG',
-                  onSelected: (value) =>
-                      _filter(() => _sdg = value == 0 ? null : value),
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(value: 0, child: Text('All SDGs')),
-                    for (final goal in goals)
-                      PopupMenuItem(value: goal, child: Text('SDG $goal')),
-                  ],
-                  child: Chip(
-                    avatar: const Icon(Icons.track_changes, size: 16),
-                    label: Text(_sdg == null ? 'SDG alignment' : 'SDG $_sdg'),
-                  ),
-                ),
-                if (_following != null)
-                  FilterChip(
-                    label: const Text('Following'),
-                    selected: _followingOnly,
-                    onSelected: (value) =>
-                        _filter(() => _followingOnly = value),
-                  ),
-                PopupMenuButton<_DirectorySort>(
-                  tooltip: 'Sort organizations',
-                  onSelected: (value) => _filter(() => _sort = value),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: _DirectorySort.name,
-                      child: Text('Name A–Z'),
-                    ),
-                    PopupMenuItem(
-                      value: _DirectorySort.members,
-                      child: Text('Most members'),
-                    ),
-                  ],
-                  child: Chip(
-                    avatar: const Icon(Icons.sort, size: 16),
-                    label: Text(
-                      _sort == _DirectorySort.name
-                          ? 'Name A–Z'
-                          : 'Most members',
-                    ),
-                  ),
-                ),
-                if (query.isNotEmpty ||
-                    _sector != null ||
-                    _location != null ||
-                    _sdg != null ||
-                    _followingOnly)
-                  TextButton(
+              if (query.isNotEmpty ||
+                  _sector != null ||
+                  _location != null ||
+                  _sdg != null ||
+                  _followingOnly)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
                     onPressed: () => _filter(() {
                       _search.clear();
                       _sector = _location = null;
                       _sdg = null;
                       _followingOnly = false;
                     }),
-                    child: const Text('Clear all'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    child: const Text('Clear filters'),
                   ),
-              ],
-            ),
+                ),
+            ],
           ],
         ),
       ),
     );
   }
+
+  Widget _organizationFilterGroup(
+    BuildContext context,
+    String label,
+    Widget control,
+  ) => Container(
+    constraints: const BoxConstraints(minWidth: 150),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .5,
+          ),
+        ),
+        const SizedBox(height: 5),
+        control,
+      ],
+    ),
+  );
 
   Widget _grid(List<KaisaOrganization> organizations) => LayoutBuilder(
     builder: (context, bounds) {
@@ -343,6 +445,7 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
 
   Widget _card(BuildContext context, KaisaOrganization organization) {
     final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final image = OrganizationImage(
       reference: _profiles[organization.id]?['cover_image'] as String?,
       icon: kaisaOrganizationIcon(organization.category),
@@ -404,7 +507,7 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                         avatar: Icon(
                           kaisaOrganizationIcon(organization.category),
                           size: 16,
-                          color: Theme.of(context).colorScheme.primary,
+                          color: colors.onSurface,
                         ),
                         label: Text(
                           organization.category,
@@ -429,9 +532,7 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                       organization.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: text.titleLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+                      style: text.titleLarge?.copyWith(color: colors.onSurface),
                     ),
                     if (organization.location.isNotEmpty)
                       Row(
@@ -439,7 +540,7 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                           Icon(
                             Icons.place_outlined,
                             size: 15,
-                            color: Theme.of(context).colorScheme.primary,
+                            color: colors.onSurface,
                           ),
                           const SizedBox(width: 5),
                           Expanded(
@@ -466,7 +567,7 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                         Icon(
                           Icons.people_outline,
                           size: 16,
-                          color: Theme.of(context).colorScheme.primary,
+                          color: colors.onSurface,
                         ),
                         Text(
                           '${organization.memberCount} members',
@@ -577,104 +678,102 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
       data: KaisaTypography.homeTheme(context),
       child: KaisaOrganizationPageFrame(
         child: Builder(
-          builder: (context) => RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  children: [
-                    _heading(
-                      context,
-                      MediaQuery.sizeOf(context).width < 768
-                          ? 'Organizations'
-                          : 'Explore Organizations',
-                    ),
-
-                    if (_following case final followed?)
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            _filter(() => _followingOnly = !_followingOnly),
-                        icon: Icon(
-                          _followingOnly
-                              ? Icons.bookmark
-                              : Icons.bookmark_border,
-                        ),
-                        label: Text('Following (${followed.length})'),
+          builder: (context) => Column(
+            children: [
+              _searchAndFilters(context, sectors),
+              const SizedBox(height: 12),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        children: [
+                          _heading(
+                            context,
+                            MediaQuery.sizeOf(context).width < 768
+                                ? 'Organizations'
+                                : 'Explore Organizations',
+                          ),
+                        ],
                       ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Discover civic groups, explore their work, and follow the causes you care about.',
-                ),
-                const SizedBox(height: 16),
-                _searchAndFilters(context, sectors),
-                const SizedBox(height: 20),
-                if (_loading)
-                  const Center(child: CircularProgressIndicator())
-                else if (_failed)
-                  KaisaOrganizationEmpty(
-                    title: 'Could not load organizations',
-                    message: 'Check your connection and try again.',
-                    action: TextButton(
-                      onPressed: _load,
-                      child: const Text('Retry'),
-                    ),
-                  )
-                else ...[
-                  if (_following == null)
-                    const Text('Following is currently unavailable.'),
-                  if (spotlight.isNotEmpty) ...[
-                    _heading(context, 'Featured organizations'),
-                    const SizedBox(height: 10),
-                    _grid(spotlight),
-                    const SizedBox(height: 24),
-                  ],
-                  _heading(context, 'Civic Directory'),
-                  const SizedBox(height: 4),
-                  Text('${results.length} published organizations'),
-                  const SizedBox(height: 12),
-                  if (results.isEmpty)
-                    const KaisaOrganizationEmpty(
-                      title: 'No organizations found',
-                      message: 'Try changing your search or filters.',
-                    )
-                  else if (roster.isNotEmpty)
-                    _grid(
-                      roster
-                          .skip(visiblePage * _pageSize)
-                          .take(_pageSize)
-                          .toList(),
-                    ),
-                  if (pages > 1)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        IconButton(
-                          tooltip: 'Previous page',
-                          onPressed: visiblePage == 0
-                              ? null
-                              : () => setState(() => _page = visiblePage - 1),
-                          icon: const Icon(Icons.chevron_left),
-                        ),
-                        Text('Page ${visiblePage + 1} of $pages'),
-                        IconButton(
-                          tooltip: 'Next page',
-                          onPressed: visiblePage + 1 >= pages
-                              ? null
-                              : () => setState(() => _page = visiblePage + 1),
-                          icon: const Icon(Icons.chevron_right),
-                        ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Discover civic groups, explore their work, and follow the causes you care about.',
+                      ),
+                      const SizedBox(height: 16),
+                      if (_loading)
+                        const Center(child: CircularProgressIndicator())
+                      else if (_failed)
+                        KaisaOrganizationEmpty(
+                          title: 'Could not load organizations',
+                          message: 'Check your connection and try again.',
+                          action: TextButton(
+                            onPressed: _load,
+                            child: const Text('Retry'),
+                          ),
+                        )
+                      else ...[
+                        if (_following == null)
+                          const Text('Following is currently unavailable.'),
+                        if (spotlight.isNotEmpty) ...[
+                          _heading(context, 'Featured organizations'),
+                          const SizedBox(height: 10),
+                          _grid(spotlight),
+                          const SizedBox(height: 24),
+                        ],
+                        _heading(context, 'Civic Directory'),
+                        const SizedBox(height: 4),
+                        Text('${results.length} published organizations'),
+                        const SizedBox(height: 12),
+                        if (results.isEmpty)
+                          const KaisaOrganizationEmpty(
+                            title: 'No organizations found',
+                            message: 'Try changing your search or filters.',
+                          )
+                        else if (roster.isNotEmpty)
+                          _grid(
+                            roster
+                                .skip(visiblePage * _pageSize)
+                                .take(_pageSize)
+                                .toList(),
+                          ),
+                        if (pages > 1)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              IconButton(
+                                tooltip: 'Previous page',
+                                onPressed: visiblePage == 0
+                                    ? null
+                                    : () => setState(
+                                        () => _page = visiblePage - 1,
+                                      ),
+                                icon: const Icon(Icons.chevron_left),
+                              ),
+                              Text('Page ${visiblePage + 1} of $pages'),
+                              IconButton(
+                                tooltip: 'Next page',
+                                onPressed: visiblePage + 1 >= pages
+                                    ? null
+                                    : () => setState(
+                                        () => _page = visiblePage + 1,
+                                      ),
+                                icon: const Icon(Icons.chevron_right),
+                              ),
+                            ],
+                          ),
                       ],
-                    ),
-                ],
-                const SizedBox(height: 50),
-              ],
-            ),
+                      const SizedBox(height: 50),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

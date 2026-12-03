@@ -20,7 +20,7 @@ TextStyle _feedHeadline(BuildContext context, double size) =>
         fontSize: size,
         height: 1.2,
         letterSpacing: -.25,
-        color: Theme.of(context).colorScheme.primary,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     );
 
@@ -339,7 +339,11 @@ class _CivicFeedPageState extends State<FeedPage> {
       labelStyle: KaisaTypography.body(
         const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
       ),
-      avatar: Icon(icon, size: 16, color: KaisaResidentDesign.forest),
+      avatar: Icon(
+        icon,
+        size: 16,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
     ),
   );
 
@@ -357,37 +361,64 @@ class _CivicFeedPageState extends State<FeedPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          controller: _search,
-          focusNode: _focus,
-          textInputAction: TextInputAction.search,
-          onChanged: _searchChanged,
-          onSubmitted: _submitQuery,
-          style: KaisaTypography.body(const TextStyle(fontSize: 14)),
-          decoration: InputDecoration(
-            labelText: 'Search events and organizations',
-            hintText: 'Try an event, organizer or location',
-            labelStyle: KaisaTypography.body(const TextStyle(fontSize: 13)),
-            hintStyle: KaisaTypography.body(const TextStyle(fontSize: 13)),
-            prefixIcon: Icon(
-              Icons.search,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            filled: true,
-            fillColor: Theme.of(context).colorScheme.surface,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            suffixIcon: _search.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Clear search',
-                    icon: const Icon(Icons.close),
-                    onPressed: () => _submitQuery(''),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _search,
+                focusNode: _focus,
+                textInputAction: TextInputAction.search,
+                onChanged: _searchChanged,
+                onSubmitted: _submitQuery,
+                style: KaisaTypography.body(const TextStyle(fontSize: 14)),
+                decoration: InputDecoration(
+                  labelText: 'Search events and organizations',
+                  hintText: 'Try an event, organizer or location',
+                  labelStyle: KaisaTypography.body(
+                    const TextStyle(fontSize: 13),
                   ),
-          ),
+                  hintStyle: KaisaTypography.body(
+                    const TextStyle(fontSize: 13),
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  filled: true,
+                  fillColor: Theme.of(context).colorScheme.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => _submitQuery(''),
+                          style: IconButton.styleFrom(
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.onSurface,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+              tooltip: _showAdvanced ? 'Hide filters' : 'Show filters',
+              isSelected: _showAdvanced,
+              onPressed: () => setState(() => _showAdvanced = !_showAdvanced),
+              icon: const Icon(Icons.filter_list_rounded),
+              style: IconButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ],
         ),
         if (_focus.hasFocus && suggestions.isNotEmpty)
           Material(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
             child: Column(
               children: [
@@ -420,7 +451,7 @@ class _CivicFeedPageState extends State<FeedPage> {
     );
   }
 
-  Widget _filters(List<KaisaEvent> upcoming, {required bool compact}) {
+  Widget _filters(List<KaisaEvent> upcoming) {
     final categories = _options(upcoming.map((event) => event.category));
     final dateLabel = _dates == FeedDateFilter.custom
         ? '${_shortDate(_customDates!.start)} – ${_shortDate(_customDates!.end)}'
@@ -433,9 +464,67 @@ class _CivicFeedPageState extends State<FeedPage> {
       title: (item) => item.label,
       select: (item) => _updateFilters(() => _sort = item),
     );
+    final sortGroup = _filterGroup('SORT BY', sortMenu);
+    final dateGroup = _filterGroup(
+      'DATE',
+      _menu(
+        label: dateLabel,
+        icon: Icons.calendar_today_outlined,
+        value: _dates,
+        values: FeedDateFilter.values,
+        title: (item) => item.label,
+        select: _chooseDate,
+      ),
+    );
+    final organizerGroup = _filterGroup(
+      'ORGANIZER',
+      _menu(
+        label: _organizer ?? 'Any organizer',
+        icon: Icons.groups_outlined,
+        value: _organizer ?? '',
+        values: ['', ..._options(upcoming.map((event) => event.organization))],
+        title: (item) => item.isEmpty ? 'Any organizer' : item,
+        select: (item) =>
+            _updateFilters(() => _organizer = item.isEmpty ? null : item),
+      ),
+    );
+    final locationGroup = _filterGroup(
+      'LOCATION',
+      _menu(
+        label: _location ?? 'Any location',
+        icon: Icons.place_outlined,
+        value: _location ?? '',
+        values: ['', ..._options(upcoming.map((event) => event.location))],
+        title: (item) => item.isEmpty ? 'Any location' : item,
+        select: (item) =>
+            _updateFilters(() => _location = item.isEmpty ? null : item),
+      ),
+    );
+    final registrationGroup = _filterGroup(
+      'REGISTRATION',
+      _menu(
+        icon: Icons.event_available_outlined,
+        label: _availability == FeedAvailability.any
+            ? 'Any status'
+            : _availability.label,
+        value: _availability,
+        values: FeedAvailability.values,
+        title: (item) => item.label,
+        select: (item) => _updateFilters(() => _availability = item),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          'CATEGORY',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .6,
+          ),
+        ),
+        const SizedBox(height: 7),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -445,7 +534,11 @@ class _CivicFeedPageState extends State<FeedPage> {
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
                     label: Text(category ?? 'All events'),
-                    avatar: const Icon(Icons.tag, size: 15),
+                    avatar: Icon(
+                      Icons.tag,
+                      size: 15,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                     selected: _category == category,
                     onSelected: (_) =>
                         _updateFilters(() => _category = category),
@@ -455,98 +548,72 @@ class _CivicFeedPageState extends State<FeedPage> {
           ),
         ),
         const SizedBox(height: 6),
-        if (compact)
-          Wrap(
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              TextButton.icon(
-                onPressed: () => setState(() => _showAdvanced = !_showAdvanced),
-                icon: const Icon(Icons.tune),
-                label: Text(_showAdvanced ? 'Hide filters' : 'Filters'),
+        _filterGroups([
+          dateGroup,
+          organizerGroup,
+          locationGroup,
+          registrationGroup,
+          sortGroup,
+        ]),
+        if (_hasFilters)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: _clearFilters,
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
               ),
-              sortMenu,
-            ],
-          ),
-        if (!compact || _showAdvanced)
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _menu(
-                label: dateLabel,
-                icon: Icons.calendar_today_outlined,
-                value: _dates,
-                values: FeedDateFilter.values,
-                title: (item) => item.label,
-                select: _chooseDate,
-              ),
-              _menu(
-                label: _organizer ?? 'Organizer',
-                icon: Icons.groups_outlined,
-                value: _organizer ?? '',
-                values: [
-                  '',
-                  ..._options(upcoming.map((event) => event.organization)),
-                ],
-                title: (item) => item.isEmpty ? 'All organizers' : item,
-                select: (item) => _updateFilters(
-                  () => _organizer = item.isEmpty ? null : item,
-                ),
-              ),
-              _menu(
-                label: _location ?? 'Location',
-                icon: Icons.place_outlined,
-                value: _location ?? '',
-                values: [
-                  '',
-                  ..._options(upcoming.map((event) => event.location)),
-                ],
-                title: (item) => item.isEmpty ? 'All locations' : item,
-                select: (item) => _updateFilters(
-                  () => _location = item.isEmpty ? null : item,
-                ),
-              ),
-              _menu(
-                icon: Icons.event_available_outlined,
-                label: _availability == FeedAvailability.any
-                    ? 'Registration'
-                    : _availability.label,
-                value: _availability,
-                values: FeedAvailability.values,
-                title: (item) => item.label,
-                select: (item) => _updateFilters(() => _availability = item),
-              ),
-              if (!compact) sortMenu,
-              if (_hasFilters)
-                TextButton(
-                  onPressed: _clearFilters,
-                  child: const Text('Clear all'),
-                ),
-            ],
-          )
-        else if (_hasFilters)
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (_dates != FeedDateFilter.any) Chip(label: Text(dateLabel)),
-              if (_organizer case final organizer?)
-                Chip(label: Text(organizer)),
-              if (_location case final location?) Chip(label: Text(location)),
-              if (_availability != FeedAvailability.any)
-                Chip(label: Text(_availability.label)),
-              TextButton(
-                onPressed: _clearFilters,
-                child: const Text('Clear all'),
-              ),
-            ],
+              child: const Text('Clear filters'),
+            ),
           ),
       ],
     );
   }
+
+  Widget _filterGroup(String label, Widget control) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .5,
+          ),
+        ),
+        const SizedBox(height: 5),
+        control,
+      ],
+    ),
+  );
+
+  Widget _filterGroups(List<Widget> groups) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 760
+          ? 3
+          : constraints.maxWidth >= 420
+          ? 2
+          : 1;
+      const gap = 8.0;
+      final width = columns == 1
+          ? constraints.maxWidth
+          : (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final group in groups) SizedBox(width: width, child: group),
+        ],
+      );
+    },
+  );
 
   String _shortDate(DateTime date) =>
       MaterialLocalizations.of(context).formatShortDate(date);
@@ -725,6 +792,37 @@ class _CivicFeedPageState extends State<FeedPage> {
                       ),
                     ),
                   ),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1344),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(padding, 12, padding, 0),
+                        child: _searchBox(upcoming),
+                      ),
+                    ),
+                  ),
+                  if (_showAdvanced)
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1344),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(padding, 8, padding, 0),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surface,
+                              border: Border.all(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.outlineVariant,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: _filters(upcoming),
+                          ),
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: _load,
@@ -741,9 +839,6 @@ class _CivicFeedPageState extends State<FeedPage> {
                                   const Text(
                                     'Discover civic events and opportunities in Cavite City.',
                                   ),
-                                  const SizedBox(height: 20),
-                                  _searchBox(upcoming),
-                                  const SizedBox(height: 12),
                                   if (_loading) ...[
                                     Semantics(
                                       label: 'Loading events',
@@ -822,7 +917,9 @@ class _CivicFeedPageState extends State<FeedPage> {
                                           bottom: 12,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: KaisaResidentDesign.mint,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.surfaceContainerHigh,
                                           borderRadius: BorderRadius.circular(
                                             14,
                                           ),
@@ -844,7 +941,6 @@ class _CivicFeedPageState extends State<FeedPage> {
                                       ),
                                     )
                                   else ...[
-                                    _filters(upcoming, compact: compact),
                                     if (_searching)
                                       Semantics(
                                         label: 'Searching',
@@ -1206,9 +1302,7 @@ class _EventCard extends StatelessWidget {
                 event.category,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.labelSmall?.copyWith(
-                  color: KaisaResidentDesign.green,
-                ),
+                style: textTheme.labelSmall?.copyWith(color: colors.onSurface),
               ),
             ],
           ),
@@ -1217,6 +1311,7 @@ class _EventCard extends StatelessWidget {
             style: TextButton.styleFrom(
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
+              foregroundColor: colors.onSurface,
             ),
             icon: const Icon(Icons.groups_outlined, size: 17),
             label: Text(
@@ -1276,7 +1371,7 @@ class _EventCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      color: Colors.white,
+      color: colors.surface,
       child: InkWell(
         excludeFromSemantics: true,
         onTap: openDetails,
@@ -1294,7 +1389,7 @@ class _EventCard extends StatelessWidget {
   Widget _metadata(BuildContext context, IconData icon, String value) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 18, color: KaisaResidentDesign.green),
+      Icon(icon, size: 18, color: Theme.of(context).colorScheme.onSurface),
       const SizedBox(width: 7),
       Expanded(
         child: Text(

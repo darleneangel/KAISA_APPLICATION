@@ -21,10 +21,10 @@ class KaisaEventsHeading extends StatelessWidget {
           children: [
             Text(
               eyebrow,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 11,
-                color: KaisaResidentDesign.green,
+                color: Theme.of(context).colorScheme.primary,
                 letterSpacing: 1.5,
               ),
             ),
@@ -35,14 +35,14 @@ class KaisaEventsHeading extends StatelessWidget {
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.6,
                 fontSize: MediaQuery.sizeOf(context).width < 600 ? 28 : 35,
-                color: KaisaResidentDesign.ink,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 5),
             Text(
               subtitle,
-              style: const TextStyle(
-                color: KaisaResidentDesign.muted,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
                 height: 1.5,
                 fontSize: 13,
               ),
@@ -141,14 +141,14 @@ class KaisaEventCard extends StatelessWidget {
   final bool showStatus;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     borderRadius: BorderRadius.circular(KaisaResidentDesign.cardRadius),
     child: InkWell(
       borderRadius: BorderRadius.circular(KaisaResidentDesign.cardRadius),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(KaisaResidentDesign.cardPadding),
-        decoration: KaisaResidentDesign.cardDecoration(),
+        decoration: KaisaResidentDesign.cardDecoration(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -159,26 +159,28 @@ class KaisaEventCard extends StatelessWidget {
                   width: 54,
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE6F2E9),
+                    color: Theme.of(context).colorScheme.secondaryContainer,
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: Column(
                     children: [
                       Text(
                         event.monthShort,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w900,
-                          color: KaisaResidentDesign.green,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${event.startsAt.day}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.w900,
-                          color: KaisaResidentDesign.forest,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSecondaryContainer,
                         ),
                       ),
                     ],
@@ -191,8 +193,8 @@ class KaisaEventCard extends StatelessWidget {
                     children: [
                       Text(
                         event.category.toUpperCase(),
-                        style: const TextStyle(
-                          color: KaisaResidentDesign.green,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: .8,
@@ -203,10 +205,10 @@ class KaisaEventCard extends StatelessWidget {
                         event.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 16,
-                          color: KaisaResidentDesign.ink,
+                          color: Theme.of(context).colorScheme.onSurface,
                           height: 1.25,
                         ),
                       ),
@@ -215,35 +217,35 @@ class KaisaEventCard extends StatelessWidget {
                         event.organization,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: KaisaResidentDesign.muted,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: KaisaResidentDesign.muted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ],
             ),
             const SizedBox(height: 14),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.schedule_outlined,
-                  color: KaisaResidentDesign.green,
+                  color: Theme.of(context).colorScheme.primary,
                   size: 16,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     event.timeLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: KaisaResidentDesign.muted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -252,9 +254,9 @@ class KaisaEventCard extends StatelessWidget {
             const SizedBox(height: 7),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.place_outlined,
-                  color: KaisaResidentDesign.green,
+                  color: Theme.of(context).colorScheme.primary,
                   size: 16,
                 ),
                 const SizedBox(width: 6),
@@ -263,16 +265,16 @@ class KaisaEventCard extends StatelessWidget {
                     event.location,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: KaisaResidentDesign.muted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 13),
-            const Divider(color: KaisaResidentDesign.border),
+            Divider(color: Theme.of(context).colorScheme.outlineVariant),
             Row(
               children: [
                 Icon(
@@ -280,7 +282,7 @@ class KaisaEventCard extends StatelessWidget {
                       ? Icons.verified_outlined
                       : Icons.people_outline_rounded,
                   size: 16,
-                  color: KaisaResidentDesign.green,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -288,10 +290,10 @@ class KaisaEventCard extends StatelessWidget {
                     showStatus
                         ? event.statusLabel
                         : '${event.registeredCount} of ${event.capacity} registered',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: KaisaResidentDesign.ink,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -304,8 +306,8 @@ class KaisaEventCard extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: event.isFull
-                          ? Colors.red.shade700
-                          : KaisaResidentDesign.green,
+                          ? Theme.of(context).colorScheme.error
+                          : Theme.of(context).colorScheme.primary,
                     ),
                   ),
               ],

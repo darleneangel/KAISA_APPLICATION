@@ -149,7 +149,7 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
               vertical: mobile ? 0 : 18,
             ),
             child: Container(
-              decoration: KaisaResidentDesign.cardDecoration(),
+              decoration: KaisaResidentDesign.cardDecoration(context),
               child: Column(
                 children: [
                   Container(

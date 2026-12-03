@@ -60,7 +60,7 @@ class KaisaTile extends StatelessWidget {
     margin: EdgeInsets.zero,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: KaisaResidentDesign.border),
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -75,10 +75,14 @@ class KaisaTile extends StatelessWidget {
               width: 54,
               height: 54,
               decoration: BoxDecoration(
-                color: KaisaResidentDesign.mint,
+                color: Theme.of(context).colorScheme.secondaryContainer,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: KaisaResidentDesign.forest, size: 27),
+              child: Icon(
+                icon,
+                color: Theme.of(context).colorScheme.onSecondaryContainer,
+                size: 27,
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(

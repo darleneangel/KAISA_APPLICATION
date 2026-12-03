@@ -276,7 +276,9 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                             onTap: () => openResult(r),
                             child: Container(
                               padding: const EdgeInsets.all(15),
-                              decoration: KaisaResidentDesign.cardDecoration(),
+                              decoration: KaisaResidentDesign.cardDecoration(
+                                context,
+                              ),
                               child: Row(
                                 children: [
                                   Container(

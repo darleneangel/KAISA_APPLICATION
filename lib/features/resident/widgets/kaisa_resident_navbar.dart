@@ -368,8 +368,12 @@ class KaisaMobileNavbar extends StatelessWidget {
         top: false,
         child: Container(
           height: 66,
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: KaisaResidentDesign.border)),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
           ),
           child: Row(
             children: [
@@ -466,13 +470,15 @@ class _MobileNavItem extends StatelessWidget {
             width: 46,
             height: 30,
             decoration: BoxDecoration(
-              color: active ? KaisaResidentDesign.mint : Colors.transparent,
+              color: active
+                  ? Theme.of(context).colorScheme.secondaryContainer
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
             ),
             child: Icon(
               active ? item.selectedIcon : item.icon,
               color: active
-                  ? KaisaResidentDesign.forest
+                  ? Theme.of(context).colorScheme.onSecondaryContainer
                   : Theme.of(context).colorScheme.onSurfaceVariant,
               size: 22,
             ),
@@ -485,7 +491,7 @@ class _MobileNavItem extends StatelessWidget {
             style: KaisaTypography.body(
               TextStyle(
                 color: active
-                    ? KaisaResidentDesign.forest
+                    ? Theme.of(context).colorScheme.onSecondaryContainer
                     : Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 10,
                 fontWeight: active ? FontWeight.w800 : FontWeight.w500,

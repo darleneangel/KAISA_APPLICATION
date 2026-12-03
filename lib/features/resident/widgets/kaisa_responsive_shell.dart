@@ -371,9 +371,11 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
           padding: EdgeInsets.symmetric(
             horizontal: tiny ? 12 : (width < 768 ? 17 : 28),
           ),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
-              bottom: BorderSide(color: KaisaResidentDesign.border),
+              bottom: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
           ),
           child: Row(
@@ -391,7 +393,9 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: KaisaResidentDesign.border),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       child: Image.asset(
                         'assets/images/kaisa_logo.png',
@@ -455,7 +459,9 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: KaisaResidentDesign.border),
+                      side: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                       foregroundColor: Theme.of(
                         context,
                       ).colorScheme.onSurfaceVariant,

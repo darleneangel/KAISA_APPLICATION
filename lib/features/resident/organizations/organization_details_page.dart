@@ -186,7 +186,11 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
           children: [
             Row(
               children: [
-                Icon(icon, color: KaisaResidentDesign.forest, size: 19),
+                Icon(
+                  icon,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  size: 19,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -329,9 +333,9 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
         .reversed;
     Widget eventTile(KaisaEvent event) => ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(
+      leading: Icon(
         Icons.event_outlined,
-        color: KaisaResidentDesign.green,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
       title: Text(event.title),
       subtitle: Text(
@@ -409,12 +413,18 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
               ))
                 Chip(
                   avatar: CircleAvatar(
-                    backgroundColor: KaisaResidentDesign.forest,
-                    foregroundColor: Colors.white,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.secondaryContainer,
+                    foregroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onSecondaryContainer,
                     child: Text('$goal'),
                   ),
                   label: Text(goalNames[goal - 1]),
-                  backgroundColor: KaisaResidentDesign.mint,
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.secondaryContainer,
                 ),
             ],
           ),
@@ -501,8 +511,8 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
                       children: [
                         Text(
                           current.category,
-                          style: const TextStyle(
-                            color: KaisaResidentDesign.green,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         Text(
@@ -636,9 +646,9 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
             if (widget.inDialog)
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.account_balance_outlined,
-                    color: KaisaResidentDesign.forest,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                   const SizedBox(width: 8),
                   const Expanded(child: Text('Organizations / Profile')),

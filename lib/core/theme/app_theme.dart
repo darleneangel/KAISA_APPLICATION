@@ -94,6 +94,7 @@ class AppTheme {
       primaryTextTheme: base.primaryTextTheme.apply(
         fontFamily: GoogleFonts.inter().fontFamily,
       ),
+      iconTheme: IconThemeData(color: scheme.onSurface),
       appBarTheme: AppBarTheme(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,

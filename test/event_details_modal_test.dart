@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:kaisa_application/core/theme/app_theme.dart';
 import 'package:kaisa_application/features/resident/events/event_details_modal.dart';
 import 'package:kaisa_application/features/resident/events/kaisa_events_repository.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
   test('extra registration requirements are explicit and single line', () {
     expect(eventRegistrationRequirement('Bring water and a valid ID.'), isNull);
     expect(
@@ -129,5 +134,56 @@ void main() {
     await tester.tap(find.byTooltip('Close event details'));
     await tester.pumpAndSettle();
     expect(find.byType(EventDetailsModal), findsNothing);
+  });
+
+  testWidgets('organization name and icon stay legible in dark mode', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(900, 1100);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final event = KaisaEvent(
+      id: 'event-1',
+      title: 'Community cleanup',
+      organization: 'Cavite Volunteers',
+      category: 'Environment',
+      description: 'Clean up the park.',
+      location: 'Samonte Park',
+      startsAt: DateTime(2026, 12, 4, 9),
+      endsAt: DateTime(2026, 12, 4, 11),
+      capacity: 30,
+      registeredCount: 12,
+      registrationStatus: null,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: EventDetailsModal(
+          title: event.title,
+          coverAsset: null,
+          event: event,
+          info: const {},
+          feedback: const [],
+          loading: false,
+          error: null,
+          retry: () {},
+          registrationLabel: 'Register',
+          register: null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final onSurface = AppTheme.darkTheme.colorScheme.onSurface;
+    expect(
+      tester.widget<Text>(find.text(event.organization)).style!.color,
+      onSurface,
+    );
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.groups_outlined)).color,
+      onSurface,
+    );
   });
 }

@@ -95,9 +95,9 @@ class _RequestOrganizationPageState extends State<RequestOrganizationPage> {
       await showDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
-          icon: const Icon(
+          icon: Icon(
             Icons.mark_email_read_outlined,
-            color: KaisaResidentDesign.green,
+            color: Theme.of(context).colorScheme.onSurface,
             size: 40,
           ),
           title: const Text('Proposal submitted'),
@@ -282,15 +282,16 @@ class _RequestOrganizationPageState extends State<RequestOrganizationPage> {
                       ),
                       style: FilledButton.styleFrom(
                         backgroundColor: KaisaResidentDesign.forest,
+                        foregroundColor: Colors.white,
                       ),
                     ),
                   ),
                   const SizedBox(height: 9),
-                  const Text(
+                  Text(
                     'Submission does not grant organization ownership or admin access.',
                     style: TextStyle(
                       fontSize: 11,
-                      color: KaisaResidentDesign.muted,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ],

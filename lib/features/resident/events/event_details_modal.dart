@@ -116,11 +116,14 @@ class EventDetailsModal extends StatelessWidget {
                   color: Theme.of(context).colorScheme.surface,
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                    leading: const Icon(Icons.groups_outlined, color: _green),
+                    leading: Icon(
+                      Icons.groups_outlined,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                     title: Text(
                       data.organization,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: _green,
+                        color: Theme.of(context).colorScheme.onSurface,
                         decoration: openOrganizer == null
                             ? null
                             : TextDecoration.underline,
@@ -129,7 +132,10 @@ class EventDetailsModal extends StatelessWidget {
                     subtitle: const Text('Organized by'),
                     trailing: openOrganizer == null
                         ? null
-                        : const Icon(Icons.chevron_right, color: _green),
+                        : Icon(
+                            Icons.chevron_right,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                     onTap: openOrganizer,
                   ),
                 ),
@@ -178,7 +184,12 @@ class EventDetailsModal extends StatelessWidget {
                                         ).colorScheme.surfaceContainerHigh,
                                         borderRadius: BorderRadius.circular(8),
                                         child: ListTile(
-                                          leading: Icon(item.$1, color: _green),
+                                          leading: Icon(
+                                            item.$1,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
+                                          ),
                                           title: Text(item.$2),
                                           subtitle: Text(item.$3),
                                         ),
@@ -221,7 +232,13 @@ class EventDetailsModal extends StatelessWidget {
                                 const Divider(height: 24),
                                 Row(
                                   children: [
-                                    Icon(section.$2, size: 17, color: _green),
+                                    Icon(
+                                      section.$2,
+                                      size: 17,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
+                                    ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
@@ -470,7 +487,11 @@ class _FeedbackPanel extends StatelessWidget {
               spacing: 6,
               children: [
                 _RatingStars(rating: (review['rating'] as num).toDouble()),
-                const Icon(Icons.verified_outlined, color: _green, size: 15),
+                Icon(
+                  Icons.verified_outlined,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  size: 15,
+                ),
                 const Text('Verified participant'),
               ],
             ),

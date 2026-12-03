@@ -73,9 +73,9 @@ class _MyOrganizationsPageState extends State<MyOrganizationsPage> {
                 IconButton(
                   tooltip: 'Back to organizations',
                   onPressed: () => context.go('/resident/organizations'),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.arrow_back_rounded,
-                    color: KaisaResidentDesign.forest,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const Expanded(
@@ -89,9 +89,9 @@ class _MyOrganizationsPageState extends State<MyOrganizationsPage> {
                 IconButton(
                   tooltip: 'Refresh',
                   onPressed: _load,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.refresh_rounded,
-                    color: KaisaResidentDesign.green,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],

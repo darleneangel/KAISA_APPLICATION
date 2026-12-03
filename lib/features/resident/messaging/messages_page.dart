@@ -277,8 +277,9 @@ class _MessagesPageState extends State<MessagesPage> {
                                     },
                               child: Container(
                                 padding: const EdgeInsets.all(16),
-                                decoration:
-                                    KaisaResidentDesign.cardDecoration(),
+                                decoration: KaisaResidentDesign.cardDecoration(
+                                  context,
+                                ),
                                 child: Row(
                                   children: [
                                     CircleAvatar(

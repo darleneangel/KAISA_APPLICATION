@@ -24,14 +24,21 @@ abstract final class KaisaResidentDesign {
 
   static double pagePadding(double width) => width < 600 ? 18 : 32;
 
-  static BoxDecoration cardDecoration() => BoxDecoration(
-    color: Colors.white,
-    border: Border.all(color: border),
-    borderRadius: BorderRadius.circular(cardRadius),
-    boxShadow: const [
-      BoxShadow(color: Color(0x09000000), blurRadius: 8, offset: Offset(0, 2)),
-    ],
-  );
+  static BoxDecoration cardDecoration(BuildContext context) {
+    final theme = Theme.of(context);
+    return BoxDecoration(
+      color: theme.colorScheme.surface,
+      border: Border.all(color: theme.colorScheme.outlineVariant),
+      borderRadius: BorderRadius.circular(cardRadius),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x09000000),
+          blurRadius: 8,
+          offset: Offset(0, 2),
+        ),
+      ],
+    );
+  }
 }
 
 class KaisaResidentCard extends StatelessWidget {
@@ -42,7 +49,7 @@ class KaisaResidentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: padding ?? const EdgeInsets.all(KaisaResidentDesign.cardPadding),
-    decoration: KaisaResidentDesign.cardDecoration(),
+    decoration: KaisaResidentDesign.cardDecoration(context),
     child: child,
   );
 }
@@ -67,7 +74,7 @@ class KaisaResidentSectionHeading extends StatelessWidget {
             fontSize: 22,
             fontWeight: FontWeight.w600,
             letterSpacing: -.4,
-            color: KaisaResidentDesign.ink,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ),
@@ -78,7 +85,7 @@ class KaisaResidentSectionHeading extends StatelessWidget {
           style: KaisaTypography.body(
             TextStyle(
               fontSize: 13,
-              color: KaisaResidentDesign.muted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,
             ),
           ),

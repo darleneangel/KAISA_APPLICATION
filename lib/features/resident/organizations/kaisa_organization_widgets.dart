@@ -41,8 +41,8 @@ class KaisaOrganizationHeading extends StatelessWidget {
     children: [
       Text(
         eyebrow,
-        style: const TextStyle(
-          color: KaisaResidentDesign.green,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: 11,
           letterSpacing: 1.5,
           fontWeight: FontWeight.w800,
@@ -62,7 +62,7 @@ class KaisaOrganizationHeading extends StatelessWidget {
       Text(
         subtitle,
         style: TextStyle(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: 13,
           height: 1.45,
         ),
@@ -170,125 +170,122 @@ class KaisaOrganizationCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool showMembership;
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(KaisaResidentDesign.cardRadius),
-    child: InkWell(
-      onTap: onTap,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surface,
       borderRadius: BorderRadius.circular(KaisaResidentDesign.cardRadius),
-      child: Container(
-        padding: const EdgeInsets.all(KaisaResidentDesign.cardPadding),
-        decoration: KaisaResidentDesign.cardDecoration(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 51,
-                  height: 51,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE7F3EA),
-                    borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(KaisaResidentDesign.cardRadius),
+        child: Container(
+          padding: const EdgeInsets.all(KaisaResidentDesign.cardPadding),
+          decoration: KaisaResidentDesign.cardDecoration(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 51,
+                    height: 51,
+                    decoration: BoxDecoration(
+                      color: colors.secondaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      kaisaOrganizationIcon(org.category),
+                      color: colors.onSecondaryContainer,
+                      size: 26,
+                    ),
                   ),
-                  child: Icon(
-                    kaisaOrganizationIcon(org.category),
-                    color: KaisaResidentDesign.green,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        org.category.toUpperCase(),
-                        style: const TextStyle(
-                          color: KaisaResidentDesign.green,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: .8,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          org.category.toUpperCase(),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: .8,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        org.name,
-                        style: const TextStyle(
-                          color: KaisaResidentDesign.ink,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          height: 1.25,
+                        const SizedBox(height: 4),
+                        Text(
+                          org.name,
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            height: 1.25,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: KaisaResidentDesign.muted,
-                ),
-              ],
-            ),
-            const SizedBox(height: 13),
-            Text(
-              org.description.isEmpty
-                  ? 'Discover this community organization.'
-                  : org.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: KaisaResidentDesign.muted,
-                fontSize: 13,
-                height: 1.4,
+                  Icon(Icons.chevron_right_rounded, color: colors.onSurface),
+                ],
               ),
-            ),
-            const SizedBox(height: 13),
-            const Divider(color: KaisaResidentDesign.border),
-            Row(
-              children: [
-                const Icon(
-                  Icons.people_outline_rounded,
-                  color: KaisaResidentDesign.green,
-                  size: 17,
+              const SizedBox(height: 13),
+              Text(
+                org.description.isEmpty
+                    ? 'Discover this community organization.'
+                    : org.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 13,
+                  height: 1.4,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  '${org.memberCount} members',
-                  style: const TextStyle(
-                    color: KaisaResidentDesign.muted,
-                    fontSize: 12,
+              ),
+              const SizedBox(height: 13),
+              Divider(color: colors.outlineVariant),
+              Row(
+                children: [
+                  Icon(
+                    Icons.people_outline_rounded,
+                    color: colors.onSurface,
+                    size: 17,
                   ),
-                ),
-                const Spacer(),
-                if (org.myStatus == 'pending')
-                  const Text(
-                    'Pending',
-                    style: TextStyle(
-                      color: Color(0xFF9B7716),
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                    ),
-                  )
-                else if (org.isMember)
+                  const SizedBox(width: 6),
                   Text(
-                    showMembership ? (org.myRole ?? 'Member') : 'Joined',
-                    style: const TextStyle(
-                      color: KaisaResidentDesign.green,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                    ),
+                    '${org.memberCount} members',
+                    style: TextStyle(color: colors.onSurface, fontSize: 12),
                   ),
-              ],
-            ),
-          ],
+                  const Spacer(),
+                  if (org.myStatus == 'pending')
+                    Text(
+                      'Pending',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    )
+                  else if (org.isMember)
+                    Text(
+                      showMembership ? (org.myRole ?? 'Member') : 'Joined',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class KaisaOrganizationEmpty extends StatelessWidget {
@@ -307,18 +304,18 @@ class KaisaOrganizationEmpty extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.groups_outlined,
-            color: KaisaResidentDesign.green,
+            color: Theme.of(context).colorScheme.onSurface,
             size: 46,
           ),
           const SizedBox(height: 14),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: KaisaResidentDesign.ink,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 18,
             ),
           ),
@@ -326,8 +323,8 @@ class KaisaOrganizationEmpty extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: KaisaResidentDesign.muted,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               height: 1.5,
             ),
           ),
