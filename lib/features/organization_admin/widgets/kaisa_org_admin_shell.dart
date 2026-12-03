@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../invitations/kaisa_org_admin_gate.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 
 /// Organization navigation only. Authorization remains in KaisaOrgAdminGate
@@ -72,6 +73,31 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
     ),
   ];
 
+  List<(String, List<(String, IconData, String)>)> get _visibleGroups {
+    final access = KaisaOrgAdminAccessScope.maybeOf(context);
+    if (access == null || access.isAdmin) return _groups;
+    return [
+      for (final group in _groups)
+        if (group.$2
+            .where((item) => _canOpen(item.$3, access.permissions))
+            .isNotEmpty)
+          (
+            group.$1,
+            group.$2
+                .where((item) => _canOpen(item.$3, access.permissions))
+                .toList(),
+          ),
+    ];
+  }
+
+  bool _canOpen(String path, Set<String> permissions) => switch (path) {
+    'events' => permissions.contains('events.view'),
+    'attendance' => permissions.contains('attendance.scan'),
+    'reports' => permissions.contains('reports.view'),
+    'profile' => permissions.contains('organization.edit_profile'),
+    _ => false,
+  };
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -89,7 +115,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
     final path = _activePath(uri.pathSegments.last);
     if (path == _lastActivePath) return;
     _lastActivePath = path;
-    for (final group in _groups) {
+    for (final group in _visibleGroups) {
       if (group.$2.any((item) => item.$3 == path)) {
         _expandedGroups.add(group.$1);
         break;
@@ -381,7 +407,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                   children: [
-                    for (final group in _groups) ...[
+                    for (final group in _visibleGroups) ...[
                       _groupHeader(context, group, compact: dense),
                       AnimatedSize(
                         duration: const Duration(milliseconds: 180),

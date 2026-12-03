@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:universal_html/html.dart' as html;
 
+import '../invitations/kaisa_org_admin_gate.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 import '../widgets/kaisa_org_admin_page_style.dart';
 
@@ -199,6 +200,11 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final access = KaisaOrgAdminAccessScope.maybeOf(context);
+    final canExport =
+        access == null ||
+        access.isAdmin ||
+        access.permissions.contains('reports.export');
     final chosen = events.where(
       (e) => e['event_id']?.toString() == selectedEventId,
     );
@@ -212,147 +218,156 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
         child: ColoredBox(
           color: Theme.of(context).scaffoldBackgroundColor,
           child: SingleChildScrollView(
-          padding: EdgeInsets.all(
-            KaisaResidentDesign.pagePadding(MediaQuery.sizeOf(context).width),
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1400),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const KaisaOrgAdminPageHeader(
-                    section: 'Insights & Governance',
-                    title: 'Reports & Exports',
-                    subtitle:
-                        'View event participation and export authorized attendance records.',
-                  ),
-                  if (loading) const Center(child: CircularProgressIndicator()),
-                  if (error != null)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text('Unable to load reports: $error'),
-                      ),
+            padding: EdgeInsets.all(
+              KaisaResidentDesign.pagePadding(MediaQuery.sizeOf(context).width),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1400),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const KaisaOrgAdminPageHeader(
+                      section: 'Insights & Governance',
+                      title: 'Reports & Exports',
+                      subtitle:
+                          'View event participation and export authorized attendance records.',
                     ),
-                  if (!loading && error == null) ...[
-                    if (events.isEmpty)
-                      const Card(
+                    if (loading)
+                      const Center(child: CircularProgressIndicator()),
+                    if (error != null)
+                      Card(
                         child: Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Text(
-                            'No events with assigned attendance sessions yet.',
-                          ),
+                          padding: const EdgeInsets.all(16),
+                          child: Text('Unable to load reports: $error'),
                         ),
                       ),
-                    if (events.isNotEmpty) ...[
-                      Card(
-                        color: colors.surface,
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Choose an event',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: colors.onSurface,
+                    if (!loading && error == null) ...[
+                      if (events.isEmpty)
+                        const Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Text(
+                              'No events with assigned attendance sessions yet.',
+                            ),
+                          ),
+                        ),
+                      if (events.isNotEmpty) ...[
+                        Card(
+                          color: colors.surface,
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Choose an event',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: colors.onSurface,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 12),
-                              DropdownButtonFormField<String>(
-                                key: ValueKey(selectedEventId),
-                                initialValue: selectedEventId,
-                                isExpanded: true,
-                                decoration: const InputDecoration(
-                                  labelText: 'Event',
-                                  border: OutlineInputBorder(),
+                                const SizedBox(height: 12),
+                                DropdownButtonFormField<String>(
+                                  key: ValueKey(selectedEventId),
+                                  initialValue: selectedEventId,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Event',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  items: [
+                                    for (final e in events)
+                                      DropdownMenuItem<String>(
+                                        value: e['event_id'].toString(),
+                                        child: Text(
+                                          e['event']?.toString() ?? 'Event',
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: (id) =>
+                                      setState(() => selectedEventId = id),
                                 ),
-                                items: [
-                                  for (final e in events)
-                                    DropdownMenuItem<String>(
-                                      value: e['event_id'].toString(),
+                                if (event != null) ...[
+                                  const SizedBox(height: 18),
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 10,
+                                    children: [
+                                      _metric(
+                                        'Registered',
+                                        count(event, 'registered'),
+                                        Icons.people_outline,
+                                      ),
+                                      _metric(
+                                        'Checked in',
+                                        count(event, 'present'),
+                                        Icons.how_to_reg_outlined,
+                                      ),
+                                      _metric(
+                                        'Checked out',
+                                        count(event, 'completed'),
+                                        Icons.fact_check_outlined,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 18),
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 10,
+                                    children: [
+                                      OutlinedButton.icon(
+                                        onPressed:
+                                            !canExport || exporting || !kIsWeb
+                                            ? null
+                                            : () => _export(pdf: false),
+                                        icon: const Icon(
+                                          Icons.table_chart_outlined,
+                                        ),
+                                        label: const Text('Export CSV (Web)'),
+                                      ),
+                                      FilledButton.icon(
+                                        onPressed: !canExport || exporting
+                                            ? null
+                                            : () => _export(pdf: true),
+                                        icon: const Icon(
+                                          Icons.picture_as_pdf_outlined,
+                                        ),
+                                        label: const Text('Export PDF'),
+                                      ),
+                                      IconButton(
+                                        onPressed: loading || exporting
+                                            ? null
+                                            : _load,
+                                        tooltip: 'Refresh',
+                                        icon: const Icon(
+                                          Icons.refresh,
+                                          color: green,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (!canExport)
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 8),
                                       child: Text(
-                                        e['event']?.toString() ?? 'Event',
-                                        overflow: TextOverflow.ellipsis,
+                                        'Your role can view reports but does not include attendance export permission.',
                                       ),
                                     ),
                                 ],
-                                onChanged: (id) =>
-                                    setState(() => selectedEventId = id),
-                              ),
-                              if (event != null) ...[
-                                const SizedBox(height: 18),
-                                Wrap(
-                                  spacing: 10,
-                                  runSpacing: 10,
-                                  children: [
-                                    _metric(
-                                      'Registered',
-                                      count(event, 'registered'),
-                                      Icons.people_outline,
-                                    ),
-                                    _metric(
-                                      'Checked in',
-                                      count(event, 'present'),
-                                      Icons.how_to_reg_outlined,
-                                    ),
-                                    _metric(
-                                      'Checked out',
-                                      count(event, 'completed'),
-                                      Icons.fact_check_outlined,
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 18),
-                                Wrap(
-                                  spacing: 10,
-                                  runSpacing: 10,
-                                  children: [
-                                    OutlinedButton.icon(
-                                      onPressed: exporting || !kIsWeb
-                                          ? null
-                                          : () => _export(pdf: false),
-                                      icon: const Icon(
-                                        Icons.table_chart_outlined,
-                                      ),
-                                      label: const Text('Export CSV (Web)'),
-                                    ),
-                                    FilledButton.icon(
-                                      onPressed: exporting
-                                          ? null
-                                          : () => _export(pdf: true),
-                                      icon: const Icon(
-                                        Icons.picture_as_pdf_outlined,
-                                      ),
-                                      label: const Text('Export PDF'),
-                                    ),
-                                    IconButton(
-                                      onPressed: loading || exporting
-                                          ? null
-                                          : _load,
-                                      tooltip: 'Refresh',
-                                      icon: const Icon(
-                                        Icons.refresh,
-                                        color: green,
-                                      ),
-                                    ),
-                                  ],
-                                ),
                               ],
-                            ],
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
-        ),
         ),
       ),
     );

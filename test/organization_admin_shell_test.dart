@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kaisa_application/features/organization_admin/invitations/kaisa_org_admin_gate.dart';
 import 'package:kaisa_application/features/organization_admin/widgets/kaisa_org_admin_shell.dart';
 
 void main() {
@@ -102,4 +103,44 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
     },
   );
+
+  testWidgets('staff navigation only shows granted modules', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 900);
+    final router = GoRouter(
+      initialLocation: '/organization-admin/events?organizationId=org-1',
+      routes: [
+        ShellRoute(
+          builder: (context, state, child) => KaisaOrgAdminAccessScope(
+            organizationId: 'org-1',
+            isAdmin: false,
+            permissions: const {'events.view'},
+            child: KaisaOrgAdminShell(child: child),
+          ),
+          routes: [
+            GoRoute(
+              path: '/organization-admin/events',
+              builder: (context, state) =>
+                  const Scaffold(body: Text('Events content')),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Events Management'), findsOneWidget);
+    expect(find.text('Dashboard & Analytics'), findsNothing);
+    expect(find.text('Members & Requests'), findsNothing);
+    expect(find.text('Staff & Permissions'), findsNothing);
+    expect(find.text('Attendance Management'), findsNothing);
+    expect(find.text('Reports & Exports'), findsNothing);
+    expect(find.text('Organization Profile'), findsNothing);
+    expect(find.text('Events content'), findsOneWidget);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+  });
 }

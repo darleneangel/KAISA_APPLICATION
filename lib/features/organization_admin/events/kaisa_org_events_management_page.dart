@@ -13,7 +13,6 @@ class KaisaOrgEventsManagementPage extends StatefulWidget {
 }
 
 class _KaisaOrgEventsManagementPageState extends State<KaisaOrgEventsManagementPage> {
-  static const forest = Color(0xFF14532D);
   List<Map<String, dynamic>> events = [];
   bool loading = true, initialized = false, calendar = true;
   String? error, organizationId, filterDate, eventId;
