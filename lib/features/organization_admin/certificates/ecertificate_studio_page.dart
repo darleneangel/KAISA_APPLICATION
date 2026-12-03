@@ -3,7 +3,6 @@ import 'dart:async';
 import 'certificate_leave_guard_stub.dart' if (dart.library.html) 'certificate_leave_guard_web.dart' as leave_guard;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -11,6 +10,9 @@ import 'package:printing/printing.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../widgets/kaisa_org_admin_shell.dart';
+import '../../resident/widgets/kaisa_resident_design.dart';
 
 /// Organization-scoped E-Certificate Studio backed by verified KAISA attendance.
 class ECertificateStudioPage extends StatefulWidget {
@@ -338,13 +340,18 @@ _TextLayer(
     }
   }
 
-  Future<void> _confirmRouteExit() async {
-    if (!await _confirmDiscardChanges()) return;
-    if (!mounted) return;
+  Future<bool> _prepareRouteExit() async {
+    if (_exporting || _loadingDesign) return false;
+    if (!await _confirmDiscardChanges() || !mounted) return false;
     _draftTimer?.cancel();
     await _writeDraft();
-    if (!mounted || _draftStatus.startsWith('Auto-save failed')) return;
+    if (!mounted || _draftStatus.startsWith('Auto-save failed')) return false;
     setState(() => _allowRouteExit = true);
+    return true;
+  }
+
+  Future<void> _confirmRouteExit() async {
+    if (!await _prepareRouteExit()) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.of(context).maybePop();
     });
@@ -2661,8 +2668,8 @@ pw.Font _pdfFont(
   }
 
   static const _studioGreen = Color(0xFF00301B);
-  static const _studioBrand = Color(0xFF00492C);
-  static const _studioAccent = Color(0xFFFBBA16);
+  static const _studioBrand = KaisaResidentDesign.forest;
+  static const _studioAccent = KaisaResidentDesign.yellow;
   static const _studioSurface = Color(0xFFE5ECE7);
   static const _studioPanelColor = Color(0xFFF7FAF8);
   static const _studioMint = Color(0xFFEAF5EE);
@@ -2672,27 +2679,6 @@ pw.Font _pdfFont(
   bool _showTools = true;
   bool _showProperties = true;
   double _canvasZoom = 1.0;
-  bool _leavingStudio = false;
-
-  Future<void> _backToDashboard() async {
-    if (_leavingStudio) return;
-    _leavingStudio = true;
-    try {
-      if (!await _confirmDiscardChanges() || !mounted) return;
-      _draftTimer?.cancel();
-      await _writeDraft();
-      if (!mounted) return;
-      if (_draftStatus.startsWith('Auto-save failed')) return;
-      _allowRouteExit = true;
-      context.go(Uri(
-        path: '/organization-admin/dashboard',
-        queryParameters: _organizationId == null ? null :
-            {'organizationId': _organizationId!},
-      ).toString());
-    } finally {
-      _leavingStudio = false;
-    }
-  }
   static const _toolNames = ['Templates', 'Text', 'Images', 'Background', 'Layers', 'Recipients'];
   static const _toolIcons = [Icons.dashboard_customize_outlined, Icons.text_fields, Icons.image_outlined, Icons.wallpaper_outlined, Icons.layers_outlined, Icons.people_outline];
 
@@ -2775,12 +2761,13 @@ pw.Font _pdfFont(
   // Keep a single, fixed-height toolbar. Secondary actions move into a menu
   // at smaller widths instead of wrapping to a mostly empty second row.
   Widget _headerIcon(String tooltip, IconData icon, VoidCallback? action) {
+    final colors = Theme.of(context).colorScheme;
     return IconButton(
       tooltip: tooltip,
       onPressed: action,
       icon: Icon(icon, size: 20),
-      color: Colors.white,
-      disabledColor: Colors.white38,
+      color: colors.onSurface,
+      disabledColor: colors.onSurface.withValues(alpha: .38),
       constraints: const BoxConstraints.tightFor(width: 40, height: 40),
       padding: EdgeInsets.zero,
     );
@@ -2791,45 +2778,46 @@ pw.Font _pdfFont(
     final status = _hasUncommittedEdits
         ? 'Unsaved edits · $_draftStatus'
         : _draftStatus;
+    final colors = Theme.of(context).colorScheme;
     final buttonStyle = TextButton.styleFrom(
-      foregroundColor: Colors.white,
-      disabledForegroundColor: Colors.white38,
+      foregroundColor: colors.onSurface,
+      disabledForegroundColor: colors.onSurface.withValues(alpha: .38),
       minimumSize: const Size(0, 38),
       padding: const EdgeInsets.symmetric(horizontal: 10),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
     return Material(
-      color: _studioGreen,
+      color: colors.surface,
       child: LayoutBuilder(builder: (context, constraints) {
         final wide = constraints.maxWidth >= 1120;
-        return SizedBox(
-          height: 60,
+        return Container(
+          height: 66,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: colors.outlineVariant),
+            ),
+          ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(children: [
-              _headerIcon('Back to dashboard', Icons.arrow_back_rounded, _backToDashboard),
-              if (wide) ...[
-                const SizedBox(width: 4),
-                Container(
-                  width: 34, height: 34,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7)),
-                  child: Image.asset('assets/images/kaisa_logo.png', fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const Icon(Icons.workspace_premium_outlined, color: _studioBrand)),
-                ),
-                const SizedBox(width: 9),
-              ],
               Expanded(child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(wide ? 'KAISA · E-Certificate Studio' : 'E-Certificate Studio',
+                  Text('E-Certificate Studio',
                     maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+                    style: KaisaTypography.heading(TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ))),
                   const SizedBox(height: 3),
                   Tooltip(message: '$_studioTemplateName · $status', child: Text(
                     '$_studioTemplateName · $status', maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: _hasUncommittedEdits ? _studioAccent : const Color(0xFFBCD7C8)),
+                    style: KaisaTypography.body(TextStyle(
+                      fontSize: 11,
+                      color: _hasUncommittedEdits ? _studioAccent : colors.onSurfaceVariant,
+                    )),
                   )),
                 ],
               )),
@@ -2843,7 +2831,13 @@ pw.Font _pdfFont(
                 const SizedBox(width: 4),
                 _headerIcon('Undo (Ctrl+Z)', Icons.undo_rounded, _undoStack.isEmpty ? null : _undo),
                 _headerIcon('Redo (Ctrl+Y)', Icons.redo_rounded, _redoStack.isEmpty ? null : _redo),
-                const SizedBox(height: 26, child: VerticalDivider(width: 14, color: Color(0xFF46765B))),
+                SizedBox(
+                  height: 26,
+                  child: VerticalDivider(
+                    width: 14,
+                    color: colors.outlineVariant,
+                  ),
+                ),
                 TextButton.icon(style: buttonStyle, onPressed: canSave ? () => _saveTemplate() : null,
                   icon: const Icon(Icons.save_outlined, size: 18), label: const Text('Save')),
                 TextButton.icon(style: buttonStyle, onPressed: canSave ? () => _saveTemplate(saveAs: true) : null,
@@ -2853,7 +2847,10 @@ pw.Font _pdfFont(
               ] else ...[
                 PopupMenuButton<String>(
                   tooltip: 'Studio actions',
-                  icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+                  icon: Icon(
+                    Icons.more_vert_rounded,
+                    color: colors.onSurface,
+                  ),
                   onSelected: (action) {
                     switch (action) {
                       case 'undo': _undo(); break;
@@ -2904,7 +2901,7 @@ pw.Font _pdfFont(
       child: Tooltip(
         message: _toolNames[i],
         child: Material(
-          color: active ? const Color(0xFF176044) : Colors.transparent,
+          color: active ? KaisaResidentDesign.green : Colors.transparent,
           borderRadius: BorderRadius.circular(7),
           child: InkWell(
             borderRadius: BorderRadius.circular(7),
@@ -3088,12 +3085,14 @@ pw.Font _pdfFont(
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _scheduleDraftIfChanged();
     });
-    return PopScope(
-      canPop: !_exporting && (_allowRouteExit || !_hasUncommittedEdits),
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && !_exporting) _confirmRouteExit();
-      },
-      child: CallbackShortcuts(
+    return KaisaOrgAdminShell(
+      onBeforeNavigate: _prepareRouteExit,
+      child: PopScope(
+        canPop: !_exporting && (_allowRouteExit || !_hasUncommittedEdits),
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop && !_exporting) _confirmRouteExit();
+        },
+        child: CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyZ, control: true): _undo,
         const SingleActivator(LogicalKeyboardKey.keyY, control: true): _redo,
@@ -3142,12 +3141,20 @@ pw.Font _pdfFont(
           dividerTheme: const DividerThemeData(color: _studioLine, thickness: 1),
           dividerColor: _studioLine,
         ),
-        child: Scaffold(body: SafeArea(child: AbsorbPointer(
-          absorbing: _exporting || _loadingDesign,
-          child: _studioBody(),
-        ))),
+        child: Scaffold(
+          body: Material(
+            color: _studioSurface,
+            child: SafeArea(
+              child: AbsorbPointer(
+                absorbing: _exporting || _loadingDesign,
+                child: _studioBody(),
+              ),
+            ),
+          ),
+        ),
       ),
       ),
+        ),
       ),
     );
   }

@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../resident/widgets/kaisa_resident_design.dart';
+import '../widgets/kaisa_org_admin_page_style.dart';
+
 class KaisaOrgEventsManagementPage extends StatefulWidget {
   const KaisaOrgEventsManagementPage({super.key});
   @override
@@ -119,9 +122,35 @@ class _KaisaOrgEventsManagementPageState extends State<KaisaOrgEventsManagementP
     final d = date(v);
     return d == null ? 'TBA' : '${key(d)} • ${TimeOfDay.fromDateTime(d).format(context)}';
   }
-  Widget panel(Widget child) => Card(color: Colors.white, margin: EdgeInsets.zero, child: Padding(padding: const EdgeInsets.all(16), child: child));
-  Widget metric(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: Colors.black54, fontSize: 12)), Text(value, style: const TextStyle(color: forest, fontSize: 24, fontWeight: FontWeight.bold))]);
+  Widget panel(Widget child) =>
+      KaisaOrgAdminPageSurface(padding: const EdgeInsets.all(16), child: child);
+  Widget metric(String label, String value) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: KaisaTypography.body(
+            TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+          ),
+        ),
+        Text(
+          value,
+          style: KaisaTypography.data(
+            TextStyle(
+              color: colors.primary,
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget calendarPanel() {
+    final colors = Theme.of(context).colorScheme;
     final first = DateTime(month.year, month.month);
     final days = DateUtils.getDaysInMonth(month.year, month.month);
     final offset = first.weekday - 1;
@@ -130,15 +159,15 @@ class _KaisaOrgEventsManagementPageState extends State<KaisaOrgEventsManagementP
     return panel(Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Organization Events Calendar', style: TextStyle(
-          color: forest, fontSize: 18, fontWeight: FontWeight.w700)),
+        Text('Organization Events Calendar', style: KaisaTypography.heading(
+          TextStyle(color: colors.onSurface, fontSize: 18, fontWeight: FontWeight.w600))),
         const SizedBox(height: 12),
         Row(children: [
           IconButton(tooltip: 'Previous month', onPressed: () => moveMonth(-1),
             icon: const Icon(Icons.chevron_left)),
           Expanded(child: Text(MaterialLocalizations.of(context).formatMonthYear(first),
-            textAlign: TextAlign.center, style: const TextStyle(color: forest,
-              fontSize: 17, fontWeight: FontWeight.bold))),
+            textAlign: TextAlign.center, style: KaisaTypography.heading(
+              TextStyle(color: colors.onSurface, fontSize: 17, fontWeight: FontWeight.w600)))),
           IconButton(tooltip: 'Next month', onPressed: () => moveMonth(1),
             icon: const Icon(Icons.chevron_right)),
           TextButton(onPressed: () {
@@ -154,7 +183,7 @@ class _KaisaOrgEventsManagementPageState extends State<KaisaOrgEventsManagementP
           return Column(children: [
             Row(children: [for (final name in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])
               Expanded(child: Center(child: Text(tiny ? name.substring(0, 1) : name,
-                style: const TextStyle(fontSize: 11, color: Colors.black54))))]),
+                style: KaisaTypography.body(TextStyle(fontSize: 11, color: colors.onSurfaceVariant))))) ]),
             const SizedBox(height: 8),
             for (var week = 0; week < weeks; week++)
               Row(children: [for (var col = 0; col < 7; col++)
@@ -170,11 +199,11 @@ class _KaisaOrgEventsManagementPageState extends State<KaisaOrgEventsManagementP
                   final countLabel = '$total ${total == 1 ? 'event' : 'events'}';
                   final label = total == 1 && !compact
                       ? (matches.first['title'] ?? 'Event').toString() : countLabel;
-                  final fg = selected ? Colors.white : forest;
+                  final fg = selected ? colors.onPrimary : colors.onSurface;
                   return Padding(padding: const EdgeInsets.all(2), child: Tooltip(
                     message: '${key(day)} • $countLabel${total == 0 ? '' : '\n${matches.map((event) => event['title'] ?? 'Event').join('\n')}'}',
                     child: Material(
-                      color: selected ? forest : total > 0 ? const Color(0xFFE8F3EC) : const Color(0xFFF5F7F5),
+                      color: selected ? colors.primary : total > 0 ? colors.surfaceContainerHigh : colors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(10),
                       child: InkWell(borderRadius: BorderRadius.circular(10),
                         onTap: () => selectDate(selected ? null : key(day)),
@@ -183,10 +212,10 @@ class _KaisaOrgEventsManagementPageState extends State<KaisaOrgEventsManagementP
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                                decoration: BoxDecoration(color: isToday ? (selected ? Colors.white : forest) : Colors.transparent,
+                                decoration: BoxDecoration(color: isToday ? (selected ? colors.onPrimary : colors.primary) : Colors.transparent,
                                   borderRadius: BorderRadius.circular(6)),
                                 child: Text('$n', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
-                                  color: isToday ? (selected ? forest : Colors.white) : fg))),
+                                  color: isToday ? (selected ? colors.primary : colors.onPrimary) : fg))),
                               if (total > 0) ...[
                                 const SizedBox(height: 4),
                                 Expanded(child: Text(tiny ? '$total\n${total == 1 ? 'event' : 'events'}' : label,
@@ -204,28 +233,133 @@ class _KaisaOrgEventsManagementPageState extends State<KaisaOrgEventsManagementP
           ]);
         }),
         const SizedBox(height: 12),
-        const Text('Highlighted dates have scheduled events. Select a date to view its events below.',
-          style: TextStyle(fontSize: 11, color: Colors.black54)),
+        Text('Highlighted dates have scheduled events. Select a date to view its events below.',
+          style: KaisaTypography.body(TextStyle(fontSize: 11, color: colors.onSurfaceVariant))),
       ],
     ));
   }
-  Widget eventCard(Map<String,dynamic> e) {
-    final r=count(e['registered']), a=count(e['present']), p=phase(e);
-    final valid=r!=null&&a!=null&&r>=0&&a>=0&&a<=r && (!mock || e['attendance_mode']=='individual');
-    final rate=valid&&r>0?a/r: null;
-    return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Wrap(spacing:12,runSpacing:6,crossAxisAlignment:WrapCrossAlignment.center,children:[Text('${e['title']??'Event'}',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:forest)),Chip(label:Text(p))]),
-      Text('Starts: ${stamp(e['starts_at'])}'),Text('Ends: ${stamp(e['ends_at'])}'),Text('Venue: ${e['location']??'TBA'}'),const Divider(height:24),
-      Wrap(spacing:28,runSpacing:12,children:[metric('Registered',r?.toString()??'—'),metric(mock && e['attendance_mode']=='headcount'?'Headcount':'Recorded attendance',a?.toString()??'—'),metric('Capacity','${e['capacity']??'—'}'),if(valid&&p=='Completed')metric('Not attended','${r-a}')]),
-      if(!valid) Text(mock && e['attendance_mode']=='none' ? 'Attendance not tracked' : mock && a==null ? 'Attendance not recorded' : 'Attendance rate unavailable (aggregate or inconsistent figures).'),
-      if(valid&&p=='Ongoing')Text('${r-a} awaiting attendance'),
-      if(rate!=null&&(p=='Ongoing'||p=='Completed')) ...[const SizedBox(height:12),Text('Attendance rate: ${(rate*100).toStringAsFixed(1)}%'),const SizedBox(height:6),LinearProgressIndicator(value:rate,color:forest,backgroundColor:const Color(0xFFE5E7EB))],
-      if(p=='Upcoming' && (!mock || e['attendance_mode']!='none'))const Text('Attendance monitoring begins on the event day.'),
-      if(mock) Wrap(spacing:6,runSpacing:4,children:[Chip(label:Text(e['registration_mode']=='none'?'Open attendance':e['registration_mode']=='approval'?'Application approval':'Instant registration')),Chip(label:Text(e['attendance_mode']=='individual'?'Individual check-in':e['attendance_mode']=='headcount'?'Headcount':'No attendance tracking')),if(e['certificates']==true)const Chip(label:Text('E-Certificates'))]),
-      const SizedBox(height:12),
-      Wrap(spacing:8,runSpacing:8,children:[OutlinedButton.icon(onPressed:()=>details(e),icon:const Icon(Icons.info_outline),label:const Text('View details')), if(mock && ['Draft','Upcoming'].contains(p)) TextButton(onPressed:editing?null:()=>editEvent(e),child:const Text('Edit event'))]),
-    ]));
+  Widget eventCard(Map<String, dynamic> e) {
+    final r = count(e['registered']), a = count(e['present']), p = phase(e);
+    final valid =
+        r != null &&
+        a != null &&
+        r >= 0 &&
+        a >= 0 &&
+        a <= r &&
+        (!mock || e['attendance_mode'] == 'individual');
+    final rate = valid && r > 0 ? a / r : null;
+    final colors = Theme.of(context).colorScheme;
+    return panel(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '${e['title'] ?? 'Event'}',
+                style: KaisaTypography.heading(
+                  TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              Chip(label: Text(p)),
+            ],
+          ),
+          Text('Starts: ${stamp(e['starts_at'])}'),
+          Text('Ends: ${stamp(e['ends_at'])}'),
+          Text('Venue: ${e['location'] ?? 'TBA'}'),
+          const Divider(height: 24),
+          Wrap(
+            spacing: 28,
+            runSpacing: 12,
+            children: [
+              metric('Registered', r?.toString() ?? '—'),
+              metric(
+                mock && e['attendance_mode'] == 'headcount'
+                    ? 'Headcount'
+                    : 'Recorded attendance',
+                a?.toString() ?? '—',
+              ),
+              metric('Capacity', '${e['capacity'] ?? '—'}'),
+              if (valid && p == 'Completed') metric('Not attended', '${r - a}'),
+            ],
+          ),
+          if (!valid)
+            Text(
+              mock && e['attendance_mode'] == 'none'
+                  ? 'Attendance not tracked'
+                  : mock && a == null
+                  ? 'Attendance not recorded'
+                  : 'Attendance rate unavailable (aggregate or inconsistent figures).',
+            ),
+          if (valid && p == 'Ongoing') Text('${r - a} awaiting attendance'),
+          if (rate != null && (p == 'Ongoing' || p == 'Completed')) ...[
+            const SizedBox(height: 12),
+            Text('Attendance rate: ${(rate * 100).toStringAsFixed(1)}%'),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: rate,
+              color: colors.primary,
+              backgroundColor: colors.surfaceContainerHighest,
+            ),
+          ],
+          if (p == 'Upcoming' && (!mock || e['attendance_mode'] != 'none'))
+            const Text('Attendance monitoring begins on the event day.'),
+          if (mock)
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                Chip(
+                  label: Text(
+                    e['registration_mode'] == 'none'
+                        ? 'Open attendance'
+                        : e['registration_mode'] == 'approval'
+                        ? 'Application approval'
+                        : 'Instant registration',
+                  ),
+                ),
+                Chip(
+                  label: Text(
+                    e['attendance_mode'] == 'individual'
+                        ? 'Individual check-in'
+                        : e['attendance_mode'] == 'headcount'
+                        ? 'Headcount'
+                        : 'No attendance tracking',
+                  ),
+                ),
+                if (e['certificates'] == true)
+                  const Chip(label: Text('E-Certificates')),
+              ],
+            ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => details(e),
+                icon: const Icon(Icons.info_outline),
+                label: const Text('View details'),
+              ),
+              if (mock && ['Draft', 'Upcoming'].contains(p))
+                TextButton(
+                  onPressed: editing ? null : () => editEvent(e),
+                  child: const Text('Edit event'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
+
   Future<void> editEvent(Map<String,dynamic>? original) async {
     if (!mock || editing) return;
     final scope = organizationId;
@@ -255,34 +389,258 @@ class _KaisaOrgEventsManagementPageState extends State<KaisaOrgEventsManagementP
   }
   @override
   Widget build(BuildContext context) {
-    final visible=events.where((e){
-      final d=DateTime.tryParse(filterDate??'');
-      final s=date(e['starts_at']);
-      final monthStart=DateTime(month.year,month.month), monthEnd=DateTime(month.year,month.month+1);
-      final end=date(e['ends_at'])??s;
-      return (eventId==null||e['event_id'].toString()==eventId)&&(d==null||onDay(e,d))&&(!calendar||d!=null||eventId!=null||(s!=null&&end!=null&&s.isBefore(monthEnd)&&!end.isBefore(monthStart)))&&(status=='All'||phase(e)==status)&&('${e['title']} ${e['location']}'.toLowerCase().contains(search.toLowerCase()));
-    }).toList()..sort((a,b)=>(date(a['starts_at'])??DateTime(9999)).compareTo(date(b['starts_at'])??DateTime(9999)));
-    return SingleChildScrollView(padding:EdgeInsets.all(MediaQuery.sizeOf(context).width<600?12:22),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1160),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('ORGANIZATION MANAGEMENT',style:TextStyle(color:forest,fontSize:11,letterSpacing:1.4)),
-      Row(children:[const Expanded(child:Text('Events Management',style:TextStyle(color:forest,fontSize:27,fontWeight:FontWeight.w800))),IconButton(tooltip:'Refresh events',onPressed:loading||mock?null:_load,icon:const Icon(Icons.refresh))]),
-      const Text('Plan, publish and manage community activities.'),const SizedBox(height:16),
-      if(kDebugMode) panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Mock Data Mode'),subtitle:Text(mock?'Fictional records • no database writes':'Existing schedule service'),value:mock,onChanged:editing?null:toggleMode),if(mock) Wrap(spacing:8,children:[TextButton(onPressed:editing?null:()=>setState((){seed();filterDate=null;eventId=null;status='All';}),child:const Text('Reset mock records')),TextButton(onPressed:editing?null:()=>setState(()=>seed(empty:true)),child:const Text('Test empty state'))])])),
-      const SizedBox(height:12),
-      Align(alignment:Alignment.centerRight,child:FilledButton.icon(onPressed:mock&&!editing?()=>editEvent(null):null,icon:const Icon(Icons.add),label:const Text('Create event'))),
-      if(!mock) const Text('Live event creation and editing require a verified write service. Existing schedule access is preserved.'),
-      const SizedBox(height:16),
-      if(loading)const Center(child:CircularProgressIndicator()) else if(error!=null) panel(Column(children:[Text('Could not load events: $error'),TextButton(onPressed:_load,child:const Text('Retry'))])) else ...[
-        panel(Wrap(spacing:30,runSpacing:12,children:[metric('Total events','${events.length}'),metric('Upcoming','${events.where((e)=>phase(e)=='Upcoming').length}'),metric('Ongoing','${events.where((e)=>phase(e)=='Ongoing').length}'),metric('Completed','${events.where((e)=>phase(e)=='Completed').length}'),if(mock)...[metric('Drafts','${events.where((e)=>phase(e)=='Draft').length}'),metric('On hold','${events.where((e)=>phase(e)=='On Hold').length}')]])),const SizedBox(height:16),
-        Wrap(spacing:8,children:[ChoiceChip(label:const Text('Calendar view'),selected:calendar,onSelected:(_)=>setState(()=>calendar=true)),ChoiceChip(label:const Text('List view'),selected:!calendar,onSelected:(_){setState(()=>calendar=false);selectDate(null);})]),const SizedBox(height:12),
-        if(calendar)...[calendarPanel(),const SizedBox(height:16)],
-        TextField(onChanged:(v)=>setState(()=>search=v),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search events or venue')),
-        const SizedBox(height:10),Wrap(spacing:8,runSpacing:4,children:[for(final s in ['All','Upcoming','Ongoing','Completed','Draft','On Hold','Cancelled','Unscheduled','Schedule incomplete'])ChoiceChip(label:Text(s),selected:status==s,onSelected:(_)=>setState(()=>status=s))]),
-        if(filterDate!=null||eventId!=null)Wrap(crossAxisAlignment:WrapCrossAlignment.center,children:[Chip(label:Text(filterDate??'Selected event')),TextButton(onPressed:()=>selectDate(null),child:const Text('Clear selection'))]),
-        const SizedBox(height:12),Text('${visible.length} events',style:const TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:8),
-        if(visible.isEmpty)panel(const Text('No events found for this selection.')),
-        for(final e in visible)Padding(padding:const EdgeInsets.only(bottom:12),child:eventCard(e)),
-      ]
-    ]))));
+    final visible =
+        events.where((e) {
+          final d = DateTime.tryParse(filterDate ?? '');
+          final s = date(e['starts_at']);
+          final monthStart = DateTime(month.year, month.month),
+              monthEnd = DateTime(month.year, month.month + 1);
+          final end = date(e['ends_at']) ?? s;
+          return (eventId == null || e['event_id'].toString() == eventId) &&
+              (d == null || onDay(e, d)) &&
+              (!calendar ||
+                  d != null ||
+                  eventId != null ||
+                  (s != null &&
+                      end != null &&
+                      s.isBefore(monthEnd) &&
+                      !end.isBefore(monthStart))) &&
+              (status == 'All' || phase(e) == status) &&
+              ('${e['title']} ${e['location']}'.toLowerCase().contains(
+                search.toLowerCase(),
+              ));
+        }).toList()..sort(
+          (a, b) => (date(a['starts_at']) ?? DateTime(9999)).compareTo(
+            date(b['starts_at']) ?? DateTime(9999),
+          ),
+        );
+    final width = MediaQuery.sizeOf(context).width;
+    final colors = Theme.of(context).colorScheme;
+    return Theme(
+      data: KaisaTypography.homeTheme(context),
+      child: DefaultTextStyle.merge(
+        style: KaisaTypography.body(
+          TextStyle(color: colors.onSurface, fontSize: 14),
+        ),
+        child: Material(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(KaisaResidentDesign.pagePadding(width)),
+            child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1400),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  KaisaOrgAdminPageHeader(
+                    section: 'Community Operations',
+                    title: 'Events Management',
+                    subtitle: 'Plan, publish and manage community activities.',
+                    trailing: IconButton(
+                      tooltip: 'Refresh events',
+                      onPressed: loading || mock ? null : _load,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ),
+                  if (kDebugMode)
+                    panel(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Mock Data Mode'),
+                            subtitle: Text(
+                              mock
+                                  ? 'Fictional records • no database writes'
+                                  : 'Existing schedule service',
+                            ),
+                            value: mock,
+                            onChanged: editing ? null : toggleMode,
+                          ),
+                          if (mock)
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                TextButton(
+                                  onPressed: editing
+                                      ? null
+                                      : () => setState(() {
+                                          seed();
+                                          filterDate = null;
+                                          eventId = null;
+                                          status = 'All';
+                                        }),
+                                  child: const Text('Reset mock records'),
+                                ),
+                                TextButton(
+                                  onPressed: editing
+                                      ? null
+                                      : () => setState(() => seed(empty: true)),
+                                  child: const Text('Test empty state'),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      onPressed: mock && !editing
+                          ? () => editEvent(null)
+                          : null,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Create event'),
+                    ),
+                  ),
+                  if (!mock)
+                    Text(
+                      'Live event creation and editing require a verified write service. Existing schedule access is preserved.',
+                      style: KaisaTypography.body(
+                        TextStyle(color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  if (loading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (error != null)
+                    panel(
+                      Column(
+                        children: [
+                          Text('Could not load events: $error'),
+                          TextButton(
+                            onPressed: _load,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    panel(
+                      Wrap(
+                        spacing: 30,
+                        runSpacing: 12,
+                        children: [
+                          metric('Total events', '${events.length}'),
+                          metric(
+                            'Upcoming',
+                            '${events.where((e) => phase(e) == 'Upcoming').length}',
+                          ),
+                          metric(
+                            'Ongoing',
+                            '${events.where((e) => phase(e) == 'Ongoing').length}',
+                          ),
+                          metric(
+                            'Completed',
+                            '${events.where((e) => phase(e) == 'Completed').length}',
+                          ),
+                          if (mock) ...[
+                            metric(
+                              'Drafts',
+                              '${events.where((e) => phase(e) == 'Draft').length}',
+                            ),
+                            metric(
+                              'On hold',
+                              '${events.where((e) => phase(e) == 'On Hold').length}',
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Calendar view'),
+                          selected: calendar,
+                          onSelected: (_) => setState(() => calendar = true),
+                        ),
+                        ChoiceChip(
+                          label: const Text('List view'),
+                          selected: !calendar,
+                          onSelected: (_) {
+                            setState(() => calendar = false);
+                            selectDate(null);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (calendar) ...[
+                      calendarPanel(),
+                      const SizedBox(height: 16),
+                    ],
+                    TextField(
+                      onChanged: (value) => setState(() => search = value),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'Search events or venue',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final value in [
+                          'All',
+                          'Upcoming',
+                          'Ongoing',
+                          'Completed',
+                          'Draft',
+                          'On Hold',
+                          'Cancelled',
+                          'Unscheduled',
+                          'Schedule incomplete',
+                        ])
+                          ChoiceChip(
+                            label: Text(value),
+                            selected: status == value,
+                            onSelected: (_) => setState(() => status = value),
+                          ),
+                      ],
+                    ),
+                    if (filterDate != null || eventId != null)
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Chip(label: Text(filterDate ?? 'Selected event')),
+                          TextButton(
+                            onPressed: () => selectDate(null),
+                            child: const Text('Clear selection'),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${visible.length} events',
+                      style: KaisaTypography.body(
+                        TextStyle(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (visible.isEmpty)
+                      panel(const Text('No events found for this selection.')),
+                    for (final event in visible)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: eventCard(event),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

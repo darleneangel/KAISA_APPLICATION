@@ -6,8 +6,13 @@ import '../../resident/widgets/kaisa_resident_design.dart';
 /// Organization navigation only. Authorization remains in KaisaOrgAdminGate
 /// and in the server-side operations. This shell does not grant staff access.
 class KaisaOrgAdminShell extends StatefulWidget {
-  const KaisaOrgAdminShell({super.key, required this.child});
+  const KaisaOrgAdminShell({
+    super.key,
+    required this.child,
+    this.onBeforeNavigate,
+  });
   final Widget child;
+  final Future<bool> Function()? onBeforeNavigate;
 
   @override
   State<KaisaOrgAdminShell> createState() => _KaisaOrgAdminShellState();
@@ -48,7 +53,6 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
           Icons.workspace_premium_outlined,
           'ecertificate-studio',
         ),
-        ('Feed & Announcements', Icons.campaign_outlined, 'announcements'),
       ],
     ),
     (
@@ -105,6 +109,21 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
       path: '$_base/$path',
       queryParameters: id == null ? null : {'organizationId': id},
     ).toString();
+  }
+
+  Future<bool> _canNavigate() async =>
+      await widget.onBeforeNavigate?.call() ?? true;
+
+  Future<void> _navigateTo(
+    BuildContext context,
+    Uri current,
+    String path, {
+    bool drawer = false,
+  }) async {
+    final router = GoRouter.of(context);
+    if (!await _canNavigate() || !context.mounted) return;
+    if (drawer) Navigator.of(context).pop();
+    router.go(_destination(current, path));
   }
 
   IconData _groupIcon(String name) => switch (name) {
@@ -216,7 +235,6 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
     required bool drawer,
   }) {
     final active = _activePath(uri.pathSegments.last) == item.$3;
-    final target = _destination(uri, item.$3);
     final icon = Icon(item.$2, size: 21, color: active ? _gold : _muted);
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
@@ -227,10 +245,8 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
           borderRadius: BorderRadius.circular(8),
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
-            onTap: () {
-              final router = GoRouter.of(context);
-              if (drawer) Navigator.of(context).pop();
-              router.go(target);
+            onTap: () async {
+              await _navigateTo(context, uri, item.$3, drawer: drawer);
             },
             child: Padding(
               padding: EdgeInsets.symmetric(
@@ -409,7 +425,8 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                             ),
                           ),
                         ),
-                  onTap: () {
+                  onTap: () async {
+                    if (!await _canNavigate() || !context.mounted) return;
                     final router = GoRouter.of(context);
                     if (drawer) Navigator.of(context).pop();
                     router.go('/resident/home');
@@ -425,7 +442,10 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
 
   Widget _accountMenu(Uri uri) => PopupMenuButton<String>(
     tooltip: 'Organization account',
-    onSelected: (path) => context.go(_destination(uri, path)),
+    onSelected: (path) async {
+      if (!await _canNavigate() || !mounted) return;
+      context.go(_destination(uri, path));
+    },
     itemBuilder: (_) => const [
       PopupMenuItem(value: 'profile', child: Text('Organization profile')),
       PopupMenuItem(value: 'account-settings', child: Text('Account settings')),
@@ -482,7 +502,10 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                 const Spacer(),
                 if (!compact)
                   TextButton.icon(
-                    onPressed: () => context.go('/resident/home'),
+                    onPressed: () async {
+                      if (!await _canNavigate() || !context.mounted) return;
+                      context.go('/resident/home');
+                    },
                     icon: const Icon(Icons.swap_horiz_rounded, size: 18),
                     label: const Text('Resident Portal'),
                   ),

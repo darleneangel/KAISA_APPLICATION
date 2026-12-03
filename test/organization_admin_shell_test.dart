@@ -11,12 +11,15 @@ void main() {
   testWidgets(
     'admin shell adapts to screen widths and keeps navigation routes',
     (tester) async {
+      var allowNavigation = true;
       final router = GoRouter(
         initialLocation: '/organization-admin/dashboard?organizationId=org-1',
         routes: [
           ShellRoute(
-            builder: (context, state, child) =>
-                KaisaOrgAdminShell(child: child),
+            builder: (context, state, child) => KaisaOrgAdminShell(
+              child: child,
+              onBeforeNavigate: () async => allowNavigation,
+            ),
             routes: [
               GoRoute(
                 path: '/organization-admin/dashboard',
@@ -65,6 +68,12 @@ void main() {
       await tester.tap(find.text('COMMUNITY OPERATIONS'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Events Management'));
+      expect(find.text('Feed & Announcements'), findsNothing);
+      allowNavigation = false;
+      await tester.tap(find.text('Events Management'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dashboard content'), findsOneWidget);
+      allowNavigation = true;
       await tester.tap(find.text('Events Management'));
       await tester.pumpAndSettle();
 
