@@ -19,7 +19,12 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
   static const _gold = KaisaResidentDesign.yellow;
   static const _muted = Color(0xFFD6E4DD);
   static const _base = '/organization-admin';
+  static final _expandedGroupsByOrganization = <String, Set<String>>{};
   bool _sidebarCollapsed = false;
+  late Set<String> _expandedGroups;
+  String? _organizationId;
+  bool _organizationInitialized = false;
+  String? _lastActivePath;
 
   static const _groups = <(String, List<(String, IconData, String)>)>[
     (
@@ -63,6 +68,31 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
     ),
   ];
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final uri = GoRouterState.of(context).uri;
+    final organizationId = uri.queryParameters['organizationId'];
+    if (!_organizationInitialized || organizationId != _organizationId) {
+      _organizationInitialized = true;
+      _organizationId = organizationId;
+      _expandedGroups = _expandedGroupsByOrganization.putIfAbsent(
+        organizationId ?? '',
+        () => {'OVERVIEW'},
+      );
+      _lastActivePath = null;
+    }
+    final path = _activePath(uri.pathSegments.last);
+    if (path == _lastActivePath) return;
+    _lastActivePath = path;
+    for (final group in _groups) {
+      if (group.$2.any((item) => item.$3 == path)) {
+        _expandedGroups.add(group.$1);
+        break;
+      }
+    }
+  }
+
   String _activePath(String path) {
     if (path == 'settings') return 'profile';
     if (path == 'certificates') return 'ecertificate-studio';
@@ -75,6 +105,91 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
       path: '$_base/$path',
       queryParameters: id == null ? null : {'organizationId': id},
     ).toString();
+  }
+
+  IconData _groupIcon(String name) => switch (name) {
+    'OVERVIEW' => Icons.dashboard_outlined,
+    'PEOPLE MANAGEMENT' => Icons.groups_outlined,
+    'COMMUNITY OPERATIONS' => Icons.event_outlined,
+    'INSIGHTS & GOVERNANCE' => Icons.bar_chart_rounded,
+    'ORGANIZATION' => Icons.storefront_outlined,
+    _ => Icons.folder_outlined,
+  };
+
+  Widget _groupHeader(
+    BuildContext context,
+    (String, List<(String, IconData, String)>) group, {
+    required bool compact,
+  }) {
+    final expanded = _expandedGroups.contains(group.$1);
+    final active = group.$2.any(
+      (item) =>
+          item.$3 ==
+          _activePath(GoRouterState.of(context).uri.pathSegments.last),
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(compact ? 0 : 12, 12, compact ? 0 : 8, 4),
+      child: Tooltip(
+        message: group.$1,
+        child: Material(
+          color: compact && expanded ? _selected : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => setState(() {
+              if (expanded) {
+                _expandedGroups.remove(group.$1);
+              } else {
+                _expandedGroups.add(group.$1);
+              }
+            }),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 0 : 8,
+                vertical: compact ? 11 : 7,
+              ),
+              child: Row(
+                mainAxisAlignment: compact
+                    ? MainAxisAlignment.center
+                    : MainAxisAlignment.start,
+                children: [
+                  if (compact)
+                    Icon(
+                      _groupIcon(group.$1),
+                      size: 20,
+                      color: active || expanded ? _gold : _muted,
+                    )
+                  else ...[
+                    Expanded(
+                      child: Text(
+                        group.$1,
+                        style: KaisaTypography.body(
+                          TextStyle(
+                            color: active || expanded
+                                ? Colors.white
+                                : const Color(0xFFACC9B7),
+                            fontSize: 10,
+                            letterSpacing: 1.1,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      expanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: _muted,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _brandMark(double size) => Container(
@@ -251,31 +366,25 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                   children: [
                     for (final group in _groups) ...[
-                      if (!dense)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 17, 8, 5),
-                          child: Text(
-                            group.$1,
-                            style: KaisaTypography.body(
-                              const TextStyle(
-                                color: Color(0xFFACC9B7),
-                                fontSize: 10,
-                                letterSpacing: 1.1,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        )
-                      else
-                        const SizedBox(height: 12),
-                      for (final item in group.$2)
-                        _navItem(
-                          context,
-                          uri,
-                          item,
-                          compact: dense,
-                          drawer: drawer,
-                        ),
+                      _groupHeader(context, group, compact: dense),
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeInOut,
+                        child: _expandedGroups.contains(group.$1)
+                            ? Column(
+                                children: [
+                                  for (final item in group.$2)
+                                    _navItem(
+                                      context,
+                                      uri,
+                                      item,
+                                      compact: dense,
+                                      drawer: drawer,
+                                    ),
+                                ],
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                     ],
                   ],
                 ),

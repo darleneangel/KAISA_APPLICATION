@@ -12,26 +12,24 @@ class KaisaOrgAdminGate extends StatefulWidget {
 
 class _KaisaOrgAdminGateState extends State<KaisaOrgAdminGate> {
   late Future<bool> allowed;
-  @override
-  void didUpdateWidget(covariant KaisaOrgAdminGate oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    allowed = _check();
-  }
+  String? _organizationId;
+  bool _started = false;
 
   @override
-  void initState() {
-    super.initState();
-    allowed = _check();
-  }
-
-  Future<bool> _check() async {
-    if (Supabase.instance.client.auth.currentUser == null) return false;
-    final data = await Supabase.instance.client.rpc(
-      'kaisa_admin_my_organizations',
-    );
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     final selected = GoRouterState.of(
       context,
     ).uri.queryParameters['organizationId'];
+    if (_started && selected == _organizationId) return;
+    _started = true;
+    _organizationId = selected;
+    allowed = _check(selected);
+  }
+
+  Future<bool> _check(String? selected) async {
+    if (Supabase.instance.client.auth.currentUser == null) return false;
+    await Supabase.instance.client.rpc('kaisa_admin_my_organizations');
     if (selected == null || selected.isEmpty) return false;
     final result = await Supabase.instance.client.rpc(
       'kaisa_admin_is_allowed',
@@ -60,7 +58,8 @@ class _KaisaOrgAdminGateState extends State<KaisaOrgAdminGate> {
                     textAlign: TextAlign.center,
                   ),
                   TextButton(
-                    onPressed: () => setState(() => allowed = _check()),
+                    onPressed: () =>
+                        setState(() => allowed = _check(_organizationId)),
                     child: const Text('Retry'),
                   ),
                 ],
