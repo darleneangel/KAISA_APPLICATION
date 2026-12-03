@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../shared/models/organization_attendance_record.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 import '../widgets/kaisa_org_admin_page_style.dart';
 
@@ -15,8 +15,7 @@ import '../widgets/kaisa_org_admin_page_style.dart';
 /// The cached roster holds token hashes only. Queue is secured at rest by
 /// flutter_secure_storage, though an unlocked compromised device remains a risk.
 class _LiveAttendanceScannerPage extends StatefulWidget {
-  const _LiveAttendanceScannerPage({required this.onMock});
-  final VoidCallback? onMock;
+  const _LiveAttendanceScannerPage();
   @override
   State<_LiveAttendanceScannerPage> createState() =>
       _LiveAttendanceScannerPageState();
@@ -39,10 +38,13 @@ class _LiveAttendanceScannerPageState
   List<Map<String, dynamic>> _events = [];
   Map<String, dynamic>? _roster;
   List<Map<String, dynamic>> _pending = [];
+  List<Map<String, dynamic>> _legacyPending = [];
   String? _eventId, _message;
   String? _lastScannedToken;
   DateTime? _lastScannedAt;
-  String _action = 'check_in';
+  List<OrganizationAttendanceRecord> _attendees = [];
+  String? _attendeeError;
+  bool _attendeesLoading = false;
   bool _busy = false, _scannerOn = false, _offline = false;
   bool _initializing = true;
 
@@ -67,12 +69,18 @@ class _LiveAttendanceScannerPageState
       final raw = await _storage.read(key: _storageKey);
       if (raw == null || !mounted) return;
       final data = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      final pending = (data['pending'] as List? ?? [])
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
       setState(() {
         _roster = data['roster'] == null
             ? null
             : Map<String, dynamic>.from(data['roster'] as Map);
-        _pending = (data['pending'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
+        _pending = pending
+            .where((operation) => operation['action'] == 'check_in')
+            .toList();
+        _legacyPending = pending
+            .where((operation) => operation['action'] != 'check_in')
             .toList();
         _eventId ??= _roster?['event_id']?.toString();
       });
@@ -87,7 +95,10 @@ class _LiveAttendanceScannerPageState
   Future<void> _persist() async {
     await _storage.write(
       key: _storageKey,
-      value: jsonEncode({'roster': _roster, 'pending': _pending}),
+      value: jsonEncode({
+        'roster': _roster,
+        'pending': [..._pending, ..._legacyPending],
+      }),
     );
   }
 
@@ -105,8 +116,55 @@ class _LiveAttendanceScannerPageState
         }
         _offline = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _offline = true);
+      await _loadAttendees();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _offline = true;
+          _message = 'Could not load assigned events: $e';
+        });
+      }
+    }
+  }
+
+  Future<void> _loadAttendees() async {
+    final eventId = _eventId;
+    if (eventId == null) {
+      setState(() {
+        _attendees = [];
+        _attendeeError = null;
+        _attendeesLoading = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _attendeesLoading = true;
+      _attendeeError = null;
+    });
+    try {
+      final result = await _client.rpc(
+        'kaisa_scanner_attendance',
+        params: {'p_event_id': eventId},
+      );
+      final attendees = (result as List)
+          .map(
+            (row) => OrganizationAttendanceRecord.fromJson(
+              Map<String, dynamic>.from(row as Map),
+            ),
+          )
+          .toList();
+      if (!mounted || eventId != _eventId) return;
+      setState(() {
+        _attendees = attendees;
+        _attendeesLoading = false;
+      });
+    } catch (e) {
+      if (!mounted || eventId != _eventId) return;
+      setState(() {
+        _attendeeError = 'Could not load attendees: $e';
+        _attendeesLoading = false;
+      });
     }
   }
 
@@ -182,7 +240,7 @@ class _LiveAttendanceScannerPageState
           params: {
             'p_event_id': _eventId,
             'p_token': code,
-            'p_action': _action,
+            'p_action': 'check_in',
           },
         );
         if (!mounted) return;
@@ -191,8 +249,9 @@ class _LiveAttendanceScannerPageState
           _offline = false;
           _message =
               'CONFIRMED · ${record['resident_name'] ?? 'Resident'} · '
-              '${_action == 'check_in' ? 'Checked in' : 'Checked out'}';
+              'Attendance recorded';
         });
+        await _loadAttendees();
       } else {
         // Offline credentials must match a pre-downloaded roster.
         // The queue is provisional until server synchronization succeeds.
@@ -225,7 +284,7 @@ class _LiveAttendanceScannerPageState
         final duplicate = _pending.any(
           (entry) =>
               '${entry['hash']}' == hash &&
-              '${entry['action']}' == _action &&
+              '${entry['action']}' == 'check_in' &&
               '${entry['event_id']}' == _eventId,
         );
         if (duplicate) throw StateError('This action is already pending sync.');
@@ -234,7 +293,7 @@ class _LiveAttendanceScannerPageState
           'event_id': _eventId,
           'token': code,
           'hash': hash,
-          'action': _action,
+          'action': 'check_in',
           'scanned_at': utcNow.toIso8601String(),
         };
         _pending.add(operation);
@@ -264,7 +323,7 @@ class _LiveAttendanceScannerPageState
     });
     var synced = 0;
     String? lastError;
-    // Preserve ordering: check-in must reach server before check-out.
+    // Preserve the order in which offline check-ins were captured.
     for (final op in List<Map<String, dynamic>>.from(_pending)) {
       try {
         await _client.rpc(
@@ -293,6 +352,7 @@ class _LiveAttendanceScannerPageState
           ? '$synced scan(s) confirmed by Supabase. ${_pending.length} remaining.'
           : '$synced synced, ${_pending.length} still pending. Review error: $lastError';
     });
+    if (synced > 0) await _loadAttendees();
   }
 
   Future<void> _resume() async {
@@ -320,6 +380,147 @@ class _LiveAttendanceScannerPageState
     setState(() => _scannerOn = false);
     await _scanner.stop();
   }
+
+  String _timestamp(DateTime value) {
+    final time = value.toLocal();
+    String twoDigits(int number) => number.toString().padLeft(2, '0');
+    return '${time.year}-${twoDigits(time.month)}-${twoDigits(time.day)} '
+        '${twoDigits(time.hour)}:${twoDigits(time.minute)}';
+  }
+
+  Widget _attendeeDetail(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(height: 4),
+        SelectableText(value),
+      ],
+    ),
+  );
+
+  Future<void> _showAttendee(OrganizationAttendanceRecord attendee) async {
+    final event = _events.firstWhere(
+      (item) => '${item['event_id']}' == _eventId,
+      orElse: () => {'title': 'Selected event'},
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Attendee details'),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _attendeeDetail(
+                  'Event',
+                  '${event['title'] ?? 'Selected event'}',
+                ),
+                _attendeeDetail('Attendee', attendee.residentName),
+                _attendeeDetail('Resident ID', attendee.residentId),
+                _attendeeDetail(
+                  'Email',
+                  attendee.residentEmail.isEmpty
+                      ? 'Not available'
+                      : attendee.residentEmail,
+                ),
+                _attendeeDetail('Time', _timestamp(attendee.checkedInAt)),
+                _attendeeDetail('Status', attendee.status),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _attendeeTable() => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Attendance',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              Text('${_attendees.length} attended'),
+              IconButton(
+                tooltip: 'Refresh attendees',
+                onPressed: _attendeesLoading ? null : _loadAttendees,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+          if (_attendeesLoading)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_attendeeError != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                _attendeeError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            )
+          else if (_attendees.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 18),
+              child: Text('No attendees have checked in for this event yet.'),
+            )
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                showCheckboxColumn: false,
+                columns: const [
+                  DataColumn(label: Text('ATTENDEE')),
+                  DataColumn(label: Text('RESIDENT ID')),
+                  DataColumn(label: Text('EMAIL')),
+                  DataColumn(label: Text('TIME')),
+                  DataColumn(label: Text('STATUS')),
+                ],
+                rows: [
+                  for (final attendee in _attendees)
+                    DataRow(
+                      onSelectChanged: (_) => _showAttendee(attendee),
+                      cells: [
+                        DataCell(Text(attendee.residentName)),
+                        DataCell(Text(attendee.residentId)),
+                        DataCell(
+                          Text(
+                            attendee.residentEmail.isEmpty
+                                ? 'Not available'
+                                : attendee.residentEmail,
+                          ),
+                        ),
+                        DataCell(Text(_timestamp(attendee.checkedInAt))),
+                        DataCell(Text(attendee.status)),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   @override
   void dispose() {
@@ -355,639 +556,185 @@ class _LiveAttendanceScannerPageState
         child: Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1400),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                KaisaResidentDesign.pagePadding(
-                  MediaQuery.sizeOf(context).width,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1400),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  KaisaResidentDesign.pagePadding(
+                    MediaQuery.sizeOf(context).width,
+                  ),
+                  24,
+                  KaisaResidentDesign.pagePadding(
+                    MediaQuery.sizeOf(context).width,
+                  ),
+                  80,
                 ),
-                24,
-                KaisaResidentDesign.pagePadding(
-                  MediaQuery.sizeOf(context).width,
-                ),
-                80,
-              ),
-              children: [
-                const KaisaOrgAdminPageHeader(
-                  section: 'Community Operations',
-                  title: 'Attendance Management',
-                  subtitle:
-                      'Record, monitor and validate community participation.',
-                ),
-                if (widget.onMock != null)
+                children: [
+                  const KaisaOrgAdminPageHeader(
+                    section: 'Community Operations',
+                    title: 'Attendance',
+                    subtitle:
+                        'Scan resident QR passes and review confirmed check-ins.',
+                  ),
                   Card(
-                    child: SwitchListTile(
-                      title: const Text('Mock Data Mode'),
-                      subtitle: const Text(
-                        'Stop camera and finish current operations before switching.',
+                    child: ListTile(
+                      leading: Icon(
+                        _offline ? Icons.wifi_off : Icons.wifi,
+                        color: _forest,
                       ),
-                      value: false,
-                      onChanged: _busy || _scannerOn || _initializing
-                          ? null
-                          : (_) => widget.onMock!(),
+                      title: Text(
+                        _offline
+                            ? 'Offline / connection unavailable'
+                            : (_roster == null
+                                  ? 'Online · no roster downloaded'
+                                  : 'Offline roster cached'),
+                      ),
+                      subtitle: Text(
+                        'Pending synchronization: ${_pending.length} · Offline results are provisional',
+                      ),
                     ),
                   ),
-                Card(
-                  child: ListTile(
-                    leading: Icon(
-                      _offline ? Icons.wifi_off : Icons.wifi,
-                      color: _forest,
+                  if (_legacyPending.isNotEmpty)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.warning_amber_outlined),
+                        title: const Text('Older pending actions retained'),
+                        subtitle: Text(
+                          '${_legacyPending.length} action(s) from an older scanner version remain on this device and will not be uploaded. This scanner records check-ins only.',
+                        ),
+                      ),
                     ),
-                    title: Text(
-                      _offline
-                          ? 'Offline / connection unavailable'
-                          : (_roster == null
-                                ? 'Online · no roster downloaded'
-                                : 'Offline roster cached'),
-                    ),
-                    subtitle: Text(
-                      'Pending synchronization: ${_pending.length} · Offline results are provisional',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (eventOptions.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    key: ValueKey(_eventId),
-                    initialValue: eventOptions.containsKey(_eventId)
-                        ? _eventId
-                        : null,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Assigned event',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: eventOptions.entries
-                        .map(
-                          (e) => DropdownMenuItem(
-                            value: e.key,
-                            child: Text(
-                              e.value,
-                              overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: 12),
+                  if (eventOptions.isNotEmpty)
+                    DropdownButtonFormField<String>(
+                      key: ValueKey(_eventId),
+                      initialValue: eventOptions.containsKey(_eventId)
+                          ? _eventId
+                          : null,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Assigned event',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: eventOptions.entries
+                          .map(
+                            (e) => DropdownMenuItem(
+                              value: e.key,
+                              child: Text(
+                                e.value,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: _busy
-                        ? null
-                        : (v) async {
-                            if (_scannerOn) await _stopCamera();
-                            if (mounted) setState(() => _eventId = v);
-                          },
-                  ),
-                if (eventOptions.isEmpty)
-                  const Text(
-                    'No assigned events cached. Connect to the internet to load your assigned events.',
-                  ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Online QR (KAISA1) scans immediately through Supabase. '
-                  'Offline event passes (KAISAOFF2) require a downloaded roster and remain pending until synced.',
-                  style: TextStyle(fontSize: 12, color: _forest),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _busy || _eventId == null ? null : _downloadRoster,
-                  icon: const Icon(Icons.download_for_offline),
-                  label: const Text('Prepare / refresh offline roster'),
-                ),
-                const SizedBox(height: 12),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'check_in',
-                      label: Text('Check in'),
-                      icon: Icon(Icons.login),
-                    ),
-                    ButtonSegment(
-                      value: 'check_out',
-                      label: Text('Check out'),
-                      icon: Icon(Icons.logout),
-                    ),
-                  ],
-                  selected: {_action},
-                  onSelectionChanged: _busy
-                      ? null
-                      : (s) => setState(() => _action = s.first),
-                ),
-                const SizedBox(height: 12),
-                if (_eventId != null)
-                  Container(
-                    height: 315,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: _scannerOn
-                        ? MobileScanner(
-                            controller: _scanner,
-                            onDetect: _onDetect,
                           )
-                        : const Center(
-                            child: Icon(
-                              Icons.qr_code_scanner,
-                              size: 80,
-                              color: Colors.white,
-                            ),
-                          ),
-                  ),
-                if (_message != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: SelectableText(_message!),
-                      ),
+                          .toList(),
+                      onChanged: _busy
+                          ? null
+                          : (v) async {
+                              if (_scannerOn) await _stopCamera();
+                              if (!mounted) return;
+                              setState(() {
+                                _eventId = v;
+                                _attendees = [];
+                              });
+                              await _loadAttendees();
+                            },
                     ),
-                  ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _busy || _eventId == null
-                      ? null
-                      : (_scannerOn ? _stopCamera : _resume),
-                  icon: Icon(
-                    _scannerOn
-                        ? Icons.stop_circle_outlined
-                        : Icons.qr_code_scanner,
-                  ),
-                  label: Text(
-                    _scannerOn ? 'Stop Camera' : 'Start Camera / Scan Next',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _busy || _pending.isEmpty ? null : _sync,
-                  icon: const Icon(Icons.sync),
-                  label: Text('Sync ${_pending.length} pending scan(s)'),
-                ),
-                const SizedBox(height: 12),
-                TextButton.icon(
-                  onPressed: _busy ? null : _loadEvents,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Refresh assigned events'),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Before leaving internet coverage: each resident downloads an event pass and each scanner downloads the event roster. Only staff assigned to the event can download its roster. Revocations and remote changes cannot be detected while offline. Scans must sync within 72 hours and may require review.',
-                ),
-              ],
-            ),
-          ),
-        ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Debug previews never instantiate the live scanner or its sync timer.
-class KaisaAttendanceScannerPage extends StatefulWidget {
-  const KaisaAttendanceScannerPage({super.key});
-  @override
-  State<KaisaAttendanceScannerPage> createState() => _AttendanceModeState();
-}
-
-class _AttendanceModeState extends State<KaisaAttendanceScannerPage> {
-  bool mock = kDebugMode && const bool.fromEnvironment('USE_MOCK_DATA');
-  @override
-  Widget build(BuildContext context) => mock
-      ? _MockAttendancePage(onLive: () => setState(() => mock = false))
-      : _LiveAttendanceScannerPage(onMock: kDebugMode ? () => setState(() => mock = true) : null);
-}
-
-class _DemoParticipant {
-  _DemoParticipant(this.id, this.name);
-  final String id, name;
-  DateTime? checkIn, checkOut;
-  String method = '';
-  bool get present => checkIn != null;
-}
-
-class _DemoEvent {
-  _DemoEvent(this.title, this.mode, this.phase, {this.certificates = false, this.checkoutRequired = false});
-  final String title, mode, phase;
-  final bool certificates, checkoutRequired;
-  final List<_DemoParticipant> people = [];
-  final List<String> history = [];
-  final List<({String id, bool checkout, DateTime time})> pending = [];
-  bool roster = false, finalized = false;
-  int? headcount;
-  String countingMethod = 'Manual entrance count';
-  String headcountNote = '';
-  bool get writable => phase == 'Ongoing' && !finalized;
-  int get present => people.where((p) => p.present).length;
-  int get eligible => finalized && certificates ? people.where((p) => p.present && (!checkoutRequired || p.checkOut != null)).length : 0;
-}
-
-class _MockAttendancePage extends StatefulWidget {
-  const _MockAttendancePage({required this.onLive});
-  final VoidCallback onLive;
-  @override
-  State<_MockAttendancePage> createState() => _MockAttendanceState();
-}
-
-class _MockAttendanceState extends State<_MockAttendancePage> {
-  static const forest = Color(0xFF00301B);
-  List<_DemoEvent> events = [];
-  int selected = 0, tab = 0;
-  bool offline = false, checkout = false;
-  String query = '', message = '', participantId = '';
-  _DemoEvent? get event => events.isEmpty ? null : events[selected];
-  @override
-  void initState() { super.initState(); _seed(); }
-  void _seed() {
-    events = [
-      _DemoEvent('Youth Leadership Seminar', 'Individual', 'Ongoing', certificates: true, checkoutRequired: true),
-      _DemoEvent('Community Health Fair', 'Headcount', 'Ongoing'),
-      _DemoEvent('Coastal Clean-Up Drive', 'Headcount', 'Upcoming'),
-      _DemoEvent('Livelihood Workshop', 'Individual', 'Completed', certificates: true),
-      _DemoEvent('Volunteer Orientation', 'Individual', 'Ongoing'),
-      _DemoEvent('Sports Festival', 'None', 'Ongoing'),
-      _DemoEvent('Neighborhood Assembly', 'Individual', 'On Hold'),
-      _DemoEvent('Community Forum', 'Individual', 'Cancelled'),
-    ];
-    for (final e in events.where((e) => e.mode == 'Individual')) {
-      for (var i = 1; i <= 8; i++) { e.people.add(_DemoParticipant('DEMO-${i.toString().padLeft(3, '0')}', 'Demo Participant $i')); }
-      if (e.phase == 'Ongoing' || e.phase == 'Completed') {
-        e.people[0].checkIn = DateTime.now().subtract(const Duration(hours: 1));
-        e.people[0].method = 'Mock QR';
-        e.people[1].checkIn = DateTime.now().subtract(const Duration(minutes: 55));
-        e.people[1].method = 'Mock manual';
-        e.people[0].checkOut = DateTime.now().subtract(const Duration(minutes: 5));
-      }
-    }
-    selected = 0; tab = 0; offline = false; checkout = false; query = ''; message = ''; participantId = '';
-  }
-  void _notice(String value) { setState(() => message = value); }
-  String _stamp(DateTime? d) => d == null ? '—' : MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(d));
-  Widget _panel(Widget child) =>
-      KaisaOrgAdminPageSurface(padding: const EdgeInsets.all(18), child: child);
-  Widget _heading(String text) {
-    final colors = Theme.of(context).colorScheme;
-    return Text(
-      text,
-      style: KaisaTypography.heading(
-        TextStyle(
-          fontSize: 21,
-          fontWeight: FontWeight.w600,
-          color: colors.onSurface,
-        ),
-      ),
-    );
-  }
-
-  Widget _metric(String label, String value, IconData icon) {
-    final colors = Theme.of(context).colorScheme;
-    return _panel(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: colors.primary),
-          const SizedBox(height: 9),
-          Text(
-            value,
-            style: KaisaTypography.data(
-              TextStyle(
-                fontSize: 28,
-                color: colors.onSurface,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Text(
-            label,
-            style: KaisaTypography.body(
-              TextStyle(color: colors.onSurfaceVariant),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String? _validate(_DemoEvent e, _DemoParticipant p, bool out, {bool includeQueue = false}) {
-    if (!e.writable || e.mode != 'Individual') return 'Attendance recording is unavailable for this event.';
-    final queuedIn = includeQueue && e.pending.any((q) => q.id == p.id && !q.checkout);
-    final queuedOut = includeQueue && e.pending.any((q) => q.id == p.id && q.checkout);
-    if (out && !p.present && !queuedIn) return 'Check-in required before check-out.';
-    if (out && (p.checkOut != null || queuedOut)) return 'Duplicate check-out prevented.';
-    if (!out && (p.present || queuedIn)) return 'Duplicate check-in prevented.';
-    return null;
-  }
-  void _apply(_DemoEvent e, _DemoParticipant p, bool out, DateTime time, String method) {
-    if (out) { p.checkOut = time; } else { p.checkIn = time; }
-    p.method = method;
-    e.history.insert(0, '${p.name} · ${out ? 'Checked out' : 'Checked in'} · $method · ${_stamp(time)}');
-  }
-  void _scan(_DemoEvent e) {
-    final matches = e.people.where((p) => p.id == participantId);
-    if (matches.isEmpty) { _notice('Select a fictional participant first.'); return; }
-    final p = matches.first;
-    final failure = _validate(e, p, checkout, includeQueue: true);
-    if (failure != null) { _notice(failure); return; }
-    if (offline && !e.roster) { _notice('Prepare a mock offline roster first.'); return; }
-    setState(() {
-      if (offline) { e.pending.add((id: p.id, checkout: checkout, time: DateTime.now())); message = 'PROVISIONAL · ${p.name} · queued for mock synchronization'; }
-      else { _apply(e, p, checkout, DateTime.now(), 'Mock QR'); message = 'MOCK CONFIRMED · ${p.name} · ${checkout ? 'Checked out' : 'Checked in'}'; }
-    });
-  }
-  void _syncMock(_DemoEvent e) {
-    if (offline) { _notice('Reconnect the simulated network first.'); return; }
-    int synced = 0;
-    setState(() {
-      for (final q in List.of(e.pending)) {
-        final p = e.people.firstWhere((p) => p.id == q.id);
-        final failure = _validate(e, p, q.checkout);
-        if (failure != null) { message = '$synced synced. Queue retained: $failure'; return; }
-        _apply(e, p, q.checkout, q.time, 'Mock offline sync');
-        e.pending.removeAt(0); synced++;
-      }
-      message = '$synced fictional scans synchronized. No server request made.';
-    });
-  }
-  Future<void> _manual(_DemoEvent e, _DemoParticipant p, bool out) async {
-    final failure = _validate(e, p, out, includeQueue: true);
-    if (failure != null) { _notice(failure); return; }
-    final reason = await _reason('Manual ${out ? 'check-out' : 'check-in'}', 'Reason for manual attendance');
-    if (!mounted || event != e || reason == null) return;
-    final again = _validate(e, p, out, includeQueue: true);
-    if (again != null) { _notice(again); return; }
-    setState(() { _apply(e, p, out, DateTime.now(), 'Mock manual'); e.history.insert(0, 'Manual entry reason: $reason'); message = 'Manual attendance recorded locally.'; });
-  }
-  Future<String?> _reason(String title, String label) async {
-    String value = '';
-    return showDialog<String>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, update) => AlertDialog(title: Text(title), content: TextField(autofocus: true, maxLines: 3, decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()), onChanged: (v) => update(() => value = v)), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), FilledButton(onPressed: value.trim().isEmpty ? null : () => Navigator.pop(ctx, value.trim()), child: const Text('Confirm'))])));
-  }
-  Future<void> _headcount(_DemoEvent e) async {
-    String number = e.headcount?.toString() ?? '', note = e.headcountNote, method = e.countingMethod;
-    final result = await showDialog<({int count, String method, String note})>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, update) {
-      final n = int.tryParse(number.trim());
-      return AlertDialog(title: const Text('Record aggregate attendance'), content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextFormField(initialValue: number, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Total attendees'), onChanged: (v) => update(() => number = v)), const SizedBox(height: 12), DropdownButtonFormField<String>(initialValue: method, isExpanded: true, items: ['Manual entrance count', 'Ticket count', 'Organizer estimate'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => update(() => method = v!)), TextFormField(initialValue: note, decoration: const InputDecoration(labelText: 'Notes / counting basis (required)'), maxLines: 3, onChanged: (v) => update(() => note = v))]))), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), FilledButton(onPressed: n == null || n < 0 || note.trim().isEmpty ? null : () => Navigator.pop(ctx, (count: n, method: method, note: note.trim())), child: const Text('Save mock count'))]);
-    }));
-    if (!mounted || event != e || result == null || e.finalized || !['Ongoing', 'Completed'].contains(e.phase)) return;
-    setState(() { e.headcount = result.count; e.countingMethod = result.method; e.headcountNote = result.note; e.history.insert(0, 'Headcount: ${result.count} · ${result.method} · ${result.note}'); message = 'Aggregate count saved locally.'; });
-  }
-  Future<void> _finalize(_DemoEvent e) async {
-    if (e.finalized || e.phase != 'Completed' || e.mode == 'None' || e.pending.isNotEmpty || (e.mode == 'Headcount' && e.headcount == null)) return;
-    final reason = await _reason('Finalize mock attendance', 'Confirmation notes');
-    if (!mounted || event != e || reason == null || e.pending.isNotEmpty || e.finalized) return;
-    setState(() { e.finalized = true; e.history.insert(0, 'Attendance finalized · $reason'); message = 'Mock attendance finalized. Certificate eligibility is a local preview only.'; });
-  }
-  Widget _scannerPanel(_DemoEvent e) => _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    _heading('QR scanner simulation'), const Text('No camera, actual QR credentials, or network calls are used.'), const SizedBox(height: 12),
-    Container(height: 180, decoration: BoxDecoration(color: forest, borderRadius: BorderRadius.circular(12)), child: const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.qr_code_scanner, size: 76, color: Colors.white), SizedBox(height: 10), Text('SIMULATED SCANNER', style: TextStyle(color: Colors.white70, letterSpacing: 2))]))), const SizedBox(height: 12),
-    Wrap(spacing: 8, children: [ChoiceChip(label: const Text('Check in'), selected: !checkout, onSelected: (_) => setState(() => checkout = false)), ChoiceChip(label: const Text('Check out'), selected: checkout, onSelected: (_) => setState(() => checkout = true))]),
-    const SizedBox(height: 12), DropdownButtonFormField<String>(key: ValueKey('${e.title}-$participantId'), initialValue: e.people.any((p) => p.id == participantId) ? participantId : null, isExpanded: true, decoration: const InputDecoration(labelText: 'Fictional participant', border: OutlineInputBorder()), items: e.people.map((p) => DropdownMenuItem(value: p.id, child: Text('${p.name} · ${p.id}', overflow: TextOverflow.ellipsis))).toList(), onChanged: (v) => setState(() => participantId = v ?? '')),
-    const SizedBox(height: 12), FilledButton.icon(onPressed: e.writable && participantId.isNotEmpty ? () => _scan(e) : null, icon: const Icon(Icons.qr_code_scanner), label: Text('Simulate ${checkout ? 'check-out' : 'check-in'}')),
-    if (!e.writable) const Text('Recording is restricted for this event.'),
-  ]));
-  Widget _records(_DemoEvent e) => _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    _heading('Individual attendance records'), const SizedBox(height: 10), TextField(key: ValueKey(e.title), onChanged: (v) => setState(() => query = v), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search name or participant ID', border: OutlineInputBorder())), const SizedBox(height: 12),
-    for (final p in e.people.where((p) => '${p.name} ${p.id}'.toLowerCase().contains(query.toLowerCase()))) ...[
-      ListTile(contentPadding: EdgeInsets.zero, leading: CircleAvatar(backgroundColor: const Color(0xFFD4F4E0), child: Icon(p.present ? Icons.check : Icons.person_outline, color: forest)), title: Text(p.name), subtitle: Text('${p.id}\nIn: ${_stamp(p.checkIn)} · Out: ${_stamp(p.checkOut)}${p.method.isEmpty ? '' : '\n${p.method}'}'), isThreeLine: true, trailing: Text(p.checkOut != null ? 'Checked out' : p.present ? 'Present' : 'Not checked in', style: const TextStyle(fontSize: 11, color: forest))),
-      Align(alignment: Alignment.centerRight, child: TextButton(onPressed: !offline && e.writable && p.checkOut == null ? () => _manual(e, p, p.present) : null, child: Text(p.present ? 'Manual check-out' : 'Manual check-in'))), const Divider(),
-    ],
-    if (!e.people.any((p) => '${p.name} ${p.id}'.toLowerCase().contains(query.toLowerCase()))) const Text('No matching participants.'),
-  ]));
-  Widget _offlinePanel(_DemoEvent e) => _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    _heading('Offline synchronization'), SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Simulate offline connection'), value: offline, onChanged: (v) => setState(() => offline = v)),
-    Text(e.roster ? 'Mock roster prepared' : 'No mock roster prepared'), const SizedBox(height: 8), OutlinedButton.icon(onPressed: !offline && e.writable ? () => setState(() { e.roster = true; message = 'Fictional roster prepared.'; }) : null, icon: const Icon(Icons.download), label: const Text('Prepare mock roster')),
-    const SizedBox(height: 8), Text('${e.pending.length} provisional scan(s) — excluded from confirmed attendance.'),
-    for (final q in e.pending) ListTile(dense: true, title: Text('${q.id} · ${q.checkout ? 'Check out' : 'Check in'}'), subtitle: Text(_stamp(q.time))),
-    FilledButton.icon(onPressed: offline || e.pending.isEmpty ? null : () => _syncMock(e), icon: const Icon(Icons.sync), label: const Text('Simulate synchronization')),
-  ]));
-  Widget _summary(_DemoEvent e) => _panel(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    _heading('Attendance summary'), const SizedBox(height: 10), Text(e.mode == 'None' ? 'Actual attendance: Not recorded' : e.mode == 'Headcount' ? 'Actual attendance: ${e.headcount ?? 'Not recorded'}${e.headcount != null ? ' (${e.countingMethod})' : ''}' : 'Confirmed mock attendees: ${e.present} / ${e.people.length} registered'),
-    if (e.mode == 'Headcount') ...[Text(e.headcountNote), const SizedBox(height: 10), OutlinedButton(onPressed: !e.finalized && ['Ongoing','Completed'].contains(e.phase) ? () => _headcount(e) : null, child: const Text('Record / edit headcount'))],
-    if (e.certificates) ...[const Divider(), Text('Certificate eligibility: ${e.finalized ? e.eligible : 'Pending finalization'}'), Text(e.checkoutRequired ? 'Check-in and check-out required in this example.' : 'Confirmed check-in required in this example.')],
-    const SizedBox(height: 12), Text(e.finalized ? 'Finalized — read only' : 'Not finalized'),
-    if (e.mode != 'None') FilledButton(onPressed: !e.finalized && e.phase == 'Completed' && e.pending.isEmpty && (e.mode != 'Headcount' || e.headcount != null) ? () => _finalize(e) : null, child: const Text('Finalize attendance')),
-    if (!e.finalized && e.mode != 'None') const Text('Finalization requires a completed event and no pending scans.'),
-    const Divider(), _heading('Local activity history'), if (e.history.isEmpty) const Text('No mock actions recorded yet.'), for (final entry in e.history) Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Text(entry)),
-  ]));
-  @override
-  Widget build(BuildContext context) {
-    final e = event;
-    return Theme(
-      data: KaisaTypography.homeTheme(context),
-      child: DefaultTextStyle.merge(
-        style: KaisaTypography.body(
-          TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 14,
-          ),
-        ),
-        child: ColoredBox(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          child: ListView(
-          padding: EdgeInsets.all(
-            KaisaResidentDesign.pagePadding(MediaQuery.sizeOf(context).width),
-          ),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1400),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const KaisaOrgAdminPageHeader(
-                      section: 'Community Operations',
-                      title: 'Attendance Management',
-                      subtitle:
-                          'Record, monitor and validate community participation.',
+                  if (eventOptions.isEmpty)
+                    const Text(
+                      'No assigned events cached. Connect to the internet to load your assigned events.',
                     ),
-                    _panel(
-                      Column(
-                        children: [
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Mock Data Mode'),
-                            subtitle: const Text(
-                              'Local fictional records only. Switching resets this preview.',
-                            ),
-                            value: true,
-                            onChanged: (_) => widget.onLive(),
-                          ),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: () => setState(_seed),
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('Reset mock records'),
-                              ),
-                              TextButton(
-                                onPressed: () => setState(() {
-                                  events = [];
-                                  selected = 0;
-                                  message = '';
-                                }),
-                                child: const Text('Test empty state'),
-                              ),
-                            ],
-                          ),
-                        ],
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Online QR check-ins are confirmed by Supabase. Offline event passes require a downloaded roster and remain provisional until synced.',
+                    style: TextStyle(fontSize: 12, color: _forest),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _busy || _eventId == null
+                        ? null
+                        : _downloadRoster,
+                    icon: const Icon(Icons.download_for_offline),
+                    label: const Text('Prepare / refresh offline roster'),
+                  ),
+                  const SizedBox(height: 12),
+                  if (_eventId != null)
+                    Container(
+                      height: 315,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(20),
                       ),
+                      child: _scannerOn
+                          ? MobileScanner(
+                              controller: _scanner,
+                              onDetect: _onDetect,
+                            )
+                          : const Center(
+                              child: Icon(
+                                Icons.qr_code_scanner,
+                                size: 80,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
-                    const SizedBox(height: 16),
-                    if (e == null)
-                      _panel(
-                        const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'No assigned events. Reset mock records to continue.',
-                            ),
-                          ),
-                        ),
-                      )
-                    else ...[
-                      _panel(
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            DropdownButtonFormField<int>(
-                              key: ValueKey('event-$selected'),
-                              initialValue: selected,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Selected mock event',
-                              ),
-                              items: [
-                                for (var i = 0; i < events.length; i++)
-                                  DropdownMenuItem(
-                                    value: i,
-                                    child: Text(
-                                      events[i].title,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                              ],
-                              onChanged: (value) => setState(() {
-                                selected = value!;
-                                tab = 0;
-                                participantId = '';
-                                query = '';
-                                message = '';
-                                checkout = false;
-                              }),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${e.phase} · ${e.mode} attendance${e.certificates ? ' · Certificates enabled' : ''}',
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (e.mode == 'Individual')
-                        LayoutBuilder(
-                          builder: (_, constraints) {
-                            final count = constraints.maxWidth >= 760 ? 4 : 2;
-                            final width =
-                                (constraints.maxWidth - (count - 1) * 12) /
-                                count;
-                            return Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: [
-                                SizedBox(
-                                  width: width,
-                                  child: _metric(
-                                    'Registered',
-                                    '${e.people.length}',
-                                    Icons.groups,
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: width,
-                                  child: _metric(
-                                    'Checked in',
-                                    '${e.present}',
-                                    Icons.login,
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: width,
-                                  child: _metric(
-                                    'Checked out',
-                                    '${e.people.where((p) => p.checkOut != null).length}',
-                                    Icons.logout,
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: width,
-                                  child: _metric(
-                                    'Pending sync',
-                                    '${e.pending.length}',
-                                    Icons.sync,
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      if (e.mode == 'Individual') ...[
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (var i = 0; i < 4; i++)
-                              ChoiceChip(
-                                label: Text(
-                                  [
-                                    'QR Scanner',
-                                    'Attendance Records',
-                                    'Offline Sync',
-                                    'Summary',
-                                  ][i],
-                                ),
-                                selected: tab == i,
-                                onSelected: (_) => setState(() {
-                                  tab = i;
-                                  query = '';
-                                }),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        if (tab == 0)
-                          _scannerPanel(e)
-                        else if (tab == 1)
-                          _records(e)
-                        else if (tab == 2)
-                          _offlinePanel(e)
-                        else
-                          _summary(e),
-                      ] else
-                        _summary(e),
-                      if (message.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        _panel(SelectableText(message)),
-                      ],
-                    ],
-                    const SizedBox(height: 16),
-                    Text(
-                      'Development preview only. Mock events and attendance are not shared with Events Management or E-Certificate Studio yet.',
-                      style: KaisaTypography.body(
-                        TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 12,
+                  if (_message != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: SelectableText(_message!),
                         ),
                       ),
                     ),
+                  if (_eventId != null) ...[
+                    const SizedBox(height: 12),
+                    _attendeeTable(),
                   ],
-                ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _busy || _eventId == null
+                        ? null
+                        : (_scannerOn ? _stopCamera : _resume),
+                    icon: Icon(
+                      _scannerOn
+                          ? Icons.stop_circle_outlined
+                          : Icons.qr_code_scanner,
+                    ),
+                    label: Text(
+                      _scannerOn ? 'Stop Camera' : 'Start Camera / Scan',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _busy || _pending.isEmpty ? null : _sync,
+                    icon: const Icon(Icons.sync),
+                    label: Text('Sync ${_pending.length} pending scan(s)'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: _busy ? null : _loadEvents,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Refresh assigned events'),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Before leaving internet coverage: each resident downloads an event pass and each scanner downloads the event roster. Only staff assigned to the event can download its roster. Revocations and remote changes cannot be detected while offline. Scans must sync within 72 hours and may require review.',
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
         ),
       ),
     );
   }
+}
+
+class KaisaAttendanceScannerPage extends StatelessWidget {
+  const KaisaAttendanceScannerPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _LiveAttendanceScannerPage();
 }

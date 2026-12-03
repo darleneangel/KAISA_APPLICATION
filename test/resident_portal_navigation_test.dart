@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kaisa_application/core/theme/kaisa_theme_controller.dart';
+import 'package:kaisa_application/features/account/appearance_mode_picker.dart';
 import 'package:kaisa_application/features/resident/widgets/kaisa_resident_navbar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -84,6 +85,63 @@ void main() {
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Settings route'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final size in [const Size(320, 600), const Size(850, 650)]) {
+    testWidgets('Appearance previews fit and select an option at $size', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final picked = <ThemeMode>[];
+      var selected = ThemeMode.light;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(
+                size: size,
+                textScaler: TextScaler.linear(1.4),
+              ),
+              child: StatefulBuilder(
+                builder: (context, setState) => SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: AppearanceModePicker(
+                    selected: selected,
+                    onSelected: (mode) {
+                      picked.add(mode);
+                      setState(() => selected = mode);
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('Dark'), findsOneWidget);
+      expect(find.text('System Default'), findsOneWidget);
+      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+      for (final (label, mode) in [
+        ('Dark', ThemeMode.dark),
+        ('System Default', ThemeMode.system),
+        ('Light', ThemeMode.light),
+      ]) {
+        final option = find.text(label);
+        await tester.ensureVisible(option);
+        await tester.tap(option);
+        await tester.pumpAndSettle();
+        expect(picked.last, mode);
+        expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
     });
   }

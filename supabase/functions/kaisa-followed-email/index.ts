@@ -1,3 +1,22 @@
+// @ts-types="npm:@types/nodemailer@8.0.2"
+import nodemailer from "npm:nodemailer@10.6.3";
+
+const sender = "lustredarlene45@gmail.com";
+const queues = [
+  {
+    claim: "kaisa_claim_certificate_mail",
+    recipient: "kaisa_certificate_mail_recipient",
+    finish: "kaisa_finish_certificate_mail",
+    type: "certificate",
+  },
+  {
+    claim: "kaisa_claim_followed_email_jobs",
+    recipient: "kaisa_followed_email_recipient",
+    finish: "kaisa_finish_followed_email_job",
+    type: "organization",
+  },
+] as const;
+
 interface Job {
   job_id: string;
   attempt: number;
@@ -6,45 +25,38 @@ interface Job {
 interface Recipient {
   email: string;
   content_title: string;
-  organization: string;
-  event_id: string | null;
-  organization_id: string;
+  organization?: string;
+  event_id?: string;
+  organization_id?: string;
 }
 
-type Outcome = "sent" | "skipped" | "failed" | "retry";
+function portalLink(path: string): string | undefined {
+  try {
+    const url = new URL(Deno.env.get("KAISA_PORTAL_URL") ?? "");
+    if (url.protocol === "https:" && !url.username && !url.password) {
+      url.hash = path;
+      return url.href;
+    }
+  } catch {
+    // The inbox remains available when a public portal URL is not configured.
+  }
+}
 
 Deno.serve(async (request) => {
-  const dispatchToken = Deno.env.get("KAISA_EMAIL_DISPATCH_TOKEN");
+  const token = request.headers.get("Authorization")?.slice(7);
   if (
-    request.method !== "POST" || !dispatchToken ||
-    request.headers.get("Authorization") !== "Bearer " + dispatchToken
+    request.method !== "POST" ||
+    !request.headers.get("Authorization")?.startsWith("Bearer ") ||
+    !token || !/^[0-9a-f]{64}$/.test(token)
   ) {
     return new Response(null, { status: 401 });
   }
-  if (Deno.env.get("KAISA_EMAIL_ENABLED") !== "true") {
-    return Response.json({ enabled: false });
-  }
-
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const project = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const resendKey = Deno.env.get("RESEND_API_KEY");
-  const from = Deno.env.get("KAISA_EMAIL_FROM");
-  const portal = Deno.env.get("KAISA_PORTAL_URL");
-  if (!supabaseUrl || !serviceKey || !resendKey || !from || !portal) {
-    return Response.json({ error: "Email worker is unconfigured" }, {
-      status: 503,
-    });
-  }
+  if (!project || !serviceKey) return new Response(null, { status: 503 });
 
-  const portalUrl = new URL(portal);
-  if (
-    portalUrl.protocol !== "https:" || portalUrl.username || portalUrl.password
-  ) {
-    return Response.json({ error: "Invalid portal URL" }, { status: 503 });
-  }
-
-  async function rpc<T>(name: string, args: object): Promise<T> {
-    const response = await fetch(supabaseUrl + "/rest/v1/rpc/" + name, {
+  async function rpc<T>(name: string, args: object = {}): Promise<T> {
+    const result = await fetch(project + "/rest/v1/rpc/" + name, {
       method: "POST",
       headers: {
         apikey: serviceKey!,
@@ -52,89 +64,139 @@ Deno.serve(async (request) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(args),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(7000),
     });
-    if (!response.ok) throw new Error(name);
-    const body = await response.text();
+    if (!result.ok) throw new Error(name);
+    const body = await result.text();
     return (body ? JSON.parse(body) : null) as T;
   }
 
   try {
-    const jobs = await rpc<Job[]>("kaisa_claim_followed_email_jobs", {
-      p_limit: 5,
-    });
-    const counts = { sent: 0, skipped: 0, failed: 0, retry: 0, unconfirmed: 0 };
-    for (const job of jobs) {
-      const args = { p_job_id: job.job_id, p_attempt: job.attempt };
-      try {
-        const [recipient] = await rpc<Recipient[]>(
-          "kaisa_followed_email_recipient",
-          args,
-        );
-        let result: Outcome = "skipped";
-        let error: string | null = null;
+    if (
+      !await rpc<boolean>("kaisa_authorize_mail_dispatch", { p_token: token })
+    ) {
+      return new Response(null, { status: 401 });
+    }
+    const password = Deno.env.get("KAISA_GMAIL_APP_PASSWORD")?.replace(
+      /\s/g,
+      "",
+    );
+    if (!password) {
+      return Response.json({
+        enabled: false,
+        reason: "Gmail credential missing",
+      });
+    }
 
-        if (recipient) {
-          try {
-            const page = recipient.event_id
+    const transport = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user: sender, pass: password },
+      connectionTimeout: 7000,
+      greetingTimeout: 7000,
+      socketTimeout: 10000,
+      disableFileAccess: true,
+      disableUrlAccess: true,
+    });
+    // Check the credential before leasing mail, so a configuration problem
+    // leaves queued notices available after the credential is replaced.
+    try {
+      await transport.verify();
+    } catch {
+      return Response.json({
+        error: "Gmail SMTP connection or authentication failed",
+      }, { status: 503 });
+    }
+
+    const counts = { sent: 0, retry: 0, failed: 0, skipped: 0, unconfirmed: 0 };
+    const deadline = Date.now() + 85000;
+    for (const queue of queues) {
+      if (Date.now() > deadline) break;
+      const jobs = await rpc<Job[]>(
+        queue.claim,
+        queue.type === "organization" ? { p_limit: 2 } : {},
+      );
+      for (const job of jobs) {
+        if (Date.now() > deadline) break;
+        const args = { p_job_id: job.job_id, p_attempt: job.attempt };
+        let outcome: "sent" | "retry" | "failed" | "skipped" = "skipped";
+        let detail: string | null = null;
+        try {
+          const [recipient] = await rpc<Recipient[]>(queue.recipient, args);
+          if (recipient && /^[^\s@,;<>]+@[^\s@,;<>]+$/.test(recipient.email)) {
+            const isCertificate = queue.type === "certificate";
+            const path = isCertificate
+              ? "/resident/profile?tab=certificates"
+              : recipient.event_id
               ? "/resident/event-details?event=" +
                 encodeURIComponent(recipient.event_id)
               : "/resident/organization-details?organization=" +
-                encodeURIComponent(recipient.organization_id);
-            const url = new URL("#" + page, portalUrl);
-            const settings = new URL("#/resident/settings", portalUrl);
-            const response = await fetch("https://api.resend.com/emails", {
-              method: "POST",
-              headers: {
-                Authorization: "Bearer " + resendKey,
-                "Content-Type": "application/json",
-                "Idempotency-Key": "kaisa/followed/" + job.job_id,
-              },
-              body: JSON.stringify({
-                from,
-                to: [recipient.email],
-                subject: recipient.event_id
+                encodeURIComponent(recipient.organization_id ?? "");
+            const link = portalLink(path);
+            const preferences = portalLink("/resident/settings");
+            const text = isCertificate
+              ? [
+                "A certificate was issued to your KAISA resident profile.",
+                recipient.content_title,
+                link
+                  ? "View the certificate and download your PDF: " + link
+                  : "Open KAISA and select Profile, then My Certificates.",
+              ]
+              : [
+                recipient.organization + " published " +
+                recipient.content_title + ".",
+                link
+                  ? "View it in KAISA: " + link
+                  : "Open the KAISA resident portal.",
+                preferences
+                  ? "Manage your email preferences: " + preferences
+                  : "Manage email preferences under KAISA Settings.",
+              ];
+            try {
+              await transport.sendMail({
+                from: { name: "KAISA", address: sender },
+                to: { name: "", address: recipient.email },
+                subject: isCertificate
+                  ? "Your KAISA eCertificate is ready"
+                  : recipient.event_id
                   ? "New KAISA event"
                   : "New KAISA announcement",
-                text: [
-                  recipient.organization + " published " +
-                  recipient.content_title + ".",
-                  "View it in KAISA: " + url.href,
-                  "Manage your email preferences: " + settings.href,
-                ].join("\n\n"),
-              }),
-              signal: AbortSignal.timeout(8000),
-            });
-            if (response.ok) {
-              result = "sent";
-            } else {
-              error = "Provider HTTP " + response.status;
-              result =
-                [409, 429].includes(response.status) || response.status >= 500
-                  ? "retry"
-                  : "failed";
+                text: text.join("\n\n"),
+                messageId: "<" + queue.type + "-" + job.job_id + "@gmail.com>",
+              });
+              outcome = "sent";
+            } catch (error) {
+              const smtp = error as { responseCode?: number; command?: string };
+              const code = smtp.responseCode;
+              if (typeof code === "number") {
+                outcome = code >= 400 && code < 500 ? "retry" : "failed";
+                detail = "Gmail SMTP " + code;
+              } else if (smtp.command === "DATA") {
+                outcome = "failed";
+                detail = "SMTP delivery unconfirmed after DATA";
+              } else {
+                outcome = "retry";
+                detail = "Temporary SMTP connection failure";
+              }
             }
-            await response.body?.cancel();
-          } catch {
-            result = "retry";
-            error = "Provider request interrupted";
           }
+          await rpc(queue.finish, {
+            ...args,
+            p_result: outcome,
+            p_error: detail,
+          });
+          counts[outcome]++;
+        } catch {
+          // A leased job can be retried after an interrupted database request.
+          counts.unconfirmed++;
         }
-
-        await rpc("kaisa_finish_followed_email_job", {
-          ...args,
-          p_result: result,
-          p_error: error,
-        });
-        counts[result]++;
-      } catch {
-        // The lease expires so another invocation can retry with the same key.
-        counts.unconfirmed++;
       }
     }
+    transport.close();
     return Response.json(counts);
   } catch {
-    return Response.json({ error: "Unable to claim delivery jobs" }, {
+    return Response.json({ error: "Mail dispatch unavailable" }, {
       status: 503,
     });
   }

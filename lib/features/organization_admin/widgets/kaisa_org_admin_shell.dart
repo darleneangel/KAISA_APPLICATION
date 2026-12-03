@@ -48,7 +48,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
       'COMMUNITY OPERATIONS',
       [
         ('Events Management', Icons.event_outlined, 'events'),
-        ('Attendance Management', Icons.qr_code_scanner, 'attendance'),
+        ('Attendance', Icons.qr_code_scanner, 'attendance'),
         (
           'E-Certificate Studio',
           Icons.workspace_premium_outlined,

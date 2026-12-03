@@ -136,6 +136,11 @@ class KaisaProfileRepository {
   Future<Uint8List> certificatePdf(String path) =>
       db.storage.from('kaisa-certificates').download(path);
 
+  Future<Uint8List> certificateImage(String pdfPath) {
+    final path = pdfPath.replaceFirst(RegExp(r'\.pdf$'), '.png');
+    return db.storage.from('kaisa-certificates').download(path);
+  }
+
   Future<List<Map<String, dynamic>>> certificates() async {
     final result = await db
         .from('kaisa_resident_certificates')

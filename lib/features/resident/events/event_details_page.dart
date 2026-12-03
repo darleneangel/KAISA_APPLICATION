@@ -316,9 +316,10 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
         register:
             event == null ||
                 _busy ||
+                event.isPast ||
+                event.registrationStatus == 'attended' ||
                 (!event.isRegistered &&
                     (event.registrationMode == 'none' ||
-                        event.isPast ||
                         event.isFull ||
                         !event.isRegistrationOpen))
             ? null
@@ -659,10 +660,11 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
 
   String _registrationLabel(KaisaEvent? event) {
     if (_busy) return 'Saving…';
-    if (event?.isRegistered == true) return 'Cancel registration';
     if (event == null) return 'Register for event';
-    if (event.registrationMode == 'none') return 'Registration not required';
+    if (event.registrationStatus == 'attended') return 'Attended';
     if (event.isPast) return 'Event finished';
+    if (event.isRegistered) return 'Cancel registration';
+    if (event.registrationMode == 'none') return 'Registration not required';
     if (event.isFull) return 'Registration full';
     if (!event.isRegistrationOpen) return 'Registration not open';
     if (event.registrationForm.isEmpty &&

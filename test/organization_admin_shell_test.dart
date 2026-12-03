@@ -69,6 +69,8 @@ void main() {
       await tester.tap(find.text('COMMUNITY OPERATIONS'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Events Management'));
+      expect(find.text('Attendance'), findsOneWidget);
+      expect(find.text('Attendance Management'), findsNothing);
       expect(find.text('Feed & Announcements'), findsNothing);
       allowNavigation = false;
       await tester.tap(find.text('Events Management'));

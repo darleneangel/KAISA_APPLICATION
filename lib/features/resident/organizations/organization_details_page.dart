@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../events/kaisa_events_repository.dart';
+import '../events/show_resident_event_details.dart';
 import '../feed/feed_event_filters.dart';
 import '../widgets/kaisa_resident_design.dart';
 import 'kaisa_organizations_repository.dart';
@@ -344,11 +345,11 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
         ).formatMediumDate(feedManilaTime(event.startsAt)),
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () {
-        final router = GoRouter.of(context);
-        if (widget.inDialog) Navigator.of(context).pop();
-        router.push('/resident/event-details', extra: event.toRouteExtra());
-      },
+      onTap: () => showResidentEventDetails(
+        context,
+        event,
+        onRegistrationChanged: _load,
+      ),
     );
     final about = Column(
       key: _about,

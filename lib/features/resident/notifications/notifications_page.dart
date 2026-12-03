@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../widgets/kaisa_resident_design.dart';
 import '../widgets/kaisa_notification_card.dart';
-import '../widgets/kaisa_responsive_shell.dart';
+import '../widgets/resident_collection_page.dart';
 import 'kaisa_notification_repository.dart';
 
 class NotificationsPage extends StatefulWidget {
@@ -137,229 +137,140 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (yes == true && mounted) await _change(() => _repo.delete(n.id));
   }
 
+  void _filter({bool? unreadOnly, String? category}) {
+    setState(() {
+      if (unreadOnly != null) {
+        _unreadOnly = unreadOnly;
+      } else {
+        _kind = category == 'all' ? null : category;
+      }
+      _expanded = null;
+    });
+    _load();
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final theme = KaisaTypography.theme(context);
-    final inside = KaisaShellScope.isInside(context);
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        backgroundColor: theme.scaffoldBackgroundColor,
-        appBar: inside ? null : AppBar(title: const Text('Notifications')),
-        body: SafeArea(
-          top: !inside,
-          child: RefreshIndicator(
-            onRefresh: () => _load(),
-            child: LayoutBuilder(
-              builder: (context, c) {
-                return ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    c.maxWidth < 600 ? 16 : 32,
-                    24,
-                    c.maxWidth < 600 ? 16 : 32,
-                    32,
-                  ),
-                  children: [
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 960),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Notifications',
-                              style: KaisaTypography.heading(
-                                TextStyle(
-                                  fontSize: c.maxWidth < 600 ? 30 : 38,
-                                  color: theme.colorScheme.onSurface,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _unread == null
-                                  ? 'Stay informed about your community.'
-                                  : '$_unread unread · Stay informed about your community.',
-                              style: KaisaTypography.body(
-                                TextStyle(
-                                  fontSize: 14,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                ChoiceChip(
-                                  label: const Text('All'),
-                                  selected: !_unreadOnly,
-                                  onSelected: _busy
-                                      ? null
-                                      : (_) {
-                                          setState(() {
-                                            _unreadOnly = false;
-                                            _expanded = null;
-                                          });
-                                          _load();
-                                        },
-                                ),
-                                ChoiceChip(
-                                  label: const Text('Unread'),
-                                  selected: _unreadOnly,
-                                  onSelected: _busy
-                                      ? null
-                                      : (_) {
-                                          setState(() {
-                                            _unreadOnly = true;
-                                            _expanded = null;
-                                          });
-                                          _load();
-                                        },
-                                ),
-                                TextButton.icon(
-                                  onPressed:
-                                      _busy || _unread == null || _unread == 0
-                                      ? null
-                                      : () => _change(_repo.markAllRead),
-                                  icon: const Icon(Icons.done_all),
-                                  label: const Text('Mark all as read'),
-                                ),
-                                IconButton(
-                                  tooltip: 'Refresh',
-                                  onPressed: _busy || _loading
-                                      ? null
-                                      : () => _load(),
-                                  icon: const Icon(Icons.refresh),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            DropdownButtonFormField<String>(
-                              initialValue: _kind ?? 'all',
-                              decoration: const InputDecoration(
-                                labelText: 'Category',
-                                border: OutlineInputBorder(),
-                              ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'all',
-                                  child: Text('All categories'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'event',
-                                  child: Text('Events'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'organization',
-                                  child: Text('Organizations'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'verification',
-                                  child: Text('Verification'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'like',
-                                  child: Text('Likes'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'comment',
-                                  child: Text('Comments'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'message',
-                                  child: Text('Messages'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'certificate',
-                                  child: Text('Certificates'),
-                                ),
-                              ],
-                              onChanged: _busy
-                                  ? null
-                                  : (v) {
-                                      setState(() {
-                                        _kind = v == 'all' ? null : v;
-                                        _expanded = null;
-                                      });
-                                      _load();
-                                    },
-                            ),
-                            const SizedBox(height: 20),
-                            if (_loading) const LinearProgressIndicator(),
-                            if (_error != null) ...[
-                              Text(_error!),
-                              TextButton(
-                                onPressed: () => _load(),
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                            if (!_loading && _error == null && _items.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.all(32),
-                                child: Column(
-                                  children: [
-                                    Icon(
-                                      Icons.notifications_none,
-                                      size: 44,
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      'No notifications here',
-                                      style: KaisaTypography.heading(
-                                        const TextStyle(fontSize: 20),
-                                      ),
-                                    ),
-                                    const Text('New updates will appear here.'),
-                                  ],
-                                ),
-                              ),
-                            if (_error == null)
-                              for (final n in _items)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: KaisaNotificationCard(
-                                    key: ValueKey(n.id),
-                                    notification: n,
-                                    expanded: _expanded == n.id,
-                                    busy: _busy || _loading,
-                                    onExpand: () => setState(
-                                      () => _expanded = _expanded == n.id
-                                          ? null
-                                          : n.id,
-                                    ),
-                                    onRead: () =>
-                                        _change(() => _repo.markRead(n.id)),
-                                    onOpen: () => _open(n),
-                                    onDelete: () => _delete(n),
-                                  ),
-                                ),
-                            if (_more &&
-                                !_loading &&
-                                _error == null &&
-                                _items.isNotEmpty)
-                              OutlinedButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => _load(append: true),
-                                child: const Text('Load more'),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
+  Widget build(BuildContext context) => ResidentCollectionPage(
+    title: 'Notifications',
+    description: _unread == null
+        ? 'Updates about your events, memberships, and account.'
+        : '$_unread unread ${_unread == 1 ? 'notification' : 'notifications'}',
+    maxWidth: 960,
+    onRefresh: () => _load(),
+    actions: [
+      FilledButton.tonalIcon(
+        onPressed: _busy || (_unread ?? 0) == 0
+            ? null
+            : () => _change(_repo.markAllRead),
+        icon: const Icon(Icons.done_all),
+        label: const Text('Mark all as read'),
+      ),
+      IconButton(
+        tooltip: 'Refresh notifications',
+        onPressed: _busy || _loading ? null : () => _load(),
+        icon: const Icon(Icons.refresh_rounded),
+      ),
+    ],
+    children: [
+      KaisaResidentCard(
+        padding: const EdgeInsets.all(12),
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('All'),
+                  selected: !_unreadOnly,
+                  onSelected: _busy ? null : (_) => _filter(unreadOnly: false),
+                ),
+                ChoiceChip(
+                  label: const Text('Unread'),
+                  selected: _unreadOnly,
+                  onSelected: _busy ? null : (_) => _filter(unreadOnly: true),
+                ),
+              ],
             ),
-          ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 240),
+              child: DropdownButtonFormField<String>(
+                initialValue: _kind ?? 'all',
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: [
+                  for (final (value, label) in const [
+                    ('all', 'All categories'),
+                    ('event', 'Events'),
+                    ('organization', 'Organizations'),
+                    ('verification', 'Verification'),
+                    ('like', 'Likes'),
+                    ('comment', 'Comments'),
+                    ('message', 'Messages'),
+                    ('certificate', 'Certificates'),
+                  ])
+                    DropdownMenuItem(value: value, child: Text(label)),
+                ],
+                onChanged: _busy
+                    ? null
+                    : (value) {
+                        if (value != null) _filter(category: value);
+                      },
+              ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+      const SizedBox(height: 16),
+      if (_loading)
+        const LinearProgressIndicator(semanticsLabel: 'Loading notifications'),
+      if (_error != null)
+        ResidentCollectionNotice(
+          icon: Icons.error_outline,
+          title: _error!,
+          action: TextButton(
+            onPressed: () => _load(),
+            child: const Text('Try again'),
+          ),
+        )
+      else if (!_loading && _items.isEmpty)
+        ResidentCollectionNotice(
+          icon: Icons.notifications_none_rounded,
+          title: _unreadOnly
+              ? 'No unread notifications'
+              : 'No notifications here',
+          message: _unreadOnly ? null : 'New updates will appear here.',
+        )
+      else ...[
+        for (final notification in _items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: KaisaNotificationCard(
+              key: ValueKey(notification.id),
+              notification: notification,
+              expanded: _expanded == notification.id,
+              busy: _busy || _loading,
+              onExpand: () => setState(
+                () => _expanded = _expanded == notification.id
+                    ? null
+                    : notification.id,
+              ),
+              onRead: () => _change(() => _repo.markRead(notification.id)),
+              onOpen: () => _open(notification),
+              onDelete: () => _delete(notification),
+            ),
+          ),
+        if (_more && !_loading && _items.isNotEmpty)
+          Align(
+            alignment: AlignmentDirectional.center,
+            child: OutlinedButton(
+              onPressed: _busy ? null : () => _load(append: true),
+              child: const Text('Load more'),
+            ),
+          ),
+      ],
+    ],
+  );
 }

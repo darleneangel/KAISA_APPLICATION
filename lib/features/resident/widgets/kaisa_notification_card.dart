@@ -49,9 +49,8 @@ class KaisaNotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = notification;
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = dark ? const Color(0xFF9ED6B3) : KaisaResidentDesign.forest;
-    final surface = scheme.surface;
+    final accent = scheme.primary;
+    final surface = n.isRead ? scheme.surface : scheme.surfaceContainerLow;
     final muted = scheme.onSurfaceVariant;
     final radius = BorderRadius.circular(12);
     return AnimatedSize(
@@ -200,10 +199,6 @@ class KaisaNotificationCard extends StatelessWidget {
                             onPressed: busy ? null : onOpen,
                             icon: const Icon(Icons.arrow_outward, size: 16),
                             label: Text(openLabel),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: KaisaResidentDesign.forest,
-                              foregroundColor: Colors.white,
-                            ),
                           ),
                         if (!n.isRead && onRead != null)
                           TextButton(

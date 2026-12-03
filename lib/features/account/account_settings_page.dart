@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/kaisa_responsive_layout.dart';
 import '../../core/theme/kaisa_theme_controller.dart';
+import 'appearance_mode_picker.dart';
 
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({super.key, this.residentNotifications = false});
@@ -58,7 +58,8 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           .from('kaisa_user_preferences')
           .select()
           .eq('user_id', id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 12));
       if (!mounted || _db.auth.currentUser?.id != id) return;
       setState(() {
         _values = row ?? {};
@@ -76,13 +77,16 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     if (id == null || _saving) return;
     setState(() => _saving = true);
     try {
-      await _db.from('kaisa_user_preferences').upsert({
-        'user_id': id,
-        if (notifications)
-          for (final (key, _, _) in _preferences) key: _values[key] == true,
-        if (!notifications) 'theme_mode': _theme.mode.value.name,
-      });
-      if (!mounted) return;
+      await _db
+          .from('kaisa_user_preferences')
+          .upsert({
+            'user_id': id,
+            if (notifications)
+              for (final (key, _, _) in _preferences) key: _values[key] == true,
+            if (!notifications) 'theme_mode': _theme.mode.value.name,
+          })
+          .timeout(const Duration(seconds: 12));
+      if (!mounted || _db.auth.currentUser?.id != id) return;
       if (notifications) setState(() => _dirty = false);
       ScaffoldMessenger.of(
         context,
@@ -90,9 +94,11 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Could not save account settings. Your device appearance is saved locally.',
+              notifications
+                  ? 'Could not save notification preferences. Try again.'
+                  : 'Could not sync appearance. Your choice is saved on this device.',
             ),
           ),
         );
@@ -115,6 +121,14 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     }
     return Column(
       children: [
+        const ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Issued certificates'),
+          subtitle: Text(
+            'KAISA sends an in-app notice and emails your verified address when a certificate is issued.',
+          ),
+        ),
+        const Divider(),
         for (final (key, label, description) in _preferences) ...[
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -143,18 +157,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     );
   }
 
-  Widget _themeSwatch(ThemeData theme) => Container(
-    width: 26,
-    height: 17,
-    decoration: BoxDecoration(
-      color: theme.scaffoldBackgroundColor,
-      border: Border.all(color: theme.colorScheme.outline),
-      borderRadius: BorderRadius.circular(4),
-    ),
-    alignment: AlignmentDirectional.centerStart,
-    padding: const EdgeInsetsDirectional.only(start: 3),
-    child: Container(width: 7, height: 7, color: theme.colorScheme.primary),
-  );
+  Future<void> _selectAppearance(ThemeMode mode) async {
+    await _theme.change(mode);
+    if (mounted) await _save();
+  }
 
   Widget _appearance() => ValueListenableBuilder<ThemeMode>(
     valueListenable: _theme.mode,
@@ -163,40 +169,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       children: [
         Text('Color theme', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
-        const Text('Choose how KAISA looks on this device.'),
+        const Text(
+          'Choose a theme, or use System Default to follow your device.',
+        ),
         const SizedBox(height: 20),
-        Wrap(
-          spacing: 14,
-          runSpacing: 14,
-          children: [
-            for (final (mode, label, icon) in const [
-              (ThemeMode.light, 'Light', Icons.light_mode_outlined),
-              (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
-              (ThemeMode.system, 'System Default', Icons.settings_brightness),
-            ])
-              ChoiceChip(
-                selected: selected == mode,
-                avatar: Icon(icon),
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 8,
-                  children: [
-                    Text(label),
-                    if (mode != ThemeMode.dark)
-                      _themeSwatch(AppTheme.lightTheme),
-                    if (mode != ThemeMode.light)
-                      _themeSwatch(AppTheme.darkTheme),
-                  ],
-                ),
-                onSelected: _saving
-                    ? null
-                    : (active) async {
-                        if (!active) return;
-                        await _theme.change(mode);
-                        if (mounted) await _save();
-                      },
-              ),
-          ],
+        AppearanceModePicker(
+          selected: selected,
+          onSelected: _saving ? null : _selectAppearance,
         ),
       ],
     ),

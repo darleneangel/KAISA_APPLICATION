@@ -111,6 +111,15 @@ flutter:
         - asset: assets/fonts/Montserrat-Italic.ttf
           style: italic
 
+    - family: MontserratBlack
+      fonts:
+        - asset: assets/fonts/Montserrat-Black.ttf
+    - family: MontserratThin
+      fonts:
+        - asset: assets/fonts/Montserrat-Thin.ttf
+    - family: MontserratThinItalic
+      fonts:
+        - asset: assets/fonts/Montserrat-ThinItalic.ttf
     - family: GreatVibes
       fonts:
         - asset: assets/fonts/GreatVibes-Regular.ttf

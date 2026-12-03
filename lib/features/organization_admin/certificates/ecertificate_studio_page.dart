@@ -1569,31 +1569,28 @@ _TextLayer(
     if (mounted) setState(() => layer.bold = !layer.bold);
   }
 
-  TextStyle _previewStyle(_TextLayer e, double scale) {
-  final String? family = switch (e.font) {
-    'Great Vibes' => 'GreatVibes',
-    'Times New Roman' => 'TimesNewRoman',
-    'Serif' || 'Serif Italic' => 'serif',
-    'Mono' || 'Mono Bold' => 'monospace',
-    'Custom' => _customFontFamily,
-    _ => null,
-  };
+  TextStyle _fontSampleStyle(String font, {required double size, bool bold = false}) {
+    final family = _bundledFamilies[font] ?? switch (font) {
+      'Serif' || 'Serif Italic' => 'TimesNewRoman',
+      'Mono' || 'Mono Bold' => 'monospace',
+      'Custom' => _customFontFamily,
+      _ => 'Inter',
+    };
+    return TextStyle(
+      fontFamily: family,
+      fontSize: size,
+      fontWeight: bold || font == 'Sans Bold' || font == 'Mono Bold'
+          ? FontWeight.w700
+          : FontWeight.w400,
+      fontStyle: font == 'Serif Italic' ? FontStyle.italic : FontStyle.normal,
+    );
+  }
 
-  return TextStyle(
-    fontFamily: family,
-    fontSize: e.size * scale,
-    fontWeight: e.bold ||
-            e.font == 'Sans Bold' ||
-            e.font == 'Mono Bold'
-        ? FontWeight.bold
-        : FontWeight.normal,
-    fontStyle: e.font == 'Serif Italic'
-        ? FontStyle.italic
-        : FontStyle.normal,
-    color: e.color,
-    height: 1.1,
-  );
-}
+  TextStyle _previewStyle(_TextLayer e, double scale) =>
+      _fontSampleStyle(e.font, size: e.size * scale, bold: e.bold).copyWith(
+        color: e.color,
+        height: 1.1,
+      );
 
   PdfColor _pdfColor(Color color) =>
       PdfColor(color.r, color.g, color.b, color.a);
@@ -2200,6 +2197,24 @@ pw.Font _pdfFont(
   }
 
 
+  Future<bool> _uploadCertificateFile(
+    String path,
+    Uint8List bytes,
+    String mimeType,
+  ) async {
+    try {
+      await _supabase.storage.from('kaisa-certificates').uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(contentType: mimeType),
+      );
+      return true;
+    } on StorageException catch (error) {
+      if (error.statusCode == '409' || error.error == 'Duplicate') return false;
+      rethrow;
+    }
+  }
+
   Future<void> _issueToProfiles() async {
     if (_exporting || _recipientDialogOpen || _templatesBusy || _loadingDesign) return;
     final organization = _organizationId;
@@ -2222,7 +2237,7 @@ pw.Font _pdfFont(
       builder: (dialog) => AlertDialog(
         title: const Text('Issue certificates to resident profiles?'),
         content: Text(
-          'Issue ${recipients.length} individual PDFs for $_recipientEventName using the current design. A previously issued PDF from this Studio is kept.',
+          'Issue ${recipients.length} certificates for $_recipientEventName. Each resident receives an image preview, a downloadable PDF, and notifications. Previously issued PDFs are kept.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
@@ -2237,16 +2252,16 @@ pw.Font _pdfFont(
       for (final person in recipients) {
         if (!mounted) break;
         final id = person['user_id'] as String;
-        final path = '$organization/$event/$id.pdf';
-        final bytes = await _makePdf([person['name'] as String]);
-        try {
-          await _supabase.storage.from('kaisa-certificates').uploadBinary(
-            path, bytes, fileOptions: const FileOptions(contentType: 'application/pdf'),
-          );
-        } on StorageException catch (error) {
-          if (error.statusCode != '409' && error.error != 'Duplicate') rethrow;
-        }
-        await _supabase.rpc('kaisa_studio_issue_certificate', params: {
+        final path = '$organization/$event/$id';
+        final pdf = await _makePdf([person['name'] as String]);
+        final uploaded = await _uploadCertificateFile('$path.pdf', pdf, 'application/pdf');
+        final storedPdf = uploaded
+            ? pdf
+            : await _supabase.storage.from('kaisa-certificates').download('$path.pdf');
+        final page = await Printing.raster(storedPdf, pages: const [0], dpi: 120)
+            .first.timeout(const Duration(seconds: 25));
+        await _uploadCertificateFile('$path.png', await page.toPng(), 'image/png');
+        await _supabase.rpc('kaisa_studio_issue_certificate_with_image', params: {
           'p_organization_id': organization,
           'p_event_id': event,
           'p_resident_id': id,
@@ -2254,9 +2269,19 @@ pw.Font _pdfFont(
         issued++;
       }
       if (mounted) setState(() => _message = 'Certificates available in $issued resident profiles.');
+    } on PostgrestException catch (error) {
+      if (mounted) {
+        final reason = switch (error.message) {
+          'KAISA_CERTIFICATE_ISSUANCE_NOT_ALLOWED' => 'Verify the recipient’s attendance and your organization access.',
+          'KAISA_CERTIFICATE_PDF_MISSING' || 'KAISA_CERTIFICATE_IMAGE_MISSING' =>
+            'A certificate file did not reach storage. Try issuing the batch again.',
+          _ => 'The database did not confirm the remaining certificates. Try again to finish the batch.',
+        };
+        setState(() => _message = '$issued of ${recipients.length} issued. $reason');
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => _message = '$issued of ${recipients.length} certificates confirmed. Try again to finish the batch.');
+        setState(() => _message = '$issued of ${recipients.length} issued. Check your connection and try again.');
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -2414,8 +2439,7 @@ pw.Font _pdfFont(
   'Serif Italic',
   'Mono',
   'Mono Bold',
-  'Great Vibes',
-  'Times New Roman',
+  ..._bundledFonts.keys,
   if (_customFontBytes != null) 'Custom',
 ];
     return Column(
@@ -2514,7 +2538,8 @@ pw.Font _pdfFont(
         return DropdownMenuItem<String>(
           value: f,
           child: Text(
-            f == 'Custom' ? 'Uploaded font' : f,
+            f == 'Custom' ? (_customFontName ?? 'Uploaded font') : f,
+            style: _fontSampleStyle(f, size: f == 'Great Vibes' ? 23 : 16),
             overflow: TextOverflow.ellipsis,
           ),
         );
@@ -2549,7 +2574,7 @@ pw.Font _pdfFont(
             IconButton(
               onPressed: _bundledFonts.containsKey(e.font) ? null : _toggleSelectedBold,
               tooltip: _bundledFonts.containsKey(e.font)
-                  ? 'Great Vibes has no native bold face'
+                  ? 'This font uses a fixed weight'
                   : 'Bold',
               icon: Icon(
                 Icons.format_bold,

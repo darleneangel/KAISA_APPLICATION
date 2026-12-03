@@ -6,6 +6,7 @@ import 'kaisa_organization_widgets.dart';
 import 'kaisa_organizations_repository.dart';
 import 'organization_details_page.dart';
 import 'organization_profile_widgets.dart';
+import 'resident_organization_directory_card.dart';
 
 enum _DirectorySort { name, members }
 
@@ -443,170 +444,23 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
     },
   );
 
-  Widget _card(BuildContext context, KaisaOrganization organization) {
-    final text = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final image = OrganizationImage(
-      reference: _profiles[organization.id]?['cover_image'] as String?,
-      icon: kaisaOrganizationIcon(organization.category),
-    );
-    final rating = FutureBuilder<Map<String, dynamic>?>(
-      future: _ratings.putIfAbsent(
-        organization.id,
-        () => _directory.feedback(organization.id),
-      ),
-      builder: (context, snapshot) {
-        final score = snapshot.data?['rating'] as num?;
-        if (score == null) return const SizedBox.shrink();
-        return Chip(
-          visualDensity: VisualDensity.compact,
-          avatar: const Icon(
-            Icons.star_rounded,
-            size: 16,
-            color: Color(0xFF946900),
-          ),
-          label: Text(
-            '${score.toStringAsFixed(1)} (${snapshot.data?['count']})',
-          ),
-          backgroundColor: Theme.of(context).colorScheme.surface,
-        );
-      },
-    );
-    return Card(
-      color: Theme.of(context).colorScheme.surface,
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _openOrganization(organization),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: 144,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  image,
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Color(0xA000301B)],
-                        stops: [.45, 1],
-                      ),
-                    ),
-                  ),
-                  PositionedDirectional(
-                    start: 10,
-                    end: 10,
-                    top: 8,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Chip(
-                        avatar: Icon(
-                          kaisaOrganizationIcon(organization.category),
-                          size: 16,
-                          color: colors.onSurface,
-                        ),
-                        label: Text(
-                          organization.category,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        backgroundColor: Theme.of(context).colorScheme.surface,
-                      ),
-                    ),
-                  ),
-                  PositionedDirectional(end: 10, bottom: 8, child: rating),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    Text(
-                      organization.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleLarge?.copyWith(color: colors.onSurface),
-                    ),
-                    if (organization.location.isNotEmpty)
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.place_outlined,
-                            size: 15,
-                            color: colors.onSurface,
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              organization.location,
-                              style: text.bodySmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    Text(
-                      organization.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall,
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.people_outline,
-                          size: 16,
-                          color: colors.onSurface,
-                        ),
-                        Text(
-                          '${organization.memberCount} members',
-                          style: text.labelMedium,
-                        ),
-                        for (final goal in _goals(organization).take(3))
-                          Chip(
-                            visualDensity: VisualDensity.compact,
-                            label: Text('SDG $goal'),
-                          ),
-                      ],
-                    ),
-                    const Spacer(),
-                    const Divider(height: 1),
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        FilledButton(
-                          onPressed: () => _openOrganization(organization),
-                          child: const Text('View profile'),
-                        ),
-                        if (_following case final followed?)
-                          OrganizationFollowButton(
-                            key: ValueKey(organization.id),
-                            organizationId: organization.id,
-                            following: followed.contains(organization.id),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+  Widget _card(BuildContext context, KaisaOrganization organization) =>
+      ResidentOrganizationDirectoryCard(
+        organization: organization,
+        profile: _profiles[organization.id],
+        rating: _ratings.putIfAbsent(
+          organization.id,
+          () => _directory.feedback(organization.id),
         ),
-      ),
-    );
-  }
+        onOpen: () => _openOrganization(organization),
+        trailingAction: _following == null
+            ? null
+            : OrganizationFollowButton(
+                key: ValueKey(organization.id),
+                organizationId: organization.id,
+                following: _following!.contains(organization.id),
+              ),
+      );
 
   @override
   Widget build(BuildContext context) {

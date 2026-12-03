@@ -1,6 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:printing/printing.dart';
 import '../../../core/theme/kaisa_responsive_layout.dart';
 import '../feed/feed_event_images.dart';
 import '../organizations/organization_profile_widgets.dart';
@@ -11,7 +12,9 @@ import 'kaisa_profile_repository.dart';
 import 'kaisa_profile_widgets.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({super.key, this.showCertificates = false});
+
+  final bool showCertificates;
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
@@ -460,6 +463,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 .join(' · '),
           ),
           Text('Issued · Record ${cert['id']}'),
+          if (path.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _CertificateImage(key: ValueKey(path), path: path),
+            const SizedBox(height: 6),
+          ],
           if (path.isEmpty)
             const Text('A PDF has not been attached to this record.')
           else
@@ -487,7 +495,9 @@ class _ProfilePageState extends State<ProfilePage> {
     bool download,
   ) async {
     try {
-      final bytes = await repo.certificatePdf(path);
+      final bytes = await (download
+          ? repo.certificatePdf(path)
+          : repo.certificateImage(path));
       if (!mounted) return;
       if (download) {
         await FileSaver.instance.saveFile(
@@ -514,10 +524,12 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                   Expanded(
-                    child: PdfPreview(
-                      build: (_) async => bytes,
-                      canChangeOrientation: false,
-                      canChangePageFormat: false,
+                    child: InteractiveViewer(
+                      child: Image.memory(
+                        bytes,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Issued certificate',
+                      ),
                     ),
                   ),
                 ],
@@ -527,7 +539,11 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       }
     } catch (_) {
-      _toast('Could not open the issued PDF. Try again or contact the issuer.');
+      _toast(
+        download
+            ? 'Could not download the issued PDF. Try again or contact the issuer.'
+            : 'This certificate image is unavailable. You can still download the PDF.',
+      );
     }
   }
 
@@ -871,6 +887,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: 5,
+    initialIndex: widget.showCertificates ? 1 : 0,
     child: Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
@@ -943,5 +960,45 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
     ),
+  );
+}
+
+class _CertificateImage extends StatefulWidget {
+  const _CertificateImage({super.key, required this.path});
+  final String path;
+
+  @override
+  State<_CertificateImage> createState() => _CertificateImageState();
+}
+
+class _CertificateImageState extends State<_CertificateImage> {
+  late final _preview = KaisaProfileRepository.instance
+      .certificateImage(widget.path)
+      .timeout(const Duration(seconds: 15));
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
+    future: _preview,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return const Text(
+          'Preview unavailable. You can still download the PDF.',
+        );
+      }
+      final bytes = snapshot.data;
+      if (bytes == null) {
+        return const LinearProgressIndicator(
+          semanticsLabel: 'Loading certificate image',
+        );
+      }
+      return ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640, maxHeight: 410),
+        child: Image.memory(
+          bytes,
+          fit: BoxFit.contain,
+          semanticLabel: 'Issued certificate',
+        ),
+      );
+    },
   );
 }

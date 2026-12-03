@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'kaisa_events_repository.dart';
 
 const _dark = Color(0xFF00301B);
-const _green = Color(0xFF00492C);
 
 const _gold = Color(0xFFFDBC19);
 const _red = Color(0xFFBA1A1A);
@@ -40,6 +39,7 @@ class EventDetailsModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final data = event;
     final strings = MaterialLocalizations.of(context);
     DateTime manila(DateTime timestamp) =>
@@ -318,7 +318,7 @@ class EventDetailsModal extends StatelessWidget {
                                     case final requirement?)
                                   DecoratedBox(
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFFF3D7),
+                                      color: colors.tertiaryContainer,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Padding(
@@ -330,14 +330,15 @@ class EventDetailsModal extends StatelessWidget {
                                           Icon(
                                             section.$2,
                                             size: 18,
-                                            color: const Color(0xFF7B5900),
+                                            color: colors.onTertiaryContainer,
                                           ),
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
                                               '${section.$1}\n$requirement',
-                                              style: const TextStyle(
-                                                color: Color(0xFF5D4200),
+                                              style: TextStyle(
+                                                color:
+                                                    colors.onTertiaryContainer,
                                               ),
                                             ),
                                           ),
@@ -358,7 +359,7 @@ class EventDetailsModal extends StatelessWidget {
                                       ? (data.registeredCount / data.capacity)
                                             .clamp(0.0, 1.0)
                                       : 0,
-                                  color: _green,
+                                  color: colors.primary,
                                   backgroundColor: Theme.of(
                                     context,
                                   ).colorScheme.surfaceContainerHigh,
@@ -383,10 +384,6 @@ class EventDetailsModal extends StatelessWidget {
                                     ),
                                 ],
                                 FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: _dark,
-                                    foregroundColor: Colors.white,
-                                  ),
                                   onPressed: register,
                                   child: Text(registrationLabel),
                                 ),
@@ -403,7 +400,7 @@ class EventDetailsModal extends StatelessWidget {
                               OutlinedButton.icon(
                                 icon: const Icon(Icons.flag_outlined),
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: _red,
+                                  foregroundColor: colors.error,
                                 ),
                                 onPressed: () => showDialog<void>(
                                   context: context,

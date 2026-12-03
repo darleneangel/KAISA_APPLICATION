@@ -131,6 +131,10 @@ Uri? _residentLink(Uri? uri) {
       uri.path == '/resident/organizations') {
     return Uri(path: uri.path);
   }
+  if (uri.path == '/resident/profile' &&
+      uri.queryParameters['tab'] == 'certificates') {
+    return Uri(path: uri.path, queryParameters: {'tab': 'certificates'});
+  }
   final key = switch (uri.path) {
     '/resident/event-details' => 'event',
     '/resident/organization-details' => 'organization',
@@ -376,7 +380,11 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/resident/profile',
-          builder: (context, state) => const ProfilePage(),
+          builder: (context, state) => ProfilePage(
+            key: ValueKey(state.uri.queryParameters['tab']),
+            showCertificates:
+                state.uri.queryParameters['tab'] == 'certificates',
+          ),
         ),
         GoRoute(
           path: '/resident/identity-verification',
