@@ -23,6 +23,7 @@ class EventDetailsPage extends StatefulWidget {
     required this.capacity,
     this.inDialog = false,
     this.coverAsset,
+    this.coverImageUrl,
     this.openOrganizer,
     this.onRegistrationChanged,
   });
@@ -31,6 +32,7 @@ class EventDetailsPage extends StatefulWidget {
   final int participants, capacity;
   final bool inDialog;
   final String? coverAsset;
+  final String? coverImageUrl;
   final VoidCallback? openOrganizer;
   final VoidCallback? onRegistrationChanged;
   @override
@@ -143,6 +145,7 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
       return;
     }
     final cancel = event.isRegistered;
+    var answers = <String, String>{};
     if (!cancel) {
       setState(() => _busy = true);
       Map<String, dynamic>? details;
@@ -161,9 +164,9 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
         _notice('This event is no longer available for registration.');
         return;
       }
-      final requirement = eventRegistrationRequirement(
-        details['instructions'] as String?,
-      );
+      final requirement = event.registrationForm.isEmpty
+          ? eventRegistrationRequirement(details['instructions'] as String?)
+          : null;
       if (requirement != null) {
         final email = details['contact_email'] as String?;
         await showDialog<void>(
@@ -182,6 +185,14 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
           ),
         );
         return;
+      }
+      if (event.registrationForm.isNotEmpty) {
+        final submitted = await showDialog<Map<String, String>>(
+          context: context,
+          builder: (_) => _EventRegistrationFormDialog(event: event),
+        );
+        if (submitted == null || !mounted) return;
+        answers = submitted;
       }
     }
     final confirmed = await showDialog<bool>(
@@ -215,7 +226,10 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
       if (cancel) {
         await KaisaEventsRepository.instance.cancel(event.id);
       } else {
-        await KaisaEventsRepository.instance.register(event.id);
+        await KaisaEventsRepository.instance.register(
+          event.id,
+          answers: answers,
+        );
       }
       widget.onRegistrationChanged?.call();
       await _reload();
@@ -286,6 +300,11 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
       return EventDetailsModal(
         title: event?.title ?? widget.title,
         coverAsset: widget.coverAsset,
+        coverImageUrl:
+            KaisaEventsRepository.instance.coverImageUrl(
+              event?.coverImagePath,
+            ) ??
+            widget.coverImageUrl,
         openOrganizer: widget.openOrganizer,
         event: event,
         info: _eventInfo,
@@ -293,26 +312,15 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
         loading: _loading,
         error: _error,
         retry: _reload,
-        registrationLabel: _busy
-            ? 'Saving…'
-            : event?.isRegistered == true
-            ? 'Cancel registration'
-            : event?.isPast == true
-            ? 'Event finished'
-            : event?.isFull == true
-            ? 'Registration full'
-            : eventRegistrationRequirement(
-                    _eventInfo?['instructions'] as String?,
-                  ) !=
-                  null
-            ? 'View registration requirements'
-            : _tier2
-            ? 'Register for event'
-            : 'Get Tier 2 verified',
+        registrationLabel: _registrationLabel(event),
         register:
             event == null ||
                 _busy ||
-                (!event.isRegistered && (event.isPast || event.isFull))
+                (!event.isRegistered &&
+                    (event.registrationMode == 'none' ||
+                        event.isPast ||
+                        event.isFull ||
+                        !event.isRegistrationOpen))
             ? null
             : _changeRegistration,
       );
@@ -387,6 +395,24 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                             icon: Icons.celebration_outlined,
                           ),
                           const SizedBox(height: 22),
+                          if (KaisaEventsRepository.instance.coverImageUrl(
+                                event.coverImagePath,
+                              )
+                              case final coverUrl?)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 20),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Image.network(
+                                  coverUrl,
+                                  height: 210,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                            ),
                           const KaisaResidentSectionHeading(
                             title: 'Event information',
                             subtitle: 'Everything you need before joining.',
@@ -418,6 +444,17 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                   label: 'Location',
                                   value: event.location,
                                 ),
+                                if (event.assemblyVenue.isNotEmpty) ...[
+                                  const Divider(
+                                    color: KaisaResidentDesign.border,
+                                    height: 28,
+                                  ),
+                                  _DetailRow(
+                                    icon: Icons.place_outlined,
+                                    label: 'Assembly venue',
+                                    value: event.assemblyVenue,
+                                  ),
+                                ],
                                 const Divider(
                                   color: KaisaResidentDesign.border,
                                   height: 28,
@@ -431,6 +468,14 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                             ),
                           ),
                           const SizedBox(height: 22),
+                          if (event.objectives.isNotEmpty) ...[
+                            const KaisaResidentSectionHeading(
+                              title: 'Bayanihan objectives',
+                            ),
+                            const SizedBox(height: 12),
+                            KaisaResidentCard(child: Text(event.objectives)),
+                            const SizedBox(height: 22),
+                          ],
                           const KaisaResidentSectionHeading(
                             title: 'Participation',
                           ),
@@ -450,7 +495,9 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                     const SizedBox(width: 9),
                                     Expanded(
                                       child: Text(
-                                        '${event.registeredCount} of ${event.capacity} registered',
+                                        event.registrationMode == 'none'
+                                            ? 'Online registration is not required'
+                                            : '${event.registeredCount} of ${event.capacity} registered',
                                         style: TextStyle(
                                           color: Theme.of(
                                             context,
@@ -460,7 +507,9 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                       ),
                                     ),
                                     Text(
-                                      event.isFull
+                                      event.registrationMode == 'none'
+                                          ? 'Open event'
+                                          : event.isFull
                                           ? 'Full'
                                           : '${event.capacity - event.registeredCount} open',
                                       style: TextStyle(
@@ -473,17 +522,47 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                   ],
                                 ),
                                 const SizedBox(height: 15),
-                                LinearProgressIndicator(
-                                  value: event.capacity <= 0
-                                      ? 0
-                                      : (event.registeredCount / event.capacity)
-                                            .clamp(0.0, 1.0),
-                                  minHeight: 8,
-                                  color: Theme.of(context).colorScheme.primary,
-                                  backgroundColor: Theme.of(
-                                    context,
-                                  ).colorScheme.surfaceContainerHigh,
-                                ),
+                                if (event.registrationMode != 'none')
+                                  LinearProgressIndicator(
+                                    value: event.capacity <= 0
+                                        ? 0
+                                        : (event.registeredCount /
+                                                  event.capacity)
+                                              .clamp(0.0, 1.0),
+                                    minHeight: 8,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    backgroundColor: Theme.of(
+                                      context,
+                                    ).colorScheme.surfaceContainerHigh,
+                                  ),
+                                if (event.audience == 'Members only') ...[
+                                  const SizedBox(height: 12),
+                                  const Text(
+                                    'Registration is limited to approved organization members.',
+                                  ),
+                                ],
+                                if (event.registrationForm.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'Registration form · ${event.registrationForm.length} question(s)',
+                                    style: TextStyle(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  for (final field in event.registrationForm)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 5),
+                                      child: Text(
+                                        '• ${field['label'] ?? 'Question'}'
+                                        '${field['required'] == true ? ' (required)' : ''}',
+                                      ),
+                                    ),
+                                ],
                                 if (event.isRegistered) ...[
                                   const SizedBox(height: 15),
                                   Row(
@@ -534,8 +613,11 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                               ),
                               onPressed:
                                   _busy ||
-                                      (event.isPast && !event.isRegistered) ||
-                                      (event.isFull && !event.isRegistered)
+                                      (!event.isRegistered &&
+                                          (event.registrationMode == 'none' ||
+                                              event.isPast ||
+                                              event.isFull ||
+                                              !event.isRegistrationOpen))
                                   ? null
                                   : _changeRegistration,
                               icon: Icon(
@@ -550,8 +632,12 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                     ? 'Cancel registration'
                                     : event.isPast
                                     ? 'Event finished'
+                                    : event.registrationMode == 'none'
+                                    ? 'Registration not required'
                                     : event.isFull
                                     ? 'Registration full'
+                                    : !event.isRegistrationOpen
+                                    ? 'Registration not open'
                                     : _tier2
                                     ? 'Register for event'
                                     : 'Get Tier 2 verified',
@@ -570,6 +656,140 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
       ),
     );
   }
+
+  String _registrationLabel(KaisaEvent? event) {
+    if (_busy) return 'Saving…';
+    if (event?.isRegistered == true) return 'Cancel registration';
+    if (event == null) return 'Register for event';
+    if (event.registrationMode == 'none') return 'Registration not required';
+    if (event.isPast) return 'Event finished';
+    if (event.isFull) return 'Registration full';
+    if (!event.isRegistrationOpen) return 'Registration not open';
+    if (event.registrationForm.isEmpty &&
+        eventRegistrationRequirement(_eventInfo?['instructions'] as String?) !=
+            null) {
+      return 'View registration requirements';
+    }
+    return _tier2 ? 'Register for event' : 'Get Tier 2 verified';
+  }
+}
+
+class _EventRegistrationFormDialog extends StatefulWidget {
+  const _EventRegistrationFormDialog({required this.event});
+
+  final KaisaEvent event;
+
+  @override
+  State<_EventRegistrationFormDialog> createState() =>
+      _EventRegistrationFormDialogState();
+}
+
+class _EventRegistrationFormDialogState
+    extends State<_EventRegistrationFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final Map<String, TextEditingController> _controllers = {};
+  final Map<String, String?> _choices = {};
+
+  @override
+  void initState() {
+    super.initState();
+    for (final field in widget.event.registrationForm) {
+      final id = '${field['id']}';
+      if (field['type'] == 'yes_no') {
+        _choices[id] = null;
+      } else {
+        _controllers[id] = TextEditingController();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final answers = <String, String>{};
+    for (final field in widget.event.registrationForm) {
+      final id = '${field['id']}';
+      answers[id] = field['type'] == 'yes_no'
+          ? (_choices[id] ?? '')
+          : _controllers[id]!.text.trim();
+    }
+    Navigator.pop(context, answers);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Event registration form'),
+    content: SizedBox(
+      width: 520,
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final field in widget.event.registrationForm) ...[
+                if (field['type'] == 'yes_no')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _choices['${field['id']}'],
+                      decoration: InputDecoration(
+                        labelText:
+                            '${field['label']}${field['required'] == true ? ' *' : ''}',
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'Yes', child: Text('Yes')),
+                        DropdownMenuItem(value: 'No', child: Text('No')),
+                      ],
+                      validator: (value) =>
+                          field['required'] == true &&
+                              (value == null || value.isEmpty)
+                          ? 'Please select an answer.'
+                          : null,
+                      onChanged: (value) =>
+                          setState(() => _choices['${field['id']}'] = value),
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: TextFormField(
+                      controller: _controllers['${field['id']}'],
+                      maxLines: field['type'] == 'long_text' ? 4 : 1,
+                      maxLength: field['type'] == 'long_text' ? 2000 : 250,
+                      decoration: InputDecoration(
+                        labelText:
+                            '${field['label']}${field['required'] == true ? ' *' : ''}',
+                        border: const OutlineInputBorder(),
+                      ),
+                      validator: (value) =>
+                          field['required'] == true &&
+                              (value?.trim().isEmpty ?? true)
+                          ? 'This answer is required.'
+                          : null,
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Continue')),
+    ],
+  );
 }
 
 class _DetailRow extends StatelessWidget {

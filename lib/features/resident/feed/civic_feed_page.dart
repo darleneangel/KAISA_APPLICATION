@@ -1121,6 +1121,9 @@ class _EventCard extends StatelessWidget {
         ? colors.onErrorContainer
         : Colors.white;
     final coverAsset = feedEventCoverAsset(event.id);
+    final coverImageUrl = KaisaEventsRepository.instance.coverImageUrl(
+      event.coverImagePath,
+    );
     final router = GoRouter.of(context);
     void openOrganizer() {
       final organization = organizer;
@@ -1157,6 +1160,7 @@ class _EventCard extends StatelessWidget {
                   organization: event.organization,
                   category: event.category,
                   description: event.description,
+                  coverImageUrl: coverImageUrl,
                   date: date,
                   time: time,
                   location: event.location,
@@ -1204,18 +1208,37 @@ class _EventCard extends StatelessWidget {
               gradient: KaisaResidentDesign.heroGradient,
             ),
           ),
-          Image.asset(
-            coverAsset,
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
-            errorBuilder: (context, error, stackTrace) => const Center(
-              child: Icon(
-                Icons.event_available_outlined,
-                color: Colors.white,
-                size: 44,
+          if (coverImageUrl != null)
+            Image.network(
+              coverImageUrl,
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+              errorBuilder: (context, error, stackTrace) => Image.asset(
+                coverAsset,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (context, error, stackTrace) => const Center(
+                  child: Icon(
+                    Icons.event_available_outlined,
+                    color: Colors.white,
+                    size: 44,
+                  ),
+                ),
+              ),
+            )
+          else
+            Image.asset(
+              coverAsset,
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+              errorBuilder: (context, error, stackTrace) => const Center(
+                child: Icon(
+                  Icons.event_available_outlined,
+                  color: Colors.white,
+                  size: 44,
+                ),
               ),
             ),
-          ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(

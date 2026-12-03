@@ -13,6 +13,7 @@ class EventDetailsModal extends StatelessWidget {
     super.key,
     required this.title,
     required this.coverAsset,
+    this.coverImageUrl,
     required this.event,
     required this.info,
     required this.feedback,
@@ -26,6 +27,7 @@ class EventDetailsModal extends StatelessWidget {
 
   final String title;
   final String? coverAsset;
+  final String? coverImageUrl;
   final KaisaEvent? event;
   final Map<String, dynamic>? info;
   final List<Map<String, dynamic>>? feedback;
@@ -55,47 +57,61 @@ class EventDetailsModal extends StatelessWidget {
         children: [
           ListView(
             children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: _dark,
-                  image: coverAsset == null
-                      ? null
-                      : DecorationImage(
-                          image: AssetImage(coverAsset!),
-                          fit: BoxFit.cover,
-                        ),
-                ),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 200),
-                  padding: const EdgeInsets.fromLTRB(24, 60, 24, 24),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x5500301B), _dark],
-                    ),
-                  ),
-                  alignment: AlignmentDirectional.bottomStart,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (data != null)
-                        Text(
-                          data.category,
-                          style: TextStyle(
-                            color: _gold,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      const SizedBox(height: 8),
-                      Text(
-                        title,
-                        style: Theme.of(context).textTheme.headlineLarge
-                            ?.copyWith(color: Colors.white, fontSize: 25),
+              Container(
+                height: 220,
+                constraints: const BoxConstraints(minHeight: 200),
+                color: _dark,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (coverImageUrl case final imageUrl?)
+                      Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      )
+                    else if (coverAsset case final asset?)
+                      Image.asset(
+                        asset,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
-                    ],
-                  ),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x5500301B), _dark],
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.bottomStart,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 60, 24, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (data != null)
+                              Text(
+                                data.category,
+                                style: const TextStyle(
+                                  color: _gold,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            const SizedBox(height: 8),
+                            Text(
+                              title,
+                              style: Theme.of(context).textTheme.headlineLarge
+                                  ?.copyWith(color: Colors.white, fontSize: 25),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (loading)
@@ -172,8 +188,10 @@ class EventDetailsModal extends StatelessWidget {
                                     (
                                       Icons.place_outlined,
                                       'Assembly venue',
-                                      briefing['Assembly venue'] ??
-                                          data.location,
+                                      data.assemblyVenue.isNotEmpty
+                                          ? data.assemblyVenue
+                                          : briefing['Assembly venue'] ??
+                                                data.location,
                                     ),
                                   ])
                                     SizedBox(
@@ -220,20 +238,12 @@ class EventDetailsModal extends StatelessWidget {
                                     ? 'No description provided.'
                                     : data.description,
                               ),
-                              for (final section in [
-                                ('Goals', Icons.flag_outlined),
-                                ('Intended participants', Icons.people_outline),
-                                (
-                                  'Required attire or items to bring',
-                                  Icons.checkroom_outlined,
-                                ),
-                                ('Important instructions', Icons.info_outline),
-                              ]) ...[
+                              if (data.objectives.isNotEmpty) ...[
                                 const Divider(height: 24),
                                 Row(
                                   children: [
                                     Icon(
-                                      section.$2,
+                                      Icons.flag_outlined,
                                       size: 17,
                                       color: Theme.of(
                                         context,
@@ -242,7 +252,7 @@ class EventDetailsModal extends StatelessWidget {
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
-                                        section.$1,
+                                        'Bayanihan objectives',
                                         style: Theme.of(
                                           context,
                                         ).textTheme.titleSmall,
@@ -250,11 +260,45 @@ class EventDetailsModal extends StatelessWidget {
                                     ),
                                   ],
                                 ),
-                                Text(
-                                  briefing[section.$1] ??
-                                      'No information provided.',
-                                ),
+                                Text(data.objectives),
                               ],
+                              for (final section in [
+                                ('Goals', Icons.flag_outlined),
+                                ('Intended participants', Icons.people_outline),
+                                (
+                                  'Required attire or items to bring',
+                                  Icons.checkroom_outlined,
+                                ),
+                                ('Important instructions', Icons.info_outline),
+                              ])
+                                if (section.$1 != 'Goals' ||
+                                    data.objectives.isEmpty) ...[
+                                  const Divider(height: 24),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        section.$2,
+                                        size: 17,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurface,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          section.$1,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleSmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Text(
+                                    briefing[section.$1] ??
+                                        'No information provided.',
+                                  ),
+                                ],
                             ],
                           );
                           final actions = _ModalPanel(
@@ -301,27 +345,52 @@ class EventDetailsModal extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                              Text(
-                                '${data.registeredCount} of ${data.capacity} registered',
-                              ),
-                              LinearProgressIndicator(
-                                value: data.capacity > 0
-                                    ? (data.registeredCount / data.capacity)
-                                          .clamp(0.0, 1.0)
-                                    : 0,
-                                color: _green,
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.surfaceContainerHigh,
-                              ),
-                              FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: _dark,
-                                  foregroundColor: Colors.white,
+                              if (data.registrationMode == 'none')
+                                const Text(
+                                  'Online registration is not required for this event.',
+                                )
+                              else ...[
+                                Text(
+                                  '${data.registeredCount} of ${data.capacity} registered',
                                 ),
-                                onPressed: register,
-                                child: Text(registrationLabel),
-                              ),
+                                LinearProgressIndicator(
+                                  value: data.capacity > 0
+                                      ? (data.registeredCount / data.capacity)
+                                            .clamp(0.0, 1.0)
+                                      : 0,
+                                  color: _green,
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainerHigh,
+                                ),
+                                if (data.audience == 'Members only')
+                                  const Text(
+                                    'Registration is limited to approved organization members.',
+                                  ),
+                                if (data.registrationForm.isNotEmpty) ...[
+                                  const Divider(),
+                                  Text(
+                                    'Required registration form · '
+                                    '${data.registrationForm.length} question(s)',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleSmall,
+                                  ),
+                                  for (final field in data.registrationForm)
+                                    Text(
+                                      '• ${field['label'] ?? 'Question'}'
+                                      '${field['required'] == true ? ' (required)' : ''}',
+                                    ),
+                                ],
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: _dark,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  onPressed: register,
+                                  child: Text(registrationLabel),
+                                ),
+                              ],
                               if (contact.isNotEmpty) ...[
                                 const Divider(),
                                 Text(

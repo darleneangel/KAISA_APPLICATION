@@ -39,16 +39,35 @@ class KaisaEvent {
     required this.capacity,
     required this.registeredCount,
     required this.registrationStatus,
+    this.objectives = '',
+    this.assemblyVenue = '',
+    this.audience = 'Public',
+    this.registrationMode = 'instant',
+    this.registrationOpensAt,
+    this.registrationClosesAt,
+    this.registrationForm = const [],
+    this.coverImagePath,
   });
   final String id, title, organization, category, description, location;
+  final String objectives, assemblyVenue, audience, registrationMode;
   final DateTime startsAt, endsAt;
+  final DateTime? registrationOpensAt, registrationClosesAt;
   final int capacity, registeredCount;
   final String? registrationStatus;
+  final List<Map<String, dynamic>> registrationForm;
+  final String? coverImagePath;
 
-  bool get isFull => registeredCount >= capacity;
+  bool get isFull => registrationMode != 'none' && registeredCount >= capacity;
   bool get isRegistered =>
       registrationStatus == 'registered' || registrationStatus == 'attended';
   bool get isPast => endsAt.isBefore(DateTime.now());
+  bool get isRegistrationOpen =>
+      registrationMode != 'none' &&
+      !isPast &&
+      (registrationOpensAt == null ||
+          !DateTime.now().isBefore(registrationOpensAt!)) &&
+      (registrationClosesAt == null ||
+          DateTime.now().isBefore(registrationClosesAt!));
   String get dateLabel =>
       '${_month(startsAt.month)} ${startsAt.day}, ${startsAt.year}';
   String get timeLabel => '${_clock(startsAt)} – ${_clock(endsAt)}';
@@ -88,12 +107,29 @@ class KaisaEvent {
     organization: '${v['organization_name'] ?? 'KAISA'}',
     category: '${v['category'] ?? 'Community'}',
     description: '${v['description'] ?? ''}',
+    objectives: '${v['objectives'] ?? ''}',
+    assemblyVenue: '${v['assembly_venue'] ?? ''}',
     location: '${v['location'] ?? ''}',
     startsAt: DateTime.parse('${v['starts_at']}').toLocal(),
     endsAt: DateTime.parse('${v['ends_at']}').toLocal(),
     capacity: (v['capacity'] as num).toInt(),
     registeredCount: (v['registered_count'] as num).toInt(),
     registrationStatus: v['my_status']?.toString(),
+    audience: '${v['audience'] ?? 'Public'}',
+    registrationMode: '${v['registration_mode'] ?? 'instant'}',
+    registrationOpensAt: DateTime.tryParse(
+      v['registration_opens_at']?.toString() ?? '',
+    )?.toLocal(),
+    registrationClosesAt: DateTime.tryParse(
+      v['registration_closes_at']?.toString() ?? '',
+    )?.toLocal(),
+    registrationForm: v['registration_form'] is List
+        ? (v['registration_form'] as List)
+              .whereType<Map>()
+              .map((field) => Map<String, dynamic>.from(field))
+              .toList()
+        : const [],
+    coverImagePath: v['cover_image_path']?.toString(),
   );
 
   Map<String, dynamic> toRouteExtra() => {
@@ -107,21 +143,32 @@ class KaisaEvent {
     'location': location,
     'participants': registeredCount,
     'capacity': capacity,
+    'objectives': objectives,
+    'assembly_venue': assemblyVenue,
+    'cover_image_path': coverImagePath,
   };
 }
 
 class KaisaEventsRepository {
   KaisaEventsRepository._();
   static final instance = KaisaEventsRepository._();
-  final _client = Supabase.instance.client;
+  SupabaseClient get _client => Supabase.instance.client;
+
+  String? coverImageUrl(String? path) {
+    if (path == null || path.isEmpty) return null;
+    return _client.storage.from('kaisa-event-covers').getPublicUrl(path);
+  }
 
   Future<Set<String>?> savedEvents() async {
     try {
       final saved = <String>{};
       const pageSize = 250;
       for (var offset = 0; ; offset += pageSize) {
-        final rows = await _client.from('kaisa_saved_events')
-            .select('event_id').order('event_id').range(offset, offset + pageSize - 1);
+        final rows = await _client
+            .from('kaisa_saved_events')
+            .select('event_id')
+            .order('event_id')
+            .range(offset, offset + pageSize - 1);
         saved.addAll(rows.map((row) => row['event_id'] as String));
         if (rows.length < pageSize) return saved;
       }
@@ -230,8 +277,14 @@ class KaisaEventsRepository {
   }
 
   Future<bool> isTier2() async => await _client.rpc('kaisa_is_tier2') == true;
-  Future<void> register(String eventId) async {
-    await _client.rpc('kaisa_register_event', params: {'p_event_id': eventId});
+  Future<void> register(
+    String eventId, {
+    Map<String, String> answers = const {},
+  }) async {
+    await _client.rpc(
+      'kaisa_register_event',
+      params: {'p_event_id': eventId, 'p_answers': answers},
+    );
   }
 
   Future<void> cancel(String eventId) async {

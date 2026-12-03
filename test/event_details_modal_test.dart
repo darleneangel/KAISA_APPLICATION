@@ -25,6 +25,43 @@ void main() {
     );
   });
 
+  test('maps database-backed event details and registration forms', () {
+    final event = KaisaEvent.fromJson({
+      'id': 'event-1',
+      'title': 'Community cleanup',
+      'organization_name': 'Cavite Volunteers',
+      'category': 'Environment',
+      'description': 'Join the cleanup.',
+      'objectives': 'Improve the shoreline.',
+      'assembly_venue': 'North gate',
+      'location': 'Samonte Park',
+      'starts_at': '2027-02-01T01:00:00Z',
+      'ends_at': '2027-02-01T03:00:00Z',
+      'capacity': 40,
+      'registered_count': 3,
+      'my_status': null,
+      'audience': 'Members only',
+      'registration_mode': 'instant',
+      'registration_opens_at': '2027-01-20T01:00:00Z',
+      'registration_closes_at': '2027-02-01T01:00:00Z',
+      'registration_form': [
+        {
+          'id': 'participant_name',
+          'label': 'Full name',
+          'type': 'short_text',
+          'required': true,
+        },
+      ],
+      'cover_image_path': 'organization/event.jpg',
+    });
+
+    expect(event.objectives, 'Improve the shoreline.');
+    expect(event.assemblyVenue, 'North gate');
+    expect(event.audience, 'Members only');
+    expect(event.registrationForm.single['label'], 'Full name');
+    expect(event.coverImagePath, 'organization/event.jpg');
+  });
+
   testWidgets('shows the briefing, top feedback, report form and close button', (
     tester,
   ) async {
@@ -40,6 +77,17 @@ void main() {
       category: 'Environment',
       description: 'Join a shoreline cleanup.',
       location: 'Samonte Park',
+      objectives: 'Clear the shoreline',
+      assemblyVenue: 'North gate',
+      audience: 'Members only',
+      registrationForm: const [
+        {
+          'id': 'participant_name',
+          'label': 'Full name',
+          'type': 'short_text',
+          'required': true,
+        },
+      ],
       startsAt: DateTime.utc(2026, 12, 3, 1),
       endsAt: DateTime.utc(2026, 12, 3, 3),
       capacity: 40,
@@ -107,6 +155,15 @@ void main() {
     expect(organizerOpened, isTrue);
     expect(find.text('North gate'), findsOneWidget);
     expect(find.text('Clear the shoreline'), findsOneWidget);
+    expect(find.text('• Full name (required)'), findsOneWidget);
+    expect(
+      find.text('Required registration form · 1 question(s)'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Registration is limited to approved organization members.'),
+      findsOneWidget,
+    );
     expect(find.text('Local volunteers'), findsOneWidget);
     expect(find.text('Gloves and boots'), findsOneWidget);
     expect(find.text('Arrive early'), findsOneWidget);
@@ -119,6 +176,8 @@ void main() {
       findsOneWidget,
     );
 
+    await tester.ensureVisible(find.text('Submit private report'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Submit private report'));
     await tester.pumpAndSettle();
     expect(find.text('Report category'), findsOneWidget);
