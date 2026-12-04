@@ -14,6 +14,7 @@ import '../../features/lgu_admin/operations/event_monitoring_page.dart';
 import '../../features/lgu_admin/operations/lgu_reports_page.dart';
 import '../../features/lgu_admin/operations/lgu_audit_logs_page.dart';
 import '../../features/lgu_admin/operations/lgu_settings_page.dart';
+import '../../features/lgu_admin/operations/organization_monitoring_page.dart';
 
 import '../../features/lgu_admin/it/account_management_page.dart';
 import '../../features/lgu_admin/it/roles_permissions_page.dart';
@@ -514,15 +515,10 @@ final appRouter = GoRouter(
         ),
 
         GoRoute(
-          path: '/lgu-admin/verification/organizations',
-          builder: (context, state) => lguPreviewEnabled
-              ? const OrganizationRegistryPreviewPage()
-              : const LguPlannedModulePage(
-                  title: 'Organization Registry',
-                  description:
-                      'Transfer of live registry access requires backend authorization changes. Existing registry remains with Operations during transition.',
-                ),
-        ),
+  path: '/lgu-admin/verification/organizations',
+  builder: (context, state) =>
+      const CommunityOrganizationRegistryPage(),
+),
 
         GoRoute(
           path: '/lgu-admin/verification/assignments',
@@ -536,13 +532,10 @@ final appRouter = GoRouter(
         ),
 
         GoRoute(
-          path: '/lgu-admin/operations/organization-monitoring',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'Organization Monitoring',
-            description:
-                'Read-only organization monitoring will be implemented separately from registry administration.',
-          ),
-        ),
+  path: '/lgu-admin/operations/organization-monitoring',
+  builder: (context, state) =>
+      const OrganizationMonitoringPage(),
+),
 
         GoRoute(
           path: '/lgu-admin/operations/moderation',
