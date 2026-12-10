@@ -1,13 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../dashboard/lgu_it_dashboard_page.dart';
-import '../verification/resident_directory_page.dart';
-import '../verification/identity_verification_preview_page.dart';
-import '../verification/organization_registry_preview_page.dart';
-import '../verification/admin_assignments_preview_page.dart';
 import '../../../shared/models/lgu_admin_role.dart';
 
 // KAISA | LGU shared layout. Planned modules are explicitly non-operational.
@@ -501,10 +496,6 @@ class LguAdminShell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(15),
               ),
               onSelected: (value) async {
-                if (value == 'preview' && lguPreviewEnabled) {
-                  context.go('/lgu-admin-preview');
-                  return;
-                }
                 if (value == 'settings') {
                   context.go('/lgu-admin/account-settings');
                   return;
@@ -559,9 +550,6 @@ class LguAdminShell extends StatelessWidget {
                       style: const TextStyle(color: _muted, fontSize: 12),
                     ),
                   ),
-                if (lguPreviewEnabled)
-                  const PopupMenuItem<String>(value: 'preview',
-                    child: Text('Developer preview')),
                 const PopupMenuDivider(),
 
                 const PopupMenuItem<String>(
@@ -663,8 +651,7 @@ class _PreviewUnavailable extends StatelessWidget {
 }
 
 
-const bool lguPreviewEnabled = kDebugMode &&
-    bool.fromEnvironment('USE_MOCK_DATA', defaultValue: true);
+const bool lguPreviewEnabled = false;
 
 String _roleLabel(LguAdminRole role) => switch (role) {
   LguAdminRole.it => 'Systems Administrator',
@@ -700,87 +687,3 @@ class LguPlannedModulePage extends StatelessWidget {
   ));
 }
 
-/// Isolated debug navigation preview. No existing administrative page is mounted.
-class LguDeveloperPreviewPage extends StatefulWidget {
-  const LguDeveloperPreviewPage({super.key});
-  @override
-  State<LguDeveloperPreviewPage> createState() => _LguDeveloperPreviewPageState();
-}
-
-class _LguDeveloperPreviewPageState extends State<LguDeveloperPreviewPage> {
-  LguAdminRole _role = LguAdminRole.verification;
-  String? _selected;
-  List<_NavItem> get _items => (switch (_role) {
-    LguAdminRole.it => LguAdminShell._itItems,
-    LguAdminRole.verification => LguAdminShell._verificationItems,
-    LguAdminRole.operations => LguAdminShell._operationsItems,
-  }).where((item) => !item.group.startsWith('LEGACY')).toList();
-
-  @override
-  Widget build(BuildContext context) {
-    if (!lguPreviewEnabled) return const SizedBox.shrink();
-    final selected = _items.firstWhere((item) => item.path == _selected,
-      orElse: () => _items.first);
-    final desktop = MediaQuery.sizeOf(context).width >= 1000;
-    Widget navigation(bool mobile, BuildContext navContext) => Material(color: _forest, child: SafeArea(
-      child: ListView(padding: const EdgeInsets.all(12), children: [
-        const Text('KAISA', style: TextStyle(color: Colors.white,
-          fontSize: 26, fontWeight: FontWeight.bold)),
-        const Text('LGU DEVELOPER PREVIEW', style: TextStyle(color: _yellow, fontSize: 12)),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<LguAdminRole>(
-          initialValue: _role, isExpanded: true, dropdownColor: Colors.white,
-          decoration: const InputDecoration(filled: true, fillColor: Colors.white),
-          items: [for (final role in LguAdminRole.values)
-            DropdownMenuItem(value: role, child: Text(_roleLabel(role),
-              style: const TextStyle(color: _ink, fontSize: 13)))],
-          onChanged: (role) {
-            if (role == null) return;
-            setState(() { _role = role; _selected = null; });
-          },
-        ),
-        for (var i = 0; i < _items.length; i++) ...[
-          if (i == 0 || _items[i].group != _items[i-1].group)
-            _sectionHeading(_items[i].group),
-          ListTile(dense: true, selected: selected.path == _items[i].path,
-            selectedTileColor: _deep, selectedColor: _yellow,
-            textColor: Colors.white, iconColor: const Color(0xFFBCD8C5),
-            leading: Icon(_items[i].icon), title: Text(_items[i].title),
-            onTap: () {
-              setState(() => _selected = _items[i].path);
-              if (mobile) Navigator.of(navContext).pop();
-            }),
-        ],
-      ]),
-    ));
-    return Scaffold(backgroundColor: _paper,
-      appBar: AppBar(title: const Text('LGU developer preview'), actions: [
-        TextButton(onPressed: () => context.go('/resident/home'),
-          child: const Text('Exit preview')),
-      ]),
-      drawer: desktop ? null : Drawer(child: Builder(builder: (drawerContext) =>
-        // The route is not changed by selecting preview modules.
-        navigation(true, drawerContext))),
-      body: Row(children: [
-        if (desktop) SizedBox(width: 280, child: navigation(false, context)),
-        Expanded(child: selected.path == '/lgu-admin/verification/applications'
-          ? const IdentityVerificationPreviewPage()
-          : selected.path == '/lgu-admin/verification/organizations'
-          ? const OrganizationRegistryPreviewPage()
-          : selected.path == '/lgu-admin/verification/assignments'
-          ? const AdminAssignmentsPreviewPage()
-          : selected.path == '/lgu-admin/verification/residents'
-          ? const ResidentDirectoryPage(previewOnly: true)
-          : ListView(padding: const EdgeInsets.all(24), children: [
-          const Card(child: Padding(padding: EdgeInsets.all(16), child: Text(
-            'MOCK NAVIGATION ONLY — No live data or administrative permissions.'))),
-          const SizedBox(height: 16),
-          Text(_roleLabel(_role), style: Theme.of(context).textTheme.titleMedium),
-          Text(selected.title, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 12),
-          const Text('This preview validates the navigation structure. Feature-level mock data will be added when each module is developed.'),
-        ])),
-      ]),
-    );
-  }
-}

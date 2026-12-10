@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'kaisa_profile_repository.dart';
 import 'kaisa_profile_widgets.dart';
+import '../../../shared/organization/kaisa_organization_access.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, this.showCertificates = false});
@@ -29,6 +30,7 @@ class _ProfilePageState extends State<ProfilePage> {
   int _followedCount = 0;
   int _historyLimit = 20;
   late Future<List<List<Map<String, dynamic>>>?> _reviews;
+  late Future<List<KaisaManagedOrganization>?> _workspaces;
   String? error;
   String get uid => Supabase.instance.client.auth.currentUser!.id;
   String get name =>
@@ -40,6 +42,7 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     _reviews = _loadReviews();
+    _workspaces = _loadWorkspaces();
     _load();
   }
 
@@ -364,6 +367,53 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ],
     ),
+  );
+
+  Future<List<KaisaManagedOrganization>?> _loadWorkspaces() async {
+    try {
+      return await KaisaOrganizationAccess.instance.managedOrganizations();
+    } catch (_) { return null; }
+  }
+
+  Widget _workspacePanel() => FutureBuilder<List<KaisaManagedOrganization>?>(
+    future: _workspaces,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const LinearProgressIndicator();
+      }
+      if (snapshot.data == null) {
+        return TextButton.icon(onPressed: () => setState(() => _workspaces = _loadWorkspaces()),
+          icon: const Icon(Icons.refresh), label: const Text('Retry workspace lookup'));
+      }
+      final admins = snapshot.data!.where((o) => o.role == 'Admin').toList();
+      if (!verified || admins.isEmpty) return const SizedBox.shrink();
+      return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _title('Organization workspaces'),
+          for (final org in admins) ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.admin_panel_settings_outlined),
+            title: Text(org.name), subtitle: const Text('Organization Administrator'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final current = await _loadWorkspaces();
+              if (!mounted) return;
+              if (current == null || !current.any((o) => o.id == org.id && o.role == 'Admin')) {
+                _toast('Workspace access is unavailable. Refresh and try again.');
+                setState(() => _workspaces = _loadWorkspaces());
+                return;
+              }
+              if (!await repo.isTier2().catchError((_) => false)) {
+                if (mounted) _toast('Tier 2 eligibility is required.');
+                return;
+              }
+              if (!mounted) return;
+              this.context.go(Uri(path: '/organization-admin/dashboard', queryParameters: {'organizationId':org.id}).toString());
+            },
+          ),
+        ],
+      )));
+    },
   );
 
   Widget _overview() => Column(
@@ -891,7 +941,7 @@ class _ProfilePageState extends State<ProfilePage> {
     child: Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
-          setState(() => _reviews = _loadReviews());
+          setState(() { _reviews = _loadReviews(); _workspaces = _loadWorkspaces(); });
           await _load();
         },
         child: Column(
@@ -913,7 +963,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     () => Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 22,
-                      children: [_header(), _overview()],
+                      children: [_header(), _workspacePanel(), _overview()],
                     ),
                     () => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

@@ -35,7 +35,6 @@ import '../../features/lgu_admin/layout/lgu_admin_shell.dart';
 import '../../features/lgu_admin/verification/resident_directory_page.dart';
 import '../../features/lgu_admin/verification/admin_assignments_preview_page.dart';
 import '../../features/lgu_admin/verification/organization_registry_preview_page.dart';
-import '../../features/lgu_admin/verification/identity_verification_preview_page.dart';
 import '../../features/lgu_admin/operations/lgu_admin_dashboard_page.dart';
 import '../services/social_otp_service.dart';
 import '../../features/resident/about/about_kaisa_page.dart';
@@ -219,7 +218,7 @@ final appRouter = GoRouter(
       return getHomeRoute(user);
     }
 
-    if (path == '/lgu-admin-preview' && !lguPreviewEnabled) {
+    if (path == '/lgu-admin-preview') {
       return getHomeRoute(user);
     }
 
@@ -419,13 +418,6 @@ final appRouter = GoRouter(
       ],
     ),
 
-    // Isolated debug-only navigation preview. Never mounts live LGU pages.
-    if (lguPreviewEnabled)
-      GoRoute(
-        path: '/lgu-admin-preview',
-        builder: (context, state) => const LguDeveloperPreviewPage(),
-      ),
-
     // LGU routes require server-assigned metadata; backend authorization
     // must independently enforce all sensitive operations.
 
@@ -475,9 +467,7 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/verification/applications',
-          builder: (context, state) => lguPreviewEnabled
-              ? const IdentityVerificationPreviewPage()
-              : const PendingApplicationsPage(),
+          builder: (context, state) => const PendingApplicationsPage(),
         ),
 
         GoRoute(
@@ -522,13 +512,7 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/verification/assignments',
-          builder: (context, state) => lguPreviewEnabled
-              ? const AdminAssignmentsPreviewPage()
-              : const LguPlannedModulePage(
-                  title: 'Admin Assignments',
-                  description:
-                      'Transfer of live assignment access requires backend authorization changes.',
-                ),
+          builder: (context, state) => const CommunityAdminAssignmentsPage(),
         ),
 
         GoRoute(

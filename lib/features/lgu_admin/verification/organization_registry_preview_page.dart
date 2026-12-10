@@ -87,6 +87,64 @@ class _RegistryState extends State<OrganizationRegistryPreviewPage> {
     }
   }
 
+  Future<void> _changeStatus(Map<String, dynamic> record, String target) async {
+    if (_saving || widget.previewOnly || !_authorized) return;
+    final previous = _text(record, 'status');
+    final action = target == 'published' ? (previous == 'draft' ? 'Publish' : 'Republish') : target == 'unpublished' ? 'Unpublish' : 'Archive';
+    final reason = await showDialog<String>(context: context, builder: (_) => _StatusDialog(action: action, name: _text(record, 'name')));
+    if (!mounted || reason == null || _saving || !_authorized) return;
+    setState(() => _saving = true);
+    try {
+      await Supabase.instance.client.rpc('kaisa_community_set_organization_status', params: {
+        'p_organization_id': record['id'], 'p_expected_status': previous, 'p_status': target, 'p_reason': reason,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Organization status updated to $target.')));
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      if (kDebugMode) debugPrint('Organization status: $e');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is PostgrestException && e.code == '22023' ? e.message : 'Unable to change status. Check authorization and SQL setup.')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _history(Map<String, dynamic> record) async {
+    if (widget.previewOnly || !_authorized) return;
+    final future = Supabase.instance.client.rpc('kaisa_community_organization_status_history', params: {'p_organization_id': record['id']});
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('Status history · ${_text(record, 'name')}'),
+      content: SizedBox(width: 570, child: FutureBuilder<dynamic>(future: future, builder: (context, snapshot) {
+        if (snapshot.hasError) return const Text('Unable to load status history.');
+        if (!snapshot.hasData) return const Center(heightFactor: 2, child: CircularProgressIndicator());
+        final rows = snapshot.data as List;
+        if (rows.isEmpty) return const Text('No recorded status changes since this feature was installed.');
+        return SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final h in rows) ListTile(title: Text("${h['previous_status']} → ${h['new_status']}"), subtitle: Text("${h['reason']}\n${h['created_at']}\nAdministrator: ${h['performed_by']}")),
+        ]));
+      })),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+    ));
+  }
+
+  Widget _statusMenu(Map<String, dynamic> record) => PopupMenuButton<String>(
+    tooltip: 'Organization actions', enabled: !_saving && _authorized && !widget.previewOnly,
+    onSelected: (action) {
+      if (action == 'history') { _history(record); }
+      else if (action == 'edit') { _register(record); }
+      else { _changeStatus(record, action); }
+    },
+    itemBuilder: (_) => [
+      if (record['status'] != 'archived') const PopupMenuItem(value: 'edit', child: Text('Edit details')),
+      if (record['status'] == 'draft') const PopupMenuItem(value: 'published', child: Text('Publish')),
+      if (record['status'] == 'published') const PopupMenuItem(value: 'unpublished', child: Text('Unpublish')),
+      if (record['status'] == 'unpublished') const PopupMenuItem(value: 'published', child: Text('Republish')),
+      if (record['status'] == 'draft' || record['status'] == 'unpublished') const PopupMenuItem(value: 'archived', child: Text('Archive')),
+      const PopupMenuItem(value: 'history', child: Text('Status history')),
+    ],
+  );
+
   Widget _metric(String label, String value) => SizedBox(width: 180, child: Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(value, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: _forest)), Text(label, style: const TextStyle(color: _muted))]))));
   Widget _field(String label, String value) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: _muted, fontSize: 12)), const SizedBox(height: 3), SelectableText(value)]));
 
@@ -112,13 +170,13 @@ class _RegistryState extends State<OrganizationRegistryPreviewPage> {
     return Material(color: _paper, child: ListView(padding: const EdgeInsets.all(24), children: [
       const Text('KAISA / ORGANIZATION MANAGEMENT',style: TextStyle(color: _forest,fontSize: 11,fontWeight: FontWeight.w700,letterSpacing: 1)),
       const SizedBox(height: 8),
-      Wrap(alignment: WrapAlignment.spaceBetween,crossAxisAlignment: WrapCrossAlignment.center,spacing: 16,runSpacing: 10,children: [const Text('Organization Registry',style: TextStyle(color: _forest,fontSize: 28,fontWeight: FontWeight.w800)), OutlinedButton.icon(onPressed: _loading ? null : _load,icon: const Icon(Icons.refresh),label: const Text('Refresh')), FilledButton.icon(onPressed: _loading || _saving || _error != null || widget.previewOnly || !_authorized ? null : _register, icon: const Icon(Icons.add), label: Text(_saving ? 'Saving...' : 'Register organization'))]),
+      Wrap(alignment: WrapAlignment.spaceBetween,crossAxisAlignment: WrapCrossAlignment.center,spacing: 16,runSpacing: 10,children: [const Text('Organization Registry',style: TextStyle(color: _forest,fontSize: 28,fontWeight: FontWeight.w800)), OutlinedButton.icon(onPressed: _loading || _saving ? null : _load,icon: const Icon(Icons.refresh),label: const Text('Refresh')), FilledButton.icon(onPressed: _loading || _saving || _error != null || widget.previewOnly || !_authorized ? null : _register, icon: const Icon(Icons.add), label: Text(_saving ? 'Saving...' : 'Register organization'))]),
       const Text('Register and maintain official organization records.'),
       const SizedBox(height: 16),
       if (_loading) const Padding(padding: EdgeInsets.all(32),child: Center(child: CircularProgressIndicator()))
       else if (_error != null) Card(child: Padding(padding: const EdgeInsets.all(20),child: Column(children: [Text(_error!),const SizedBox(height: 12),OutlinedButton(onPressed: _load,child: const Text('Retry'))])))
       else ...[
-        Wrap(spacing: 8,runSpacing: 8,children: [_metric('Visible organizations','${_rows.length}'),_metric('Published organizations','${_rows.where((r)=>r['status']=='published').length}'),_metric('Drafts','${_rows.where((r)=>r['status']=='draft').length}'),_metric('Archived','${_rows.where((r)=>r['status']=='archived').length}')]),
+        Wrap(spacing: 8,runSpacing: 8,children: [_metric('Visible organizations','${_rows.length}'),_metric('Published organizations','${_rows.where((r)=>r['status']=='published').length}'),_metric('Drafts','${_rows.where((r)=>r['status']=='draft').length}'),_metric('Unpublished','${_rows.where((r)=>r['status']=='unpublished').length}'),_metric('Archived','${_rows.where((r)=>r['status']=='archived').length}')]),
         const SizedBox(height: 16),
         Card(child: Padding(padding: const EdgeInsets.all(16),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
           const Text('Organization directory',style: TextStyle(fontSize: 19,fontWeight: FontWeight.bold,color: _forest)),const SizedBox(height: 12),
@@ -129,7 +187,7 @@ class _RegistryState extends State<OrganizationRegistryPreviewPage> {
             TextButton(onPressed:()=>setState((){_search.clear();_category=null;_status=null;_page=0;}),child:const Text('Clear filters'))]),
           const SizedBox(height: 12),Text('${filtered.length} matching organizations'),
           if(filtered.isEmpty) const Padding(padding: EdgeInsets.all(24),child: Center(child: Text('No visible matching records.'))),
-          for(final r in filtered.skip(page*_size).take(_size)) ...[const Divider(),ListTile(contentPadding: EdgeInsets.zero,leading: const CircleAvatar(backgroundColor:Color(0xFFE7F2EC),child:Icon(Icons.apartment,color:_forest)),title:Text(_text(r,'name'),style:const TextStyle(fontWeight:FontWeight.w700)),subtitle:Text('${_text(r,'category')} · ${_text(r,'status')}\n${_text(r,'location')}'),isThreeLine:true,trailing: Row(mainAxisSize: MainAxisSize.min, children: [if (r['status'] != 'archived') IconButton(tooltip: 'Edit organization', onPressed: _saving ? null : () => _register(r), icon: const Icon(Icons.edit_outlined)), const Icon(Icons.chevron_right)]),onTap:()=>_details(r))],
+          for(final r in filtered.skip(page*_size).take(_size)) ...[const Divider(),ListTile(contentPadding: EdgeInsets.zero,leading: const CircleAvatar(backgroundColor:Color(0xFFE7F2EC),child:Icon(Icons.apartment,color:_forest)),title:Text(_text(r,'name'),style:const TextStyle(fontWeight:FontWeight.w700)),subtitle:Text('${_text(r,'category')} · ${_text(r,'status')}\n${_text(r,'location')}'),isThreeLine:true,trailing: _statusMenu(r),onTap:()=>_details(r))],
           Row(mainAxisAlignment:MainAxisAlignment.end,children:[IconButton(onPressed:page>0?()=>setState(()=>_page=page-1):null,icon:const Icon(Icons.chevron_left)),Text('Page ${page+1} of ${pages==0?1:pages}'),IconButton(onPressed:page+1<pages?()=>setState(()=>_page=page+1):null,icon:const Icon(Icons.chevron_right))]),
         ]))),
       ],
@@ -187,16 +245,45 @@ class _RegistrationDialogState extends State<_RegistrationDialog> {
       field(_name, 'Official organization name'), field(_category, 'Category', max: 100),
       field(_description, 'Description', max: 4000, lines: 3), field(_mission, 'Mission', max: 4000, lines: 3),
       field(_location, 'Location', max: 250), field(_email, 'Official contact email (optional)', max: 254, mandatory: false, email: true),
-      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Publish immediately'), subtitle: const Text('Published records are visible to residents under existing access rules. Otherwise save a draft.'), value: _publish, onChanged: (v) => setState(() { _publish = v; _confirmed = false; })),
-      if (_publish) CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('I have reviewed the organization information and am authorized to publish it.'), value: _confirmed, onChanged: (v) => setState(() => _confirmed = v ?? false)),
+      if (widget.record == null) SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Publish immediately'), subtitle: const Text('Published records are visible to residents under existing access rules. Otherwise save a draft.'), value: _publish, onChanged: (v) => setState(() { _publish = v; _confirmed = false; })),
+      if (widget.record != null) Text("Current status: ${widget.record!['status']}. Use the organization actions menu to change it."),
+      if (widget.record == null && _publish) CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('I have reviewed the organization information and am authorized to publish it.'), value: _confirmed, onChanged: (v) => setState(() => _confirmed = v ?? false)),
     ])))),
-    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: _publish && !_confirmed ? null : () {
+    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: widget.record == null && _publish && !_confirmed ? null : () {
       if (!_form.currentState!.validate()) return;
       Navigator.pop(context, <String, dynamic>{'p_name': _name.text.trim(), 'p_category': _category.text.trim(), 'p_description': _description.text.trim(), 'p_mission': _mission.text.trim(), 'p_location': _location.text.trim(), 'p_contact_email': _email.text.trim(), 'p_publish': _publish, if (widget.record != null) 'p_id': widget.record!['id']});
-    }, child: Text(_publish ? 'Save and publish' : 'Save draft'))]);
+    }, child: Text(widget.record != null ? 'Save changes' : _publish ? 'Save and publish' : 'Save draft'))]);
 }
 
 // Compatibility name retained for existing imports. This page is live-only.
 class CommunityOrganizationRegistryPage extends OrganizationRegistryPreviewPage {
   const CommunityOrganizationRegistryPage({Key? key}) : super(key: key, previewOnly: false);
+}
+
+class _StatusDialog extends StatefulWidget {
+  const _StatusDialog({required this.action, required this.name});
+  final String action, name;
+  @override
+  State<_StatusDialog> createState() => _StatusDialogState();
+}
+class _StatusDialogState extends State<_StatusDialog> {
+  final _reason = TextEditingController();
+  bool _confirmed = false;
+  @override
+  void dispose() { _reason.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('${widget.action} organization'),
+    content: SizedBox(width: 530, child: SingleChildScrollView(child: Column(
+      mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(widget.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        Text(widget.action == 'Archive' ? 'Archiving retains records and is final through this interface.' : widget.action == 'Unpublish' ? 'Public organization discovery and existing organization workspace access checks will restrict access. Existing records are retained. Upcoming or ongoing published events must be resolved first.' : 'This makes the organization visible to residents and restores access for eligible assigned administrators.'),
+        const SizedBox(height: 16),
+        TextField(controller: _reason, maxLength: 1000, maxLines: 3, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Reason (required)', border: OutlineInputBorder())),
+        CheckboxListTile(contentPadding: EdgeInsets.zero, value: _confirmed, onChanged: (v) => setState(() => _confirmed = v ?? false), title: const Text('I have reviewed the impact and authorize this change.')),
+      ],
+    ))),
+    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: !_confirmed || _reason.text.trim().length < 3 ? null : () => Navigator.pop(context, _reason.text.trim()), child: Text(widget.action))],
+  );
 }

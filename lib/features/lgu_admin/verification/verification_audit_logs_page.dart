@@ -1,657 +1,108 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
-import '../../../shared/repositories/verification_case_repository.dart';
-import '../../../shared/repositories/verification_auth_audit_store.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _forest = Color(0xFF00492C);
-const _green = Color(0xFF287D55);
-const _gold = Color(0xFFFBBA16);
 const _paper = Color(0xFFF6F8F5);
-const _ink = Color(0xFF173D2B);
-const _muted = Color(0xFF687B70);
-const _stroke = Color(0xFFE2EBE4);
 const _mint = Color(0xFFEAF5EE);
 
-/// Two separate LOCAL prototype event streams:
-///   1. Supabase sign-in / sign-out signals for verification admins.
-///   2. VerificationCaseRepository decision and archive events.
-/// They are not reliable/persistent records of user activity.
+// Retains the original router class name; all records are server sourced.
 class VerificationAuditLogsPage extends StatefulWidget {
   const VerificationAuditLogsPage({super.key});
-
   @override
-  State<VerificationAuditLogsPage> createState() =>
-      _VerificationAuditLogsPageState();
+  State<VerificationAuditLogsPage> createState() => _VerificationAuditLogsPageState();
 }
-
 class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
-  final _cases = VerificationCaseRepository.instance;
-  final _auth = VerificationAuthAuditStore.instance;
   final _search = TextEditingController();
-  String _filter = 'All events';
-  String _period = 'All time';
-
+  final _client = Supabase.instance.client;
+  List<Map<String,dynamic>> _rows = [];
+  String _module = 'All';
+  int _days = 0, _offset = 0, _total = 0, _registry = 0, _assignments = 0;
+  int _request = 0;
+  bool _loading = true, _failed = false;
   @override
-  void initState() {
-    super.initState();
-    _cases.addListener(_refresh);
-    _auth.addListener(_refresh);
-  }
-
-  void _refresh() {
-    if (mounted) setState(() {});
-  }
-
+  void initState() { super.initState(); _load(); }
   @override
-  void dispose() {
-    _cases.removeListener(_refresh);
-    _auth.removeListener(_refresh);
-    _search.dispose();
-    super.dispose();
+  void dispose() { _search.dispose(); super.dispose(); }
+  Future<void> _load({int offset = 0}) async {
+    final request = ++_request;
+    setState(() { _loading = true; _failed = false; _rows = []; _total = 0; _registry = 0; _assignments = 0; });
+    try {
+      final data = Map<String,dynamic>.from(await _client.rpc('kaisa_community_audit_logs', params: {
+        'p_offset': offset, 'p_module': _module, 'p_query': _search.text.trim(), 'p_days': _days,
+      }) as Map);
+      if (!mounted || request != _request) return;
+      setState(() {
+        _rows = (data['rows'] as List).map((e) => Map<String,dynamic>.from(e as Map)).toList();
+        _total = (data['total'] as num).toInt();
+        _registry = (data['registry'] as num).toInt();
+        _assignments = (data['assignments'] as num).toInt();
+        _offset = offset; _loading = false;
+      });
+    } catch (e) {
+      debugPrint('Community audit retrieval failed: ${e is PostgrestException ? e.code : e.runtimeType}');
+      if (!mounted || request != _request) return;
+      setState(() { _failed = true; _loading = false; });
+    }
   }
-
-  String _date(DateTime date) =>
-      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} '
-      '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-
-  // Merge the two event sources for a unified, sortable table.
-  // A review event does NOT have a trustworthy reviewer identity yet.
-  List<_AuditRow> get _rows {
-    final rows = <_AuditRow>[
-      for (final event in _auth.events)
-        _AuditRow(
-          at: event.timestamp,
-          category: 'Authentication',
-          action: event.action,
-          subject: event.email,
-          identifier: event.userId,
-          details: 'Supabase authentication event (local observation)',
-        ),
-      for (final event in _cases.events)
-        _AuditRow(
-          at: event.at,
-          category: 'Verification',
-          action: event.action,
-          subject: _cases.find(event.caseId)?.name ?? event.caseId,
-          identifier: event.caseId,
-          details: event.reason,
-        ),
-    ];
-    final q = _search.text.trim().toLowerCase();
-    final now = DateTime.now();
-    rows.removeWhere((r) {
-      if (_filter != 'All events' && _filter != r.action) return true;
-      if (_period != 'All time') {
-        final age = now.difference(r.at);
-        final maxDays = _period == 'Last 7 days' ? 7 : 30;
-        if (age.isNegative || age >= Duration(days: maxDays)) return true;
-      }
-      return !'${r.action} ${r.category} ${r.subject} ${r.identifier} ${r.details}'
-          .toLowerCase()
-          .contains(q);
-    });
-    rows.sort((a, b) => b.at.compareTo(a.at));
-    return rows;
+  String _value(Map<String,dynamic> r,String key) => r[key]?.toString() ?? '—';
+  String _date(Map<String,dynamic> r) {
+    final date = DateTime.tryParse(_value(r,'created_at'))?.toLocal();
+    return date == null ? '—' : date.toString().split('.').first;
   }
-
-  String _csvCell(String s) {
-    var v = s.replaceAll('\r', ' ').replaceAll('\n', ' ');
-    if (RegExp(r'^\s*[=+@\-]').hasMatch(v)) v = "'$v";
-    return '"${v.replaceAll('"', '""')}"';
+  String _csv(String value) {
+    var s = value.replaceAll('\r',' ').replaceAll('\n',' ');
+    if (RegExp(r'^\s*[=+@\-]').hasMatch(s)) s = "'$s";
+    return '"${s.replaceAll('"','""')}"';
   }
-
-  Future<void> _copyCsv() async {
+  Future<void> _copy() async {
     final lines = <List<String>>[
-      [
-        'Timestamp (device local)',
-        'Category',
-        'Action',
-        'Subject',
-        'Reference',
-        'Details',
-      ],
-      for (final row in _rows)
-        [
-          row.at.toIso8601String(),
-          row.category,
-          row.action,
-          row.subject,
-          row.identifier,
-          row.details,
-        ],
+      ['Timestamp (server ISO)','Module','Action','Organization','Reference','Actor','Actor UUID','Affected resident','Previous','New','Details'],
+      for (final r in _rows) [for(final k in ['created_at','category','action','subject','reference','actor','performed_by','affected_user','previous_value','new_value','details']) _value(r,k)],
     ];
-    await Clipboard.setData(
-      ClipboardData(
-        text:
-            '\uFEFF${lines.map((r) => r.map(_csvCell).join(',')).join('\r\n')}\r\n',
-      ),
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Filtered local audit records copied as CSV.'),
-      ),
-    );
+    try {
+      await Clipboard.setData(ClipboardData(text: '\uFEFF${lines.map((r)=>r.map(_csv).join(',')).join('\r\n')}'));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Current page copied as CSV. Handle administrative records securely.')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Clipboard unavailable.')));
+    }
   }
-
-  BoxDecoration _surface() => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(18),
-    border: Border.all(color: _stroke),
-  );
-
-  Widget _stat(String label, int count, IconData icon) => Container(
-    padding: const EdgeInsets.all(19),
-    decoration: _surface(),
-    child: Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: _mint,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Icon(icon, color: _forest, size: 23),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$count',
-                style: const TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.w900,
-                  color: _forest,
-                ),
-              ),
-              Text(label, style: const TextStyle(fontSize: 12, color: _muted)),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-
+  void _details(Map<String,dynamic> r) => showDialog<void>(context: context,builder:(ctx)=>AlertDialog(
+    title: Text(_value(r,'action')),
+    content: SizedBox(width: 560,child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start,mainAxisSize: MainAxisSize.min,children:[
+      for(final entry in {'Organization':'subject','Module':'category','Administrator':'actor','Administrator UUID':'performed_by','Affected resident':'affected_user','Organization UUID':'reference','Previous value':'previous_value','New value':'new_value','Reason / details':'details','Server timestamp':'created_at','Audit record UUID':'id'}.entries)
+        Padding(padding: const EdgeInsets.only(bottom: 12),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children:[Text(entry.key,style: const TextStyle(fontWeight: FontWeight.bold,color:_forest)),SelectableText(_value(r,entry.value))])),
+    ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Close'))],
+  ));
+  Widget _stat(String label,int value,IconData icon) => Card(child: Padding(padding:const EdgeInsets.all(16),child: Row(children:[Icon(icon,color:_forest),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(_loading||_failed?'—':'$value',style:const TextStyle(fontSize:26,fontWeight:FontWeight.bold,color:_forest)),Text(label)]))])));
   @override
-  Widget build(BuildContext context) {
-    final rows = _rows;
-    final authEvents = _auth.events;
-    final reviewEvents = _cases.events;
-    return ColoredBox(
-      color: _paper,
-      child: LayoutBuilder(
-        builder: (context, viewport) {
-          final compact = viewport.maxWidth < 650;
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              compact ? 15 : 27,
-              24,
-              compact ? 15 : 27,
-              40,
-            ),
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1260),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.all(compact ? 22 : 30),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF0A3325),
-                              _forest,
-                              Color(0xFF237A50),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(23),
-                        ),
-                        child: const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'KAISA  /  VERIFICATION ADMINISTRATION  /  AUDIT',
-                              style: TextStyle(
-                                color: _gold,
-                                fontSize: 11,
-                                letterSpacing: 1,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            SizedBox(height: 12),
-                            Text(
-                              'Audit Logs',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 31,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Administrator login/logout activity and verification actions.',
-                              style: TextStyle(color: Color(0xFFDFEFE5)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF5DA),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.info_outline, color: Color(0xFF93650B)),
-                            SizedBox(width: 11),
-                            Expanded(
-                              child: Text(
-                                'PROTOTYPE ONLY — Login/logout events are observed from Supabase '
-                                'in this running app and kept in memory. Browser refreshes and app '
-                                'restarts clear this history. This is not a complete or tamper-proof '
-                                'security audit. No IP addresses are collected.',
-                                style: TextStyle(
-                                  color: Color(0xFF765618),
-                                  fontSize: 12,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 19),
-                      LayoutBuilder(
-                        builder: (context, c) {
-                          final columns = c.maxWidth >= 950
-                              ? 4
-                              : c.maxWidth >= 560
-                              ? 2
-                              : 1;
-                          const gap = 12.0;
-                          final width =
-                              (c.maxWidth - gap * (columns - 1)) / columns;
-                          return Wrap(
-                            spacing: gap,
-                            runSpacing: gap,
-                            children: [
-                              SizedBox(
-                                width: width,
-                                child: _stat(
-                                  'Total events',
-                                  authEvents.length + reviewEvents.length,
-                                  Icons.receipt_long_outlined,
-                                ),
-                              ),
-                              SizedBox(
-                                width: width,
-                                child: _stat(
-                                  'Admin logins',
-                                  authEvents
-                                      .where((e) => e.action == 'Login')
-                                      .length,
-                                  Icons.login_rounded,
-                                ),
-                              ),
-                              SizedBox(
-                                width: width,
-                                child: _stat(
-                                  'Admin logouts',
-                                  authEvents
-                                      .where((e) => e.action == 'Logout')
-                                      .length,
-                                  Icons.logout_rounded,
-                                ),
-                              ),
-                              SizedBox(
-                                width: width,
-                                child: _stat(
-                                  'Verification actions',
-                                  reviewEvents.length,
-                                  Icons.fact_check_outlined,
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 19),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(19),
-                        decoration: _surface(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              runSpacing: 12,
-                              spacing: 12,
-                              children: [
-                                const Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Administrator & Verification Activity',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        color: _ink,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    SizedBox(height: 5),
-                                    Text(
-                                      'Live updates from local prototype event streams',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: _muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: _copyCsv,
-                                  icon: const Icon(
-                                    Icons.copy_all_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Copy CSV'),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 17),
-                            Wrap(
-                              spacing: 11,
-                              runSpacing: 11,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: compact ? 235 : 280,
-                                  child: TextField(
-                                    controller: _search,
-                                    onChanged: (_) => setState(() {}),
-                                    decoration: const InputDecoration(
-                                      labelText:
-                                          'Search admin, application or action',
-                                      prefixIcon: Icon(Icons.search),
-                                      border: OutlineInputBorder(),
-                                      isDense: true,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: 190,
-                                  child: DropdownButtonFormField<String>(
-                                    initialValue: _filter,
-                                    key: ValueKey('action-$_filter'),
-                                    isExpanded: true,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Action',
-                                      isDense: true,
-                                      border: OutlineInputBorder(),
-                                    ),
-                                    items:
-                                        const [
-                                              'All events',
-                                              'Login',
-                                              'Logout',
-                                              'Approved',
-                                              'Rejected',
-                                              'Resubmission',
-                                              'Archived',
-                                              'Restored',
-                                            ]
-                                            .map(
-                                              (s) => DropdownMenuItem(
-                                                value: s,
-                                                child: Text(
-                                                  s,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
-                                    onChanged: (v) => setState(
-                                      () => _filter = v ?? 'All events',
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: 180,
-                                  child: DropdownButtonFormField<String>(
-                                    initialValue: _period,
-                                    key: ValueKey('period-$_period'),
-                                    decoration: const InputDecoration(
-                                      labelText: 'Period',
-                                      isDense: true,
-                                      border: OutlineInputBorder(),
-                                    ),
-                                    items:
-                                        const [
-                                              'All time',
-                                              'Last 7 days',
-                                              'Last 30 days',
-                                            ]
-                                            .map(
-                                              (s) => DropdownMenuItem(
-                                                value: s,
-                                                child: Text(s),
-                                              ),
-                                            )
-                                            .toList(),
-                                    onChanged: (v) => setState(
-                                      () => _period = v ?? 'All time',
-                                    ),
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () => setState(() {
-                                    _search.clear();
-                                    _filter = 'All events';
-                                    _period = 'All time';
-                                  }),
-                                  icon: const Icon(Icons.restart_alt),
-                                  label: const Text('Reset'),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              '${rows.length} matching events',
-                              style: const TextStyle(
-                                color: _muted,
-                                fontSize: 12,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            if (rows.isEmpty)
-                              Container(
-                                alignment: Alignment.center,
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(30),
-                                color: _paper,
-                                child: const Text(
-                                  'No events yet. Sign in or sign out '
-                                  'with a Verification Administrator account to record '
-                                  'authentication activity in this app session.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: _muted),
-                                ),
-                              )
-                            else if (compact)
-                              Column(
-                                children: [
-                                  for (final r in rows)
-                                    Card(
-                                      child: ListTile(
-                                        title: Text(
-                                          '${r.action} · ${r.subject}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        subtitle: Text(
-                                          '${_date(r.at)} · ${r.category}\n${r.details}',
-                                          maxLines: 3,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        onTap: () => _showDetails(r),
-                                      ),
-                                    ),
-                                ],
-                              )
-                            else
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: DataTable(
-                                  headingRowColor: const WidgetStatePropertyAll(
-                                    _mint,
-                                  ),
-                                  columns: const [
-                                    DataColumn(label: Text('TIME')),
-                                    DataColumn(label: Text('CATEGORY')),
-                                    DataColumn(label: Text('ACTION')),
-                                    DataColumn(
-                                      label: Text('ADMIN / APPLICANT'),
-                                    ),
-                                    DataColumn(label: Text('REFERENCE')),
-                                    DataColumn(label: Text('DETAILS')),
-                                  ],
-                                  rows: [
-                                    for (final r in rows)
-                                      DataRow(
-                                        cells: [
-                                          DataCell(Text(_date(r.at))),
-                                          DataCell(Text(r.category)),
-                                          DataCell(
-                                            Text(
-                                              r.action,
-                                              style: TextStyle(
-                                                color:
-                                                    r.action == 'Logout' ||
-                                                        r.action == 'Rejected'
-                                                    ? const Color(0xFFB42318)
-                                                    : _green,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
-                                          DataCell(
-                                            SizedBox(
-                                              width: 190,
-                                              child: Text(
-                                                r.subject,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ),
-                                          DataCell(
-                                            SizedBox(
-                                              width: 150,
-                                              child: Text(
-                                                r.identifier,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ),
-                                          DataCell(
-                                            IconButton(
-                                              onPressed: () => _showDetails(r),
-                                              icon: const Icon(
-                                                Icons.visibility_outlined,
-                                              ),
-                                              tooltip: 'Details',
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Production: Sign-in and sign-out events must be '
-                        'written and retained by a trusted server-side audit mechanism '
-                        'with immutable actor IDs and server timestamps. This local '
-                        'recorder cannot capture activity on other devices or browser '
-                        'sessions.',
-                        style: TextStyle(
-                          color: _muted,
-                          fontSize: 11,
-                          height: 1.6,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  void _showDetails(_AuditRow r) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Audit Event Details'),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Action: ${r.action}'),
-              const SizedBox(height: 8),
-              Text('Category: ${r.category}'),
-              const SizedBox(height: 8),
-              Text('Subject: ${r.subject}'),
-              const SizedBox(height: 8),
-              Text('Reference: ${r.identifier}'),
-              const SizedBox(height: 8),
-              Text('Local time: ${_date(r.at)}'),
-              const SizedBox(height: 8),
-              Text('Details: ${r.details}'),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AuditRow {
-  const _AuditRow({
-    required this.at,
-    required this.category,
-    required this.action,
-    required this.subject,
-    required this.identifier,
-    required this.details,
-  });
-  final DateTime at;
-  final String category, action, subject, identifier, details;
+  Widget build(BuildContext context) => Material(color:_paper,child: LayoutBuilder(builder:(context,c)=>ListView(padding:EdgeInsets.all(c.maxWidth<650?16:26),children:[
+    const Text('KAISA / COMMUNITY AFFAIRS / GOVERNANCE',style:TextStyle(fontSize:12,fontWeight:FontWeight.w700,color:_forest)),
+    const SizedBox(height:8),
+    Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,runSpacing:8,children:[const Text('Audit Logs',style:TextStyle(fontSize:30,fontWeight:FontWeight.bold,color:_forest)),OutlinedButton.icon(onPressed:_loading?null:()=>_load(),icon:const Icon(Icons.refresh),label:const Text('Refresh'))]),
+    const Text('Review persistent organization registry and administrator assignment activity.'),
+    const SizedBox(height:16),
+    LayoutBuilder(builder:(context,box){final columns=box.maxWidth>=780?3:box.maxWidth>=480?2:1; final width=(box.maxWidth-12*(columns-1))/columns;return Wrap(spacing:12,runSpacing:12,children:[SizedBox(width:width,child:_stat('Matching records',_total,Icons.receipt_long)),SizedBox(width:width,child:_stat('Registry actions',_registry,Icons.business)),SizedBox(width:width,child:_stat('Assignment actions',_assignments,Icons.admin_panel_settings))]);}),
+    const SizedBox(height:16),
+    Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:16,runSpacing:8,children:[const Text('Administrative activity',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),OutlinedButton.icon(onPressed:_loading||_failed||_rows.isEmpty?null:_copy,icon:const Icon(Icons.copy),label:const Text('Copy page CSV'))]),
+      const SizedBox(height:12),
+      TextField(controller:_search,maxLength:200,onSubmitted:(_)=>_load(),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:'Search organization, action, administrator or reference',border:const OutlineInputBorder(),suffixIcon:IconButton(onPressed:()=>_load(),icon:const Icon(Icons.search),tooltip:'Apply search'))),
+      Wrap(spacing:12,runSpacing:12,crossAxisAlignment:WrapCrossAlignment.center,children:[
+        SizedBox(width:220,child:DropdownButtonFormField<String>(initialValue:_module,isExpanded:true,decoration:const InputDecoration(labelText:'Module',border:OutlineInputBorder()),items:[for(final s in ['All','Organization Registry','Admin Assignments']) DropdownMenuItem(value:s,child:Text(s))],onChanged:(v){if(v!=null){setState(()=>_module=v);_load();}})),
+        SizedBox(width:160,child:DropdownButtonFormField<int>(initialValue:_days,decoration:const InputDecoration(labelText:'Period',border:OutlineInputBorder()),items:[for(final d in [0,7,30,90]) DropdownMenuItem(value:d,child:Text(d==0?'All time':'Last $d days'))],onChanged:(v){if(v!=null){setState(()=>_days=v);_load();}})),
+      ]),
+      const SizedBox(height:16),
+      if(_loading) const Center(child:Padding(padding:EdgeInsets.all(24),child:CircularProgressIndicator()))
+      else if(_failed) Center(child:Column(children:[const Text('Unable to retrieve audit records. Check Community Affairs access and SQL setup.'),TextButton(onPressed:()=>_load(),child:const Text('Retry'))]))
+      else if(_rows.isEmpty) const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('No matching audit records.')))
+      else ...[
+        Text('${_offset+1}–${_offset+_rows.length} of $_total records'),const SizedBox(height:8),
+        if(c.maxWidth<900) ...[for(final r in _rows) ListTile(leading:const Icon(Icons.history,color:_forest),title:Text(_value(r,'action')),subtitle:Text('${_value(r,'subject')}\n${_date(r)} · ${_value(r,'actor')}'),trailing:const Icon(Icons.chevron_right),onTap:()=>_details(r))]
+        else SingleChildScrollView(scrollDirection:Axis.horizontal,child:DataTable(headingRowColor:const WidgetStatePropertyAll(_mint),columns:const [DataColumn(label:Text('TIME (LOCAL)')),DataColumn(label:Text('MODULE')),DataColumn(label:Text('ACTION')),DataColumn(label:Text('ORGANIZATION')),DataColumn(label:Text('ADMINISTRATOR')),DataColumn(label:Text('DETAILS'))],rows:[for(final r in _rows) DataRow(cells:[DataCell(Text(_date(r))),DataCell(Text(_value(r,'category'))),DataCell(Text(_value(r,'action'))),DataCell(SizedBox(width:200,child:Text(_value(r,'subject'),overflow:TextOverflow.ellipsis))),DataCell(SizedBox(width:180,child:Text(_value(r,'actor'),overflow:TextOverflow.ellipsis))),DataCell(IconButton(icon:const Icon(Icons.visibility_outlined),tooltip:'View audit details',onPressed:()=>_details(r)))])])),
+        Wrap(spacing:12,children:[OutlinedButton(onPressed:_offset==0?null:()=>_load(offset:_offset-50),child:const Text('Previous')),OutlinedButton(onPressed:_offset+_rows.length>=_total?null:()=>_load(offset:_offset+50),child:const Text('Next'))]),
+      ],
+    ]))),
+    const SizedBox(height:12),const Text('Records are read-only in this workspace. Registration and edit logging begins when the audit migration is installed. Identity verification and authentication logs are not included yet.',style:TextStyle(fontSize:12)),
+  ])));
 }
