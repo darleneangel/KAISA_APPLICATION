@@ -149,14 +149,38 @@ class _RegistryState extends State<OrganizationRegistryPreviewPage> {
   Widget _field(String label, String value) => Padding(padding: const EdgeInsets.only(bottom: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: _muted, fontSize: 12)), const SizedBox(height: 3), SelectableText(value)]));
 
   void _details(Map<String, dynamic> r) {
+    final future = Supabase.instance.client.rpc(
+      'kaisa_community_org_representative', params: {'p_organization_id': r['id']});
     showDialog<void>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(_text(r,'name')),
-      content: SizedBox(width: 650, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text('Official organization record', style: const TextStyle(color: _muted)),
+      title: Text(_text(r, 'name')),
+      content: SizedBox(width: 650, child: SingleChildScrollView(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        const Text('Official organization record', style: TextStyle(color: _muted)),
         const SizedBox(height: 16),
-        for (final f in {'Organization ID':'id','Category':'category','Publication status':'status','Location':'location','Description':'description','Mission':'mission','Contact email':'contact_email'}.entries) _field(f.key,_text(r,f.value)),
-        const Text('Representative access is managed separately in Admin Assignments.'),
-      ]))), actions: [TextButton(onPressed: () => Navigator.pop(ctx),child: const Text('Close'))]));
+        for (final f in {'Organization ID':'id','Category':'category','Publication status':'status','Location':'location','Description':'description','Mission':'mission'}.entries) _field(f.key,_text(r,f.value)),
+        const Divider(),
+        const Text('Authorized representative', style: TextStyle(color: _forest, fontSize: 18, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        FutureBuilder<dynamic>(future: future, builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) return const LinearProgressIndicator();
+          if (snapshot.hasError) return const Text('Unable to load representative. Close and reopen to retry.');
+          final rows = (snapshot.data as List).map((v) => Map<String,dynamic>.from(v as Map)).toList();
+          if (rows.isEmpty) return const Text('No administrator assigned. Use Admin Assignments to appoint a representative.');
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (rows.length > 1) const Text('Multiple approved administrators found. Review Admin Assignments.', style: TextStyle(color: Colors.red)),
+            for (final person in rows) ...[
+              _field('Representative name', _text(person,'name')),
+              _field('Private account email', _text(person,'email')),
+              _field('Resident access tier', _text(person,'tier')),
+              _field('Appointment date', _text(person,'reviewed_at')),
+              _field('Workspace eligibility', _text(person,'access_status')),
+              const Divider(),
+            ],
+          ]);
+        }),
+        const SizedBox(height: 8),
+        const Text('Private LGU information. Public contact details are managed in the Organization Admin profile. Change representatives through Admin Assignments.', style: TextStyle(color: _muted)),
+      ]))), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))]));
   }
 
   @override
@@ -205,7 +229,7 @@ class _RegistrationDialogState extends State<_RegistrationDialog> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController(), _category = TextEditingController(),
       _description = TextEditingController(), _mission = TextEditingController(),
-      _email = TextEditingController(), _location = TextEditingController();
+      _location = TextEditingController();
   bool _publish = false, _confirmed = false;
   @override
   void initState() {
@@ -217,12 +241,11 @@ class _RegistrationDialogState extends State<_RegistrationDialog> {
     _description.text = r['description']?.toString() ?? '';
     _mission.text = r['mission']?.toString() ?? '';
     _location.text = r['location']?.toString() ?? '';
-    _email.text = r['contact_email']?.toString() ?? '';
     _publish = r['status'] == 'published';
   }
   @override
   void dispose() {
-    for (final c in [_name, _category, _description, _mission, _email, _location]) { c.dispose(); }
+    for (final c in [_name, _category, _description, _mission, _location]) { c.dispose(); }
     super.dispose();
   }
   Widget field(TextEditingController c, String label, {int max = 150, int lines = 1, bool mandatory = true, bool email = false}) => Padding(
@@ -244,14 +267,15 @@ class _RegistrationDialogState extends State<_RegistrationDialog> {
       const SizedBox(height: 16),
       field(_name, 'Official organization name'), field(_category, 'Category', max: 100),
       field(_description, 'Description', max: 4000, lines: 3), field(_mission, 'Mission', max: 4000, lines: 3),
-      field(_location, 'Location', max: 250), field(_email, 'Official contact email (optional)', max: 254, mandatory: false, email: true),
+      field(_location, 'Location', max: 250),
+      const Text('Public contact email is maintained by the Organization Admin.'),
       if (widget.record == null) SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Publish immediately'), subtitle: const Text('Published records are visible to residents under existing access rules. Otherwise save a draft.'), value: _publish, onChanged: (v) => setState(() { _publish = v; _confirmed = false; })),
       if (widget.record != null) Text("Current status: ${widget.record!['status']}. Use the organization actions menu to change it."),
       if (widget.record == null && _publish) CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('I have reviewed the organization information and am authorized to publish it.'), value: _confirmed, onChanged: (v) => setState(() => _confirmed = v ?? false)),
     ])))),
     actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: widget.record == null && _publish && !_confirmed ? null : () {
       if (!_form.currentState!.validate()) return;
-      Navigator.pop(context, <String, dynamic>{'p_name': _name.text.trim(), 'p_category': _category.text.trim(), 'p_description': _description.text.trim(), 'p_mission': _mission.text.trim(), 'p_location': _location.text.trim(), 'p_contact_email': _email.text.trim(), 'p_publish': _publish, if (widget.record != null) 'p_id': widget.record!['id']});
+      Navigator.pop(context, <String, dynamic>{'p_name': _name.text.trim(), 'p_category': _category.text.trim(), 'p_description': _description.text.trim(), 'p_mission': _mission.text.trim(), 'p_location': _location.text.trim(), 'p_contact_email': '', 'p_publish': _publish, if (widget.record != null) 'p_id': widget.record!['id']});
     }, child: Text(widget.record != null ? 'Save changes' : _publish ? 'Save and publish' : 'Save draft'))]);
 }
 
