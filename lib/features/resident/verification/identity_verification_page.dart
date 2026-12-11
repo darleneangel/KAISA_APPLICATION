@@ -4,19 +4,33 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'kaisa_camera_capture.dart';
+import 'local_identity_api.dart';
+import 'local_identity_pages.dart';
+import 'resident_verification_request.dart';
 
 const _forest = Color(0xFF14532D);
 const _green = Color(0xFF237A50);
 const _muted = Color(0xFF63786B);
 
-class IdentityVerificationPage extends StatefulWidget {
+class IdentityVerificationPage extends StatelessWidget {
   const IdentityVerificationPage({super.key});
+
   @override
-  State<IdentityVerificationPage> createState() =>
+  Widget build(BuildContext context) => localIdentityLabEnabled
+      ? const LocalResidentScreeningPage()
+      : const _ManualIdentityVerificationPage();
+}
+
+class _ManualIdentityVerificationPage extends StatefulWidget {
+  const _ManualIdentityVerificationPage();
+
+  @override
+  State<_ManualIdentityVerificationPage> createState() =>
       _IdentityVerificationPageState();
 }
 
-class _IdentityVerificationPageState extends State<IdentityVerificationPage> {
+class _IdentityVerificationPageState
+    extends State<_ManualIdentityVerificationPage> {
   final db = Supabase.instance.client;
   final extractedName = TextEditingController();
   final extractedAddress = TextEditingController();
@@ -41,16 +55,9 @@ class _IdentityVerificationPageState extends State<IdentityVerificationPage> {
 
   Future<void> _status() async {
     try {
-      final rows = await db
-          .from('kaisa_identity_requests')
-          .select('status')
-          .eq('user_id', db.auth.currentUser!.id)
-          .order('submitted_at', ascending: false)
-          .limit(1);
+      final request = await ResidentVerificationRequest.latest(db);
       if (mounted) {
-        setState(
-          () => status = rows.isEmpty ? null : rows.first['status'] as String,
-        );
+        setState(() => status = request?.decision.name);
       }
     } catch (_) {
       /* Display application without blocking on status error. */
@@ -156,7 +163,7 @@ class _IdentityVerificationPageState extends State<IdentityVerificationPage> {
       }
       if (!mounted) return;
       _notice('ID submitted. A KAISA Super Admin will review your request.');
-      context.go('/resident/verification-status', extra: {'status': 'Pending'});
+      context.go('/resident/verification-status');
     } on PostgrestException catch (e) {
       _notice(
         e.code == '23505'

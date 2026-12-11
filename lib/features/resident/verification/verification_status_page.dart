@@ -1,320 +1,321 @@
-import '../widgets/kaisa_resident_hero.dart';
-import '../../../core/theme/kaisa_backdrop.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/kaisa_responsive_layout.dart';
+import '../widgets/kaisa_resident_hero.dart';
+import 'local_identity_api.dart';
+import 'local_identity_pages.dart';
+import 'resident_verification_request.dart';
+
+typedef ResidentVerificationStatus = ({
+  ResidentVerificationRequest? request,
+  bool? tier2,
+});
 
 class VerificationStatusPage extends StatelessWidget {
-  final String status;
+  const VerificationStatusPage({super.key, this.loadStatus});
 
-  const VerificationStatusPage({super.key, required this.status});
+  final Future<ResidentVerificationStatus> Function()? loadStatus;
+
+  @override
+  Widget build(BuildContext context) => localIdentityLabEnabled
+      ? const LocalResidentStatusPage()
+      : _ResidentVerificationStatusPage(loadStatus: loadStatus ?? _loadStatus);
+
+  static Future<ResidentVerificationStatus> _loadStatus() async {
+    final client = Supabase.instance.client;
+    Future<bool?> loadTier() async {
+      try {
+        return await client.rpc('kaisa_is_tier2') as bool?;
+      } catch (_) {
+        // The request can still be shown when the separate tier lookup fails.
+        return null;
+      }
+    }
+
+    final (request, tier2) = await (
+      ResidentVerificationRequest.latest(client),
+      loadTier(),
+    ).wait;
+    return (request: request, tier2: tier2);
+  }
+}
+
+class _ResidentVerificationStatusPage extends StatefulWidget {
+  const _ResidentVerificationStatusPage({required this.loadStatus});
+
+  final Future<ResidentVerificationStatus> Function() loadStatus;
+
+  @override
+  State<_ResidentVerificationStatusPage> createState() =>
+      _ResidentVerificationStatusPageState();
+}
+
+class _ResidentVerificationStatusPageState
+    extends State<_ResidentVerificationStatusPage> {
+  late Future<ResidentVerificationStatus> _status;
+
+  @override
+  void initState() {
+    super.initState();
+    _status = widget.loadStatus();
+  }
+
+  Future<void> _refresh() async {
+    final request = widget.loadStatus();
+    setState(() {
+      _status = request;
+    });
+    try {
+      await request;
+    } catch (_) {
+      // FutureBuilder displays the error and a retry action.
+    }
+  }
+
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/resident/profile');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      leading: BackButton(onPressed: _back),
+      title: const Text('Verification Status'),
+    ),
+    body: SafeArea(
+      top: false,
+      child: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            KaisaAdaptiveContent(
+              maxWidth: 760,
+              verticalPadding: 22,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 20,
+                children: [
+                  const KaisaResidentHero(
+                    eyebrow: 'Account status',
+                    title: 'Identity verification',
+                    subtitle:
+                        'Track the latest decision on your Tier 2 request.',
+                    icon: Icons.shield_outlined,
+                  ),
+                  FutureBuilder<ResidentVerificationStatus>(
+                    future: _status,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const _StatusPanel(
+                          children: [
+                            Text('Checking verification status…'),
+                            LinearProgressIndicator(
+                              semanticsLabel: 'Loading verification status',
+                            ),
+                          ],
+                        );
+                      }
+                      if (snapshot.hasError || !snapshot.hasData) {
+                        return _StatusPanel(
+                          children: [
+                            Text(
+                              'Verification status unavailable',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const Text(
+                              'Check your connection and try refreshing.',
+                            ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: FilledButton.tonalIcon(
+                                onPressed: _refresh,
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Retry'),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return _RequestStatus(
+                        status: snapshot.requireData,
+                        onRefresh: _refresh,
+                      );
+                    },
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => context.go('/resident/profile'),
+                      icon: const Icon(Icons.person_outline),
+                      label: const Text('Back to Profile'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _RequestStatus extends StatelessWidget {
+  const _RequestStatus({required this.status, required this.onRefresh});
+
+  final ResidentVerificationStatus status;
+  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    final statusLower = status.toLowerCase();
-
-    final bool approved = statusLower == 'approved';
-    final bool rejected = statusLower == 'rejected';
-
-    final IconData icon = approved
-        ? Icons.verified_rounded
-        : rejected
-        ? Icons.cancel_outlined
-        : Icons.hourglass_top_rounded;
-
-    final String title = approved
-        ? 'Identity Verified'
-        : rejected
-        ? 'Verification Unsuccessful'
-        : 'Verification Pending';
-
-    final String description = approved
-        ? 'Your identity has been verified. Your account now has '
-              'Tier 2 access to KAISA community participation features.'
-        : rejected
-        ? 'Your verification request could not be approved. '
-              'Review the provided information and submit a new request.'
-        : 'Your identity verification request has been submitted '
-              'and is currently awaiting review.';
-
-    final Color statusColor = approved
-        ? AppColors.greenDark
-        : rejected
-        ? AppColors.error
-        : AppColors.forest;
-
-    final Color statusBackground = approved
-        ? AppColors.greenLight
-        : AppColors.mint;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () {
-            context.go('/resident/profile');
-          },
-          icon: const Icon(Icons.close_rounded),
-        ),
-        title: const Text(
-          'Verification Status',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
+    final request = status.request;
+    final decision = request?.decision;
+    final scheme = Theme.of(context).colorScheme;
+    final (title, description, icon, tone) = switch (decision) {
+      ResidentVerificationDecision.pending => (
+        'Verification Pending',
+        'Your request is awaiting review. You can keep using KAISA in the meantime.',
+        Icons.hourglass_top_rounded,
+        scheme.primary,
       ),
-
-      body: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 23),
-            child: KaisaResidentHero(
-              eyebrow: 'ACCOUNT STATUS',
-              title: 'Your next chapter.',
-              subtitle: 'Track the progress of your community verification.',
-              icon: Icons.shield_rounded,
-              chip: 'Verification progress',
-            ),
-          ),
-          const Positioned.fill(child: KaisaBackdrop()),
-          Positioned.fill(
-            child: SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 32),
-
-                    Container(
-                      width: 105,
-                      height: 105,
-                      decoration: BoxDecoration(
-                        color: statusBackground,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(icon, size: 50, color: statusColor),
-                    ),
-
-                    const SizedBox(height: 25),
-
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    Text(
-                      description,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.6,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-
-                    const SizedBox(height: 30),
-
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Column(
-                        children: [
-                          _StatusRow(
-                            title: 'Request Status',
-                            value: status,
-                            valueColor: statusColor,
-                          ),
-
-                          const Divider(height: 28),
-
-                          _StatusRow(
-                            title: 'Current Access',
-                            value: approved ? 'Tier 2' : 'Tier 1',
-                          ),
-
-                          if (!approved && !rejected) ...[
-                            const Divider(height: 28),
-                            const _StatusRow(
-                              title: 'Next Step',
-                              value: 'Awaiting Review',
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 22),
-
-                    if (!approved && !rejected)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(17),
-                        decoration: BoxDecoration(
-                          color: AppColors.mint,
-                          borderRadius: BorderRadius.circular(17),
-                        ),
-                        child: const Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.info_outline_rounded,
-                              color: AppColors.deepForest,
-                            ),
-                            SizedBox(width: 11),
-                            Expanded(
-                              child: Text(
-                                'You can continue using KAISA while your '
-                                'request is being reviewed. Tier 2 features '
-                                'will remain unavailable until approval.',
-                                style: TextStyle(
-                                  color: AppColors.deepForest,
-                                  fontSize: 12,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                    if (approved)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(17),
-                        decoration: BoxDecoration(
-                          color: AppColors.greenLight,
-                          borderRadius: BorderRadius.circular(17),
-                        ),
-                        child: const Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.check_circle_outline_rounded,
-                              color: AppColors.greenDark,
-                            ),
-                            SizedBox(width: 11),
-                            Expanded(
-                              child: Text(
-                                'You can now request membership in registered '
-                                'organizations and register for community events.',
-                                style: TextStyle(
-                                  color: AppColors.greenDark,
-                                  fontSize: 12,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                    if (rejected)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(17),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(17),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: const Text(
-                          'Please review your information and ensure that '
-                          'your identification document is valid and clearly '
-                          'visible before submitting another request.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.5,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-
-                    const SizedBox(height: 28),
-
-                    if (rejected)
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: () {
-                            context.go('/resident/identity-verification');
-                          },
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Submit Again'),
-                        ),
-                      )
-                    else
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: () {
-                            context.go('/resident/profile');
-                          },
-                          child: const Text('Back to Profile'),
-                        ),
-                      ),
-
-                    const SizedBox(height: 10),
-
-                    if (!approved && !rejected)
-                      TextButton(
-                        onPressed: () {
-                          context.go('/resident/home');
-                        },
-                        child: const Text('Go to Home'),
-                      ),
-                  ],
-                ),
+      ResidentVerificationDecision.approved => (
+        'Identity Verified',
+        'An authorized reviewer approved your identity verification request.',
+        Icons.verified_outlined,
+        scheme.primary,
+      ),
+      ResidentVerificationDecision.rejected => (
+        'Verification Unsuccessful',
+        'You can submit a new request with a clear photo of your government-issued ID.',
+        Icons.info_outline_rounded,
+        scheme.error,
+      ),
+      null => (
+        'No verification request yet',
+        'Start identity verification when you are ready to submit your government-issued ID.',
+        Icons.badge_outlined,
+        scheme.primary,
+      ),
+    };
+    final dateFormat = MaterialLocalizations.of(context);
+    return _StatusPanel(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Icon(icon, color: tone, size: 32),
+            Expanded(
+              child: Text(
+                title,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
+          ],
+        ),
+        Text(description),
+        if (request != null || status.tier2 != null) const Divider(),
+        if (decision != null)
+          _StatusRow(label: 'Request status', value: decision.label),
+        if (status.tier2 case final tier2?)
+          _StatusRow(
+            label: 'Current access',
+            value: tier2 ? 'Tier 2' : 'Tier 1',
           ),
-        ],
+        if (request?.submittedAt case final date?)
+          _StatusRow(
+            label: 'Submitted',
+            value: dateFormat.formatFullDate(date.toLocal()),
+          ),
+        if (request?.reviewedAt case final date?)
+          _StatusRow(
+            label: 'Reviewed',
+            value: dateFormat.formatFullDate(date.toLocal()),
+          ),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            if (decision == null ||
+                decision == ResidentVerificationDecision.rejected)
+              FilledButton.icon(
+                onPressed: () => context.go('/resident/identity-verification'),
+                icon: const Icon(Icons.badge_outlined),
+                label: Text(
+                  decision == null ? 'Start verification' : 'Submit again',
+                ),
+              ),
+            FilledButton.tonalIcon(
+              onPressed: onRefresh,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Refresh status'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusPanel extends StatelessWidget {
+  const _StatusPanel({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card.outlined(
+      color: scheme.surface,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
+          children: children,
+        ),
       ),
     );
   }
 }
 
 class _StatusRow extends StatelessWidget {
-  final String title;
-  final String value;
-  final Color? valueColor;
+  const _StatusRow({required this.label, required this.value});
 
-  const _StatusRow({required this.title, required this.value, this.valueColor});
+  final String label;
+  final String value;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-        Text(
-          value,
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 12,
+    children: [
+      Expanded(
+        child: Text(
+          label,
           style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: valueColor ?? AppColors.textPrimary,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-      ],
-    );
-  }
+      ),
+      Expanded(
+        flex: 2,
+        child: Text(
+          value,
+          textAlign: TextAlign.end,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+    ],
+  );
 }

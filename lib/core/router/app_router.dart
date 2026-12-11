@@ -68,6 +68,8 @@ import '../../features/resident/events/event_details_page.dart';
 import '../../features/resident/events/my_events_page.dart';
 import '../../features/resident/profile/profile_page.dart';
 import '../../features/resident/verification/identity_verification_page.dart';
+import '../../features/resident/verification/local_identity_api.dart';
+import '../../features/lgu_admin/community_affairs/local_identity_review_page.dart';
 import '../../features/resident/verification/verification_status_page.dart';
 import '../../features/resident/notifications/notifications_page.dart';
 import '../../features/resident/messaging/messages_page.dart';
@@ -389,12 +391,7 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/resident/verification-status',
-          builder: (context, state) {
-            final data = state.extra is Map<String, dynamic>
-                ? state.extra! as Map<String, dynamic>
-                : <String, dynamic>{};
-            return VerificationStatusPage(status: data['status'] ?? 'Pending');
-          },
+          builder: (context, state) => const VerificationStatusPage(),
         ),
         GoRoute(
           path: '/resident/messaging',
@@ -402,7 +399,11 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/resident/my-qr',
-          builder: (context, state) => const KaisaMyQrPage(),
+          builder: (context, state) => KaisaMyQrPage(
+            key: ValueKey(state.uri),
+            initialEventId: state.uri.queryParameters['event'],
+            fromHome: state.uri.queryParameters['from'] == 'home',
+          ),
         ),
         GoRoute(
           path: '/resident/notifications',
@@ -464,7 +465,9 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/verification/applications',
-          builder: (context, state) => const PendingApplicationsPage(),
+          builder: (context, state) => localIdentityLabEnabled
+              ? const LocalIdentityReviewPage()
+              : const PendingApplicationsPage(),
         ),
 
         GoRoute(

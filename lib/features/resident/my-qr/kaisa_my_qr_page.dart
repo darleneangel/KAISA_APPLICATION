@@ -13,7 +13,10 @@ import '../profile/resident_profile_design.dart';
 /// Online 60-second QR OR previously downloaded event-specific offline pass.
 /// The offline credential contains no PII; it must be prepared with internet.
 class KaisaMyQrPage extends StatefulWidget {
-  const KaisaMyQrPage({super.key});
+  const KaisaMyQrPage({super.key, this.initialEventId, this.fromHome = false});
+
+  final String? initialEventId;
+  final bool fromHome;
   @override
   State<KaisaMyQrPage> createState() => _KaisaMyQrPageState();
 }
@@ -41,6 +44,8 @@ class _KaisaMyQrPageState extends State<KaisaMyQrPage> {
   @override
   void initState() {
     super.initState();
+    _selectedEvent = widget.initialEventId;
+    _offlineMode = _selectedEvent != null;
     _restorePass();
     _loadEvents();
     _loadIdentity();
@@ -218,11 +223,15 @@ class _KaisaMyQrPageState extends State<KaisaMyQrPage> {
       profile?['barangay'],
       profile?['city_municipality'],
     ].whereType<String>().where((value) => value.trim().isNotEmpty).join(', ');
+    final selectedPass =
+        _selectedEvent == null || _offlinePass?['event_id'] == _selectedEvent
+        ? _offlinePass
+        : null;
     final expiry = _offlineMode
-        ? DateTime.tryParse('${_offlinePass?['expires_at']}')
+        ? DateTime.tryParse('${selectedPass?['expires_at']}')
         : _onlineExpiry;
     final active = expiry?.isAfter(DateTime.now()) == true;
-    final offlineToken = _offlinePass?['token'] as String?;
+    final offlineToken = selectedPass?['token'] as String?;
     final token = active ? (_offlineMode ? offlineToken : _onlineToken) : null;
     final eventId = _offlinePass?['event_id'];
     final event = _events.firstWhere(
@@ -250,11 +259,19 @@ class _KaisaMyQrPageState extends State<KaisaMyQrPage> {
                       if (context.canPop()) {
                         context.pop();
                       } else {
-                        context.go('/resident/profile');
+                        context.go(
+                          widget.fromHome
+                              ? '/resident/home'
+                              : '/resident/profile',
+                        );
                       }
                     },
                     icon: const Icon(Icons.arrow_back, size: 18),
-                    label: const Text('Back to Resident Profile'),
+                    label: Text(
+                      widget.fromHome
+                          ? 'Back to Home'
+                          : 'Back to Resident Profile',
+                    ),
                   ),
                 ),
                 const ResidentProfileIntro(

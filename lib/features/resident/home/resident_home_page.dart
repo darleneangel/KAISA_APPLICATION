@@ -1,110 +1,23 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/theme/kaisa_responsive_layout.dart';
 import '../events/kaisa_events_repository.dart';
-import '../feed/feed_event_images.dart';
 import '../widgets/kaisa_account_refresh.dart';
 import '../widgets/kaisa_resident_design.dart';
 import '../widgets/kaisa_responsive_shell.dart';
+import 'resident_home_data.dart';
+import 'resident_home_navigation.dart';
 
-/// KAISA Resident Home — minimalist Civic Dignity design.
-///
-/// Keeps the existing KAISA shell, routing, font setup, account refresh,
-/// profile progress, and feature finder. New dashboard sections read the real
-/// KAISA Supabase tables with the signed-in user's RLS-protected session.
-/// Nothing on this page simulates verification, participation or notifications.
-const _forest = Color(0xFF00492C);
-const _deep = Color(0xFF00301B);
-const _gold = Color(0xFFFBBA16);
-const _ink = Color(0xFF1F2937);
-const _muted = Color(0xFF6B7280);
-const _line = Color(0xFFE5E7EB);
-const _mint = Color(0xFFE7F2EC);
-const _goldWash = Color(0xFFFFF8E5);
+const _gold = Color(0xFFFDBC19);
+const _surface = Color(0xFFF9F9FF);
+const _lowSurface = Color(0xFFF0F3FF);
 
-// Civic Dignity typography: Outfit for headings, Plus Jakarta Sans for
-// resident-facing UI, and Inter for analytical numbers and chart labels.
-// Only font-family strings cross the Google Fonts boundary. All theme and
-// style objects are native Flutter objects (avoids the TextTheme conflict).
-String? _outfitFamily(FontWeight weight) =>
-    GoogleFonts.outfit(fontWeight: weight).fontFamily;
-String? _interFamily(FontWeight weight) =>
-    GoogleFonts.inter(fontWeight: weight).fontFamily;
-
-TextStyle _display(
-  double size, {
-  Color color = _ink,
-  FontWeight weight = FontWeight.w600,
-  double height = 1.2,
-}) => TextStyle(
-  fontFamily: 'Plus Jakarta Sans',
-  fontSize: size,
-  fontWeight: weight,
-  letterSpacing: -.25,
-  height: height,
-  color: color,
-);
-
-TextStyle _metric(double size, {Color color = _deep}) => TextStyle(
-  fontFamily: _outfitFamily(FontWeight.w700),
-  fontSize: size,
-  fontWeight: FontWeight.w700,
-  height: 1.2,
-  color: color,
-  fontFeatures: const [FontFeature.tabularFigures()],
-);
-
-TextStyle _dataStyle(
-  double size, {
-  Color color = _muted,
-  FontWeight weight = FontWeight.w400,
-}) => TextStyle(
-  fontFamily: _interFamily(weight),
-  fontSize: size,
-  fontWeight: weight,
-  color: color,
-  height: 1.4,
-  fontFeatures: const [FontFeature.tabularFigures()],
-);
-
-String _field(Map<String, dynamic>? data, String key, [String fallback = '']) {
-  final value = data?[key];
-  final text = value?.toString().trim() ?? '';
-  return text.isEmpty ? fallback : text;
-}
-
-DateTime? _date(Object? raw) => raw == null
-    ? null
-    : DateTime.tryParse(raw.toString())?.toUtc().add(const Duration(hours: 8));
-
-String _friendlyDate(Object? raw, {bool withTime = true}) {
-  final date = _date(raw);
-  if (date == null) return 'Date to be announced';
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final day = '${months[date.month - 1]} ${date.day}, ${date.year}';
-  if (!withTime) return day;
-  final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
-  final minutes = date.minute.toString().padLeft(2, '0');
-  final meridiem = date.hour < 12 ? 'AM' : 'PM';
-  return '$day  •  $hour:$minutes $meridiem';
-}
+Color _secondarySurface(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? Theme.of(context).colorScheme.surfaceContainerHigh
+    : _lowSurface;
 
 class ResidentHomePage extends StatefulWidget {
   const ResidentHomePage({super.key});
@@ -114,1078 +27,713 @@ class ResidentHomePage extends StatefulWidget {
 }
 
 class _ResidentHomePageState extends State<ResidentHomePage> {
-  Map<String, dynamic>? _profile;
-  List<Map<String, dynamic>> _events = const [];
-  Map<String, dynamic>? _community;
-
-  List<int> _monthlyRegistrations = List.filled(6, 0);
-  List<int> _monthlyAttendance = List.filled(6, 0);
-  List<int> _monthlyPosts = List.filled(6, 0);
-  List<String> _months = const [];
-  Map<String, int> _eventCategories = const {};
-  Map<String, int> _registrationStatuses = const {};
-
-  bool _loading = true;
-  bool _refreshing = false;
-  bool _signedOut = false;
-  bool _tier2 = false;
-  Set<String> _errors = const {};
-  int _requestId = 0;
+  late Future<ResidentHomeData?> _dashboard;
 
   @override
   void initState() {
     super.initState();
-    kaisaAccountRefresh.addListener(_onAccountChanged);
-    _loadDashboard();
+    _dashboard = _load();
+    kaisaAccountRefresh.addListener(_refresh);
   }
 
   @override
   void dispose() {
-    _requestId++;
-    kaisaAccountRefresh.removeListener(_onAccountChanged);
+    kaisaAccountRefresh.removeListener(_refresh);
     super.dispose();
   }
 
-  void _onAccountChanged() => _loadDashboard();
-
-  String get _firstName {
-    final metadata =
-        Supabase.instance.client.auth.currentUser?.userMetadata ?? {};
-    final raw =
-        (_profile?['first_name'] ??
-                metadata['first_name'] ??
-                metadata['firstName'] ??
-                _profile?['full_name'] ??
-                metadata['full_name'] ??
-                '')
-            .toString()
-            .trim();
-    return raw.isEmpty ? 'Resident' : raw.split(RegExp(r'\s+')).first;
-  }
-
-  String get _location {
-    final fields = [
-      _field(_profile, 'barangay'),
-      _field(_profile, 'city_municipality'),
-    ].where((entry) => entry.isNotEmpty);
-    return fields.isEmpty ? 'Set your community location' : fields.join(', ');
-  }
-
-  Future<void> _attempt(
-    String label,
-    Set<String> errors,
-    Future<void> Function() fetch,
-  ) async {
-    try {
-      await fetch();
-    } catch (error) {
-      errors.add(label);
-      debugPrint('KAISA home [$label] failed: $error');
-    }
-  }
-
-  /// Loads only verified KAISA tables and columns. Individual section errors
-  /// are isolated, so an unavailable feed never blocks profile or events.
-  Future<void> _loadDashboard() async {
-    final requestId = ++_requestId;
-    final client = Supabase.instance.client;
-    final user = client.auth.currentUser;
-    if (user == null) {
-      if (!mounted || requestId != _requestId) return;
-      setState(() {
-        _signedOut = true;
-        _loading = false;
-        _refreshing = false;
-        _profile = null;
-        _events = const [];
-        _errors = const {};
-      });
-      return;
-    }
-
-    if (mounted) {
-      setState(() {
-        _signedOut = false;
-        _loading = true;
-      });
-    }
-
-    final errors = <String>{};
-    Map<String, dynamic>? profile;
-    List<Map<String, dynamic>> events = [];
-    Map<String, dynamic>? community;
-    var tier2 = false;
-    final uid = user.id;
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month - 5);
-    const monthNames = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final months = List.generate(
-      6,
-      (i) => monthNames[DateTime(start.year, start.month + i).month - 1],
-    );
-    final monthlyRegistrations = List<int>.filled(6, 0);
-    final monthlyAttendance = List<int>.filled(6, 0);
-    final monthlyPosts = List<int>.filled(6, 0);
-    final eventCategories = <String, int>{};
-    final registrationStatuses = <String, int>{};
-    // Count each month on the server so API row limits cannot truncate trends.
-    Future<void> monthly(
-      String table,
-      String dateColumn,
-      String ownerColumn,
-      String owner,
-      List<int> values,
-    ) async {
-      await Future.wait<void>(
-        List.generate(6, (i) async {
-          final a = DateTime(start.year, start.month + i);
-          final b = DateTime(start.year, start.month + i + 1);
-          final result = await client
-              .from(table)
-              .select('id')
-              .eq(ownerColumn, owner)
-              .gte(dateColumn, a.toUtc().toIso8601String())
-              .lt(dateColumn, b.toUtc().toIso8601String())
-              .count(CountOption.exact);
-          values[i] = result.count;
-        }),
-      );
-    }
-
-    await Future.wait<void>([
-      _attempt(
-        'registrationTrend',
-        errors,
-        () => monthly(
-          'kaisa_event_registrations',
-          'registered_at',
-          'user_id',
-          uid,
-          monthlyRegistrations,
-        ),
-      ),
-      _attempt(
-        'attendanceTrend',
-        errors,
-        () => monthly(
-          'kaisa_event_attendance',
-          'checked_in_at',
-          'user_id',
-          uid,
-          monthlyAttendance,
-        ),
-      ),
-      _attempt(
-        'postTrend',
-        errors,
-        () => monthly(
-          'kaisa_feed_posts',
-          'created_at',
-          'visibility',
-          'public',
-          monthlyPosts,
-        ),
-      ),
-      _attempt('eventCategories', errors, () async {
-        final rows = await client
-            .from('kaisa_events')
-            .select('category')
-            .eq('status', 'published')
-            .gte('starts_at', now.toUtc().toIso8601String())
-            .order('starts_at')
-            .limit(100);
-        for (final row in rows) {
-          final name = _field(row, 'category', 'Uncategorized');
-          eventCategories[name] = (eventCategories[name] ?? 0) + 1;
-        }
-      }),
-      _attempt('registrationStatuses', errors, () async {
-        final total = await client
-            .from('kaisa_event_registrations')
-            .select('id')
-            .eq('user_id', uid)
-            .count(CountOption.exact);
-        for (final status in [
-          'registered',
-          'confirmed',
-          'attended',
-          'cancelled',
-        ]) {
-          final result = await client
-              .from('kaisa_event_registrations')
-              .select('id')
-              .eq('user_id', uid)
-              .eq('status', status)
-              .count(CountOption.exact);
-          if (result.count > 0) registrationStatuses[status] = result.count;
-        }
-        final other =
-            total.count -
-            registrationStatuses.values.fold<int>(0, (a, b) => a + b);
-        if (other > 0) registrationStatuses['Other'] = other;
-      }),
-      _attempt('profile', errors, () async {
-        profile = await client
-            .from('resident_profiles')
-            .select(
-              'first_name,last_name,middle_name,full_name,birth_date,'
-              'mobile_number,province,city_municipality,barangay,street_address',
-            )
-            .eq('user_id', uid)
-            .maybeSingle();
-      }),
-      _attempt('events', errors, () async {
-        final now = DateTime.now();
-        final catalog = await KaisaEventsRepository.instance.listEvents();
-        events =
-            (catalog
-                    .where(
-                      (event) =>
-                          event.isRegistered && event.startsAt.isAfter(now),
-                    )
-                    .toList()
-                  ..sort((a, b) => a.startsAt.compareTo(b.startsAt)))
-                .take(6)
-                .map(
-                  (event) => {
-                    ...event.toRouteExtra(),
-                    'id': event.id,
-                    'starts_at': event.startsAt.toIso8601String(),
-                    'organization_name': event.organization,
-                    'registration_status': event.registrationStatus,
-                  },
-                )
-                .toList();
-      }),
-      _attempt('tier2', errors, () async {
-        tier2 = await KaisaEventsRepository.instance.isTier2();
-      }),
-      _attempt('community', errors, () async {
-        final catalog = await client.rpc('kaisa_public_welcome_catalog') as Map;
-        community = (catalog['metrics'] as Map?)?.cast<String, dynamic>();
-      }),
-    ]);
-
-    if (!mounted || requestId != _requestId) return;
-    setState(() {
-      _monthlyRegistrations = monthlyRegistrations;
-      _monthlyAttendance = monthlyAttendance;
-      _monthlyPosts = monthlyPosts;
-      _months = months;
-      _eventCategories = eventCategories;
-      _registrationStatuses = registrationStatuses;
-      _profile = profile;
-      _events = events;
-      _community = community;
-      _tier2 = tier2;
-      _errors = errors;
-      _loading = false;
-      _refreshing = false;
-    });
-  }
+  Future<ResidentHomeData?> _load() =>
+      ResidentHomeData.load(Supabase.instance.client);
 
   Future<void> _refresh() async {
-    if (_refreshing) return;
-    setState(() => _refreshing = true);
-    await _loadDashboard();
+    final next = _load();
+    setState(() {
+      _dashboard = next;
+    });
+    try {
+      await next;
+    } catch (_) {
+      // The dashboard's FutureBuilder exposes a retry action.
+    }
   }
 
-  void _go(String path) => context.go(path);
-
-  Widget _buildDashboard(double width) {
-    final compact = width < 600;
-    final pagePadding = KaisaResidentDesign.pagePadding(width);
-    return RefreshIndicator(
-      color: _forest,
-      onRefresh: _refresh,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          pagePadding,
-          compact ? 20 : 34,
-          pagePadding,
-          compact ? 46 : 64,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _TopGreeting(
-                  name: _firstName,
-                  location: _location,
-                  compact: compact,
-                ),
-                if (_signedOut) ...[
-                  const SizedBox(height: 18),
-                  _StateNotice(
-                    icon: Icons.lock_outline,
-                    message: 'Sign in to see your resident dashboard.',
-                    actionLabel: 'Log in',
-                    onAction: () => _go('/login'),
-                  ),
-                ] else ...[
-                  const SizedBox(height: 22),
-                  const _SectionHeading(
-                    title: 'Your community at a glance',
-                    subtitle:
-                        'See how your community is participating and making an impact.',
-                  ),
-                  const SizedBox(height: 14),
-                  if (_community case final data?)
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        for (final (key, title, detail) in const [
-                          (
-                            'published_organizations',
-                            'Published organizations',
-                            'Organizations listed in the civic directory.',
-                          ),
-                          (
-                            'published_events',
-                            'Published events',
-                            'Community events published in KAISA.',
-                          ),
-                          (
-                            'confirmed_check_ins',
-                            'Confirmed check-ins',
-                            'Attendance records across published events.',
-                          ),
-                        ])
-                          if (data[key] case final num count)
-                            ActionChip(
-                              tooltip: detail,
-                              label: Text('$count · $title'),
-                              onPressed: () => showDialog<void>(
-                                context: context,
-                                builder: (dialog) => AlertDialog(
-                                  title: Text(title),
-                                  content: Text('$count · $detail'),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(dialog),
-                                      child: const Text('Close'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                      ],
-                    )
-                  else if (_loading)
-                    const _LoadingPanel()
-                  else
-                    const Text('Community totals are currently unavailable.'),
-                  const SizedBox(height: 12),
-                  _AnalyticsGrid(
-                    community: true,
-                    loading: _loading,
-                    errors: _errors,
-                    months: _months,
-                    registrations: _monthlyRegistrations,
-                    attendance: _monthlyAttendance,
-                    posts: _monthlyPosts,
-                    categories: _eventCategories,
-                    statuses: _registrationStatuses,
-                  ),
-                  const SizedBox(height: 28),
-                  const _SectionHeading(
-                    title: 'Your participation',
-                    subtitle:
-                        'Your own KAISA activity over the last six calendar months.',
-                  ),
-                  const SizedBox(height: 12),
-                  _AnalyticsGrid(
-                    community: false,
-                    loading: _loading,
-                    errors: _errors,
-                    months: _months,
-                    registrations: _monthlyRegistrations,
-                    attendance: _monthlyAttendance,
-                    posts: _monthlyPosts,
-                    categories: _eventCategories,
-                    statuses: _registrationStatuses,
-                  ),
-                  const SizedBox(height: 30),
-                  _SectionHeading(
-                    title: 'Upcoming in your activity',
-                    subtitle: 'Events you are registered to join.',
-                    action: 'View All',
-                    onAction: () => _go('/resident/my-events'),
-                  ),
-                  const SizedBox(height: 12),
-                  _UpcomingEvents(
-                    events: _events,
-                    loading: _loading,
-                    failed: _errors.contains('events'),
-                    onOpenEvents: () => _go('/resident/feed'),
-                  ),
-                  if (_tier2 && _events.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    OutlinedButton.icon(
-                      onPressed: () => _go('/resident/my-qr'),
-                      icon: const Icon(Icons.qr_code_2),
-                      label: const Text('My QR Pass'),
-                    ),
-                  ],
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  Future<void> _openActivity(String route, {Object? extra}) async {
+    await context.push<void>(route, extra: extra);
+    if (mounted) await _refresh();
   }
+
+  Future<void> _openPass({String? eventId}) async {
+    await openResidentDigitalId(context, eventId: eventId);
+    if (mounted) await _refresh();
+  }
+
+  Future<void> _eventDetails(KaisaEvent event) => _openActivity(
+    Uri(
+      path: '/resident/event-details',
+      queryParameters: {'event': event.id},
+    ).toString(),
+    extra: event.toRouteExtra(),
+  );
 
   @override
   Widget build(BuildContext context) {
     final page = Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: LayoutBuilder(
-        builder: (context, constraints) =>
-            _buildDashboard(constraints.maxWidth),
+      backgroundColor: Theme.of(context).brightness == Brightness.light
+          ? _surface
+          : null,
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            KaisaAdaptiveContent(
+              maxWidth: 1240,
+              verticalPadding: 30,
+              child: FutureBuilder<ResidentHomeData?>(
+                future: _dashboard,
+                builder: (context, snapshot) {
+                  final data = snapshot.data;
+                  if (data == null) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const LinearProgressIndicator(
+                        semanticsLabel: 'Loading Resident Home',
+                      );
+                    }
+                    return _DashboardPanel(
+                      title: snapshot.hasError
+                          ? 'Home is temporarily unavailable'
+                          : 'Sign in to KAISA',
+                      content: FilledButton.tonal(
+                        onPressed: snapshot.hasError
+                            ? _refresh
+                            : () => context.go('/login'),
+                        child: Text(snapshot.hasError ? 'Retry' : 'Sign in'),
+                      ),
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 30,
+                    children: [
+                      _Greeting(
+                        data: data,
+                        onExplore: () => _openActivity('/resident/events'),
+                        onPass: _openPass,
+                      ),
+                      if (snapshot.connectionState != ConnectionState.done)
+                        const LinearProgressIndicator(
+                          semanticsLabel: 'Refreshing Resident Home',
+                        )
+                      else if (snapshot.hasError)
+                        TextButton.icon(
+                          onPressed: _refresh,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Retry dashboard refresh'),
+                        ),
+                      _Section(
+                        title: 'Your Community at a Glance',
+                        subtitle:
+                            'See how Cavite City residents are taking part.',
+                        first: _DashboardPanel(
+                          title: 'Events Joined',
+                          subtitle:
+                              'Active registrations for published events by event month',
+                          content: _whenAvailable(
+                            data.communityJoins,
+                            (series) => _BarChart(
+                              months: data.months,
+                              first: series,
+                              firstLabel: 'Community registrations',
+                              showValues: true,
+                            ),
+                          ),
+                        ),
+                        second: _DashboardPanel(
+                          title: 'Upcoming Event Categories',
+                          subtitle:
+                              'Breakdown of the next 100 published events',
+                          content: _whenAvailable(
+                            data.categories,
+                            (categories) => _Categories(values: categories),
+                          ),
+                        ),
+                      ),
+                      _Section(
+                        title: 'Your Participation',
+                        subtitle:
+                            'Your own KAISA activity over the last six calendar months.',
+                        first: _DashboardPanel(
+                          title: 'Participation Over Time',
+                          subtitle: 'Your registrations and event check-ins',
+                          headerAction: data.attendance == null
+                              ? null
+                              : _Badge(
+                                  '${_hours(data.attendance!)} hrs Bayanihan',
+                                  gold: true,
+                                  icon: Icons.schedule,
+                                ),
+                          content:
+                              data.registrations == null ||
+                                  data.checkIns == null
+                              ? _unavailable()
+                              : _BarChart(
+                                  months: data.months,
+                                  first: data.registrations!,
+                                  firstLabel: 'Registrations',
+                                  second: data.checkIns,
+                                  secondLabel: 'Confirmed check-ins',
+                                ),
+                        ),
+                        second: _DashboardPanel(
+                          title: 'My Registration Status',
+                          subtitle: 'All your event registration records',
+                          content: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 14,
+                            children: [
+                              _whenAvailable(
+                                data.statusCounts,
+                                (statuses) =>
+                                    _RegistrationSummary(values: statuses),
+                              ),
+                              const Divider(height: 1),
+                              _whenAvailable(data.upcomingRegistrations, (
+                                events,
+                              ) {
+                                if (events.isEmpty) {
+                                  return const Text(
+                                    'You have no upcoming registered events.',
+                                  );
+                                }
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final (index, event)
+                                        in events.indexed) ...[
+                                      if (index > 0) const Divider(height: 1),
+                                      _RegistrationRow(
+                                        event: event,
+                                        onOpenEvent: () => _eventDetails(event),
+                                        onOpenPass:
+                                            data.verified == true &&
+                                                event.registrationStatus ==
+                                                    'registered'
+                                            ? () => _openPass(eventId: event.id)
+                                            : null,
+                                      ),
+                                    ],
+                                  ],
+                                );
+                              }),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: () =>
+                                      _openActivity('/resident/my-events'),
+                                  child: const Text('View My Events'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      _Section(
+                        title: 'Resident Services & Impact',
+                        subtitle:
+                            'Quick access to civic services and your Bayanihan progress.',
+                        first: _DashboardPanel(
+                          title: 'Quick Civic Services',
+                          subtitle: 'Barangay and city resources for residents',
+                          minHeight: 310,
+                          content: _TileGrid(
+                            children: [
+                              for (final service in residentCivicServices(
+                                context,
+                              ))
+                                _ServiceTile(service: service),
+                            ],
+                          ),
+                        ),
+                        second: _DashboardPanel(
+                          title: 'Bayanihan Milestone & Advisories',
+                          subtitle:
+                              'Recorded event participation and community notices',
+                          minHeight: 310,
+                          content: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 16,
+                            children: [
+                              _whenAvailable(
+                                data.attendance,
+                                (attendance) =>
+                                    _Bayanihan(attendance: attendance),
+                              ),
+                              const Divider(height: 1),
+                              Text(
+                                'Community Advisories',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              _whenAvailable(data.notices, (notices) {
+                                if (notices.isEmpty) {
+                                  return const Text(
+                                    'No announcements from organizations you follow.',
+                                  );
+                                }
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final notice in notices)
+                                      _Advisory(notice: notice),
+                                  ],
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
-    // Preserve the existing mobile/desktop shell and its navigation.
     final insideShell =
         context.findAncestorWidgetOfExactType<KaisaResponsiveShell>() != null;
     return Theme(
       data: KaisaTypography.homeTheme(context),
-      child: insideShell ? page : KaisaResponsiveShell(child: page),
+      child: insideShell
+          ? page
+          : KaisaResponsiveShell(location: '/resident/home', child: page),
+    );
+  }
+
+  Widget _whenAvailable<T>(T? data, Widget Function(T) render) =>
+      data == null ? _unavailable() : render(data);
+
+  Widget _unavailable() => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      onPressed: _refresh,
+      icon: const Icon(Icons.refresh, size: 17),
+      label: const Text('Data unavailable · Retry'),
+    ),
+  );
+}
+
+class _Greeting extends StatelessWidget {
+  const _Greeting({
+    required this.data,
+    required this.onExplore,
+    required this.onPass,
+  });
+  final ResidentHomeData data;
+  final VoidCallback onExplore, onPass;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final metadata = Supabase.instance.client.auth.currentUser?.userMetadata;
+    final name =
+        (data.profile?['first_name'] ??
+                data.profile?['full_name'] ??
+                metadata?['first_name'] ??
+                'Resident')
+            .toString()
+            .trim()
+            .split(RegExp(r'\s+'))
+            .first;
+    final location =
+        [data.profile?['barangay'], data.profile?['city_municipality']]
+            .whereType<String>()
+            .map((value) => value.trim())
+            .where((value) => value.isNotEmpty)
+            .join(', ');
+    final intro = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text(
+          'Magandang araw, ${name.isEmpty ? 'Resident' : name}.',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            fontFamily: 'Plus Jakarta Sans',
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        if (location.isNotEmpty)
+          Text(location, style: TextStyle(color: colors.onSurfaceVariant)),
+        if (data.verified == true)
+          const _Badge(
+            'Tier 2 · Identity verified',
+            icon: Icons.verified_outlined,
+          )
+        else if (data.verified == false)
+          TextButton.icon(
+            onPressed: () => context.push('/resident/verification-status'),
+            icon: const Icon(Icons.badge_outlined, size: 17),
+            label: const Text('Tier 1 · Verification status'),
+          ),
+      ],
+    );
+    final actions = Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      children: [
+        OutlinedButton.icon(
+          onPressed: onPass,
+          icon: const Icon(Icons.qr_code_2, size: 18),
+          label: const Text('My QR Pass'),
+        ),
+        FilledButton.icon(
+          onPressed: onExplore,
+          icon: const Icon(Icons.explore_outlined, size: 18),
+          label: const Text('Explore Events'),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth >= 700
+          ? Row(
+              spacing: 18,
+              children: [
+                Expanded(child: intro),
+                actions,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 14,
+              children: [intro, actions],
+            ),
     );
   }
 }
 
-class _TopGreeting extends StatelessWidget {
-  const _TopGreeting({
-    required this.name,
-    required this.location,
-    required this.compact,
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.title,
+    required this.subtitle,
+    required this.first,
+    required this.second,
   });
-  final String name, location;
-  final bool compact;
+  final String title, subtitle;
+  final Widget first, second;
 
   @override
   Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 6,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 14,
     children: [
-      Text(
-        'Magandang araw, $name.',
-        style: _display(
-          compact ? 27 : 34,
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
+      _Heading(title: title, subtitle: subtitle, section: true),
+      LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth >= 720
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 24,
+                children: [
+                  Expanded(child: first),
+                  Expanded(child: second),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [first, second],
+              ),
       ),
-      Text(location, style: Theme.of(context).textTheme.bodyMedium),
     ],
   );
 }
 
-class _OutlinePanel extends StatelessWidget {
-  const _OutlinePanel({required this.child});
-  final Widget child;
+class _Heading extends StatelessWidget {
+  const _Heading({required this.title, this.subtitle, this.section = false});
+  final String title;
+  final String? subtitle;
+  final bool section;
+
   @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surface,
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
-      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 5,
+      children: [
+        Text(
+          title,
+          style:
+              (section
+                      ? theme.textTheme.headlineSmall
+                      : theme.textTheme.titleLarge)
+                  ?.copyWith(
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontWeight: FontWeight.w800,
+                  ),
+        ),
+        if (subtitle case final value?)
+          Text(
+            value,
+            style: TextStyle(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontSize: 13,
+            ),
+          ),
+      ],
+    );
+  }
 }
 
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({
+class _DashboardPanel extends StatelessWidget {
+  const _DashboardPanel({
     required this.title,
-    required this.subtitle,
-    this.action,
-    this.onAction,
+    this.subtitle,
+    this.headerAction,
+    required this.content,
+    this.minHeight = 310,
   });
   final String title;
-  final String subtitle;
-  final String? action;
-  final VoidCallback? onAction;
+  final String? subtitle;
+  final Widget? headerAction;
+  final Widget content;
+  final double minHeight;
+
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.brightness == Brightness.light
+          ? Colors.white
+          : theme.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minHeight),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: 20,
+            children: [
+              if (headerAction case final action?)
+                LayoutBuilder(
+                  builder: (context, constraints) => constraints.maxWidth >= 320
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 12,
+                          children: [
+                            Expanded(
+                              child: _Heading(title: title, subtitle: subtitle),
+                            ),
+                            action,
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 8,
+                          children: [
+                            _Heading(title: title, subtitle: subtitle),
+                            action,
+                          ],
+                        ),
+                )
+              else
+                _Heading(title: title, subtitle: subtitle),
+              content,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.label, {this.gold = false, this.icon});
+  final String label;
+  final bool gold;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final background = gold
+        ? dark
+              ? const Color(0xFF5E430A)
+              : const Color(0xFFFFE7BA)
+        : dark
+        ? colors.primaryContainer
+        : const Color(0xFFDCFCE7);
+    final foreground = gold
+        ? dark
+              ? const Color(0xFFFFDF90)
+              : const Color(0xFF654800)
+        : dark
+        ? colors.onPrimaryContainer
+        : const Color(0xFF00492C);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Wrap(
+          spacing: 5,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            if (icon case final value?)
+              Icon(value, color: foreground, size: 14),
             Text(
-              title,
-              style: _display(
-                23,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              subtitle,
+              label,
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 12,
+                color: foreground,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
         ),
       ),
-      if (action != null && onAction != null) ...[
-        const SizedBox(width: 4),
-        TextButton(
-          onPressed: onAction,
-          style: TextButton.styleFrom(
-            foregroundColor: _forest,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-          ),
-          child: Text(action!, style: const TextStyle(fontSize: 12)),
-        ),
-      ],
-    ],
-  );
-}
-
-class _UpcomingEvents extends StatelessWidget {
-  const _UpcomingEvents({
-    required this.events,
-    required this.loading,
-    required this.failed,
-    required this.onOpenEvents,
-  });
-  final List<Map<String, dynamic>> events;
-  final bool loading;
-  final bool failed;
-  final VoidCallback onOpenEvents;
-
-  @override
-  Widget build(BuildContext context) {
-    if (loading) return const _LoadingPanel();
-    if (failed) {
-      return const _EmptyPanel(
-        icon: Icons.wifi_off_outlined,
-        message: 'Upcoming events could not be loaded.',
-      );
-    }
-    if (events.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('You are not registered for an upcoming event.'),
-          TextButton(
-            onPressed: onOpenEvents,
-            child: const Text('Explore the Feed'),
-          ),
-        ],
-      );
-    }
-    return LayoutBuilder(
-      builder: (_, constraints) {
-        final columns = constraints.maxWidth >= 800 ? 3 : 1;
-        const gap = 12.0;
-        final cell = (constraints.maxWidth - gap * (columns - 1)) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final event in events)
-              SizedBox(
-                width: cell,
-                child: _OutlinePanel(
-                  child: InkWell(
-                    onTap: () =>
-                        context.push('/resident/event-details', extra: event),
-                    child: Padding(
-                      padding: const EdgeInsets.all(17),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: AspectRatio(
-                              aspectRatio: 2.7,
-                              child: Image.asset(
-                                feedEventCoverAsset(event['id'] as String),
-                                fit: BoxFit.cover,
-                                excludeFromSemantics: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _mint,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  _field(event, 'category', 'Community'),
-                                  style: const TextStyle(
-                                    color: _forest,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              const Icon(
-                                Icons.arrow_outward_rounded,
-                                color: _forest,
-                                size: 17,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 13),
-                          Text(
-                            _field(event, 'title', 'Community event'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: _display(
-                              15,
-                              height: 1.3,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _field(
-                              event,
-                              'organization_name',
-                              'Community organizer',
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                              fontSize: 12,
-                            ),
-                          ),
-                          Text(
-                            event['registration_status'] == 'attended'
-                                ? 'Attendance recorded'
-                                : 'Registered',
-                          ),
-                          TextButton(
-                            onPressed: () => context.push(
-                              '/resident/event-details',
-                              extra: event,
-                            ),
-                            child: const Text('View Event'),
-                          ),
-                          const SizedBox(height: 16),
-                          _SmallMetadata(
-                            Icons.calendar_today_outlined,
-                            _friendlyDate(event['starts_at']),
-                          ),
-                          const SizedBox(height: 8),
-                          _SmallMetadata(
-                            Icons.place_outlined,
-                            _field(
-                              event,
-                              'location',
-                              'Location to be announced',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
     );
   }
 }
 
-class _SmallMetadata extends StatelessWidget {
-  const _SmallMetadata(this.icon, this.content);
-  final IconData icon;
-  final String content;
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Icon(icon, size: 15, color: _forest),
-      const SizedBox(width: 7),
-      Expanded(
-        child: Text(
-          content,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 11,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-    ],
-  );
-}
+String _hours(Duration duration) => (duration.inMinutes / 60).toStringAsFixed(
+  duration.inMinutes % 60 == 0 ? 0 : 1,
+);
 
-class _EmptyPanel extends StatelessWidget {
-  const _EmptyPanel({required this.icon, required this.message});
-  final IconData icon;
-  final String message;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 27),
-    child: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: _forest, size: 25),
-          const SizedBox(height: 8),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _LoadingPanel extends StatelessWidget {
-  const _LoadingPanel();
-  @override
-  Widget build(BuildContext context) {
-    final content = const SizedBox(
-      height: 88,
-      child: Center(
-        child: CircularProgressIndicator(strokeWidth: 2, color: _forest),
-      ),
-    );
-    return _OutlinePanel(child: content);
-  }
-}
-
-class _StateNotice extends StatelessWidget {
-  const _StateNotice({
-    required this.icon,
-    required this.message,
-    required this.actionLabel,
-    required this.onAction,
-  });
-  final IconData icon;
-  final String message;
-  final String actionLabel;
-  final VoidCallback onAction;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: _goldWash,
-      border: const Border(left: BorderSide(color: _gold, width: 4)),
-    ),
-    child: Row(
-      children: [
-        Icon(icon, color: _deep, size: 20),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Text(
-            message,
-            style: const TextStyle(color: _ink, fontSize: 12),
-          ),
-        ),
-        TextButton(
-          onPressed: onAction,
-          style: TextButton.styleFrom(foregroundColor: _forest),
-          child: Text(actionLabel),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Native Flutter charts: no extra chart dependency or font override.
-class _AnalyticsGrid extends StatelessWidget {
-  const _AnalyticsGrid({
-    required this.community,
-    required this.loading,
-    required this.errors,
-    required this.months,
-    required this.registrations,
-    required this.attendance,
-    required this.posts,
-    required this.categories,
-    required this.statuses,
-  });
-  final bool community;
-  final bool loading;
-  final Set<String> errors;
-  final List<String> months;
-  final List<int> registrations, attendance, posts;
-  final Map<String, int> categories, statuses;
-
-  Widget panel(
-    BuildContext context,
-    String title,
-    String subtitle,
-    List<String> keys,
-    Widget content,
-  ) => _OutlinePanel(
-    child: Padding(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: _display(20, color: Theme.of(context).colorScheme.onSurface),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            subtitle,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 18),
-          if (loading)
-            const LinearProgressIndicator(color: _forest)
-          else if (keys.any(errors.contains))
-            Text(
-              'Data unavailable. Refresh to retry.',
-              style: TextStyle(color: _muted),
-            )
-          else
-            content,
-        ],
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = constraints.maxWidth >= 760
-          ? (constraints.maxWidth - 14) / 2
-          : constraints.maxWidth;
-      return Wrap(
-        spacing: 14,
-        runSpacing: 14,
-        children: [
-          if (!community)
-            SizedBox(
-              width: width,
-              child: panel(
-                context,
-                'Participation over time',
-                'Registration records and event check-ins',
-                ['registrationTrend', 'attendanceTrend'],
-                _MonthlyBars(
-                  months: months,
-                  first: registrations,
-                  second: attendance,
-                  firstLabel: 'Registrations',
-                  secondLabel: 'Check-ins',
-                ),
-              ),
-            ),
-          if (community)
-            SizedBox(
-              width: width,
-              child: panel(
-                context,
-                'Community activity',
-                'Public feed posts visible to your account',
-                ['postTrend'],
-                _MonthlyBars(
-                  months: months,
-                  first: posts,
-                  firstLabel: 'Public posts',
-                ),
-              ),
-            ),
-          if (community)
-            SizedBox(
-              width: width,
-              child: panel(
-                context,
-                'Upcoming event categories',
-                'Breakdown of the next 100 published events',
-                ['eventCategories'],
-                _Breakdown(values: categories),
-              ),
-            ),
-          if (!community)
-            SizedBox(
-              width: width,
-              child: panel(
-                context,
-                'My registration status',
-                'All your event registration records',
-                ['registrationStatuses'],
-                _Breakdown(values: statuses),
-              ),
-            ),
-        ],
-      );
-    },
-  );
-}
-
-class _MonthlyBars extends StatelessWidget {
-  const _MonthlyBars({
+class _BarChart extends StatelessWidget {
+  const _BarChart({
     required this.months,
     required this.first,
     required this.firstLabel,
     this.second,
     this.secondLabel,
+    this.showValues = false,
   });
-  final List<String> months;
+  final List<DateTime> months;
   final List<int> first;
-  final List<int>? second;
   final String firstLabel;
+  final List<int>? second;
   final String? secondLabel;
+  final bool showValues;
+
   @override
   Widget build(BuildContext context) {
-    final peak = [...first, ...?second].fold<int>(1, (a, b) => a > b ? a : b);
-    Widget bar(int value, Color color, String label, String month) => Expanded(
+    final colors = Theme.of(context).colorScheme;
+    final date = MaterialLocalizations.of(context);
+    final peak = [
+      ...first,
+      ...?second,
+    ].fold<int>(1, (maximum, value) => value > maximum ? value : maximum);
+    Widget bar(int count, Color color, String label) => Flexible(
       child: Tooltip(
-        message: '$month · $label: $value',
+        message: '$label: $count',
         triggerMode: TooltipTriggerMode.tap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Text(
-              '$value',
-              style: _dataStyle(
-                11,
-                color: Theme.of(context).colorScheme.onSurface,
-                weight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Container(
-              height: 82 * value / peak + (value == 0 ? 1 : 0),
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(4),
+        child: SizedBox(
+          width: 30,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              if (showValues)
+                Text(
+                  '$count',
+                  style: const TextStyle(fontSize: 11),
+                  overflow: TextOverflow.clip,
+                ),
+              Container(
+                height: count == 0 ? 2 : 112 * count / peak,
+                decoration: BoxDecoration(
+                  color: count == 0 ? colors.outlineVariant : color,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(3),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
       children: [
         Wrap(
-          spacing: 14,
+          spacing: 16,
           runSpacing: 6,
           children: [
-            _ChartKey(
-              label: firstLabel,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            if (secondLabel != null)
-              _ChartKey(label: secondLabel!, color: _gold),
+            _Legend(color: colors.primary, label: firstLabel),
+            if (secondLabel case final label?)
+              _Legend(color: _gold, label: label),
           ],
         ),
-        const SizedBox(height: 12),
         SizedBox(
-          height: 136,
+          height: 168,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (var i = 0; i < months.length; i++)
+              for (final (index, month) in months.indexed)
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              bar(
-                                first[i],
-                                Theme.of(context).colorScheme.primary,
-                                firstLabel,
-                                months[i],
-                              ),
-                              if (second != null) ...[
-                                const SizedBox(width: 3),
-                                bar(second![i], _gold, secondLabel!, months[i]),
-                              ],
-                            ],
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        spacing: 3,
+                        children: [
+                          bar(
+                            first[index],
+                            colors.primary,
+                            '${date.formatMonthYear(month)} · $firstLabel',
                           ),
+                          if (second case final values?)
+                            bar(
+                              values[index],
+                              _gold,
+                              '${date.formatMonthYear(month)} · $secondLabel',
+                            ),
+                        ],
+                      ),
+                      Divider(height: 8, color: colors.outlineVariant),
+                      Text(
+                        date.formatShortMonthDay(month).split(' ').first,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: colors.onSurfaceVariant,
                         ),
-                        const Divider(height: 7, color: _line),
-                        Text(
-                          months[i],
-                          style: _dataStyle(
-                            11,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
             ],
           ),
         ),
-        if (first.every((v) => v == 0) &&
-            (second?.every((v) => v == 0) ?? true))
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text(
-              'No activity during this period.',
-              style: TextStyle(color: _muted, fontSize: 12),
-            ),
-          ),
       ],
     );
   }
 }
 
-class _ChartKey extends StatelessWidget {
-  const _ChartKey({required this.label, required this.color});
-  final String label;
+class _Legend extends StatelessWidget {
+  const _Legend({required this.color, required this.label});
   final Color color;
+  final String label;
+
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
+    spacing: 7,
     children: [
       Container(
         width: 10,
@@ -1195,98 +743,343 @@ class _ChartKey extends StatelessWidget {
           borderRadius: BorderRadius.circular(2),
         ),
       ),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Text(
-          label,
-          overflow: TextOverflow.ellipsis,
-          style: _dataStyle(
-            11,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
+      Flexible(child: Text(label, style: const TextStyle(fontSize: 12))),
     ],
   );
 }
 
-class _Breakdown extends StatelessWidget {
-  const _Breakdown({required this.values});
+class _Categories extends StatelessWidget {
+  const _Categories({required this.values});
   final Map<String, int> values;
+
   @override
   Widget build(BuildContext context) {
-    final total = values.values.fold<int>(0, (a, b) => a + b);
-    if (total == 0)
-      return const Text(
-        'No records yet.',
-        style: TextStyle(color: _muted, fontSize: 13),
-      );
-    final entries = values.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    if (values.isEmpty) return const Text('No upcoming published events.');
+    final theme = Theme.of(context);
+    final colors = [
+      theme.colorScheme.primary,
+      _gold,
+      const Color(0xFF599475),
+      const Color(0xFF52627A),
+    ];
+    final entries = values.entries.toList();
+    final total = values.values.fold(0, (sum, value) => sum + value);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
       children: [
-        Text(
-          '$total',
-          style: _metric(30, color: Theme.of(context).colorScheme.onSurface),
-        ),
-        const SizedBox(height: 10),
         ClipRRect(
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(20),
           child: SizedBox(
-            height: 12,
+            height: 14,
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (var i = 0; i < entries.length; i++)
-                  if (entries[i].value > 0)
+                for (final (index, entry) in entries.indexed)
+                  Expanded(
+                    flex: entry.value,
+                    child: Tooltip(
+                      message: '${entry.key}: ${entry.value} of $total events',
+                      triggerMode: TooltipTriggerMode.tap,
+                      child: ColoredBox(color: colors[index]),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        _TileGrid(
+          children: [
+            for (final (index, entry) in entries.indexed)
+              _Inset(
+                child: Row(
+                  spacing: 8,
+                  children: [
                     Expanded(
-                      flex: entries[i].value,
-                      child: Tooltip(
-                        message: '${entries[i].key}: ${entries[i].value}',
-                        triggerMode: TooltipTriggerMode.tap,
-                        child: ColoredBox(
-                          color: [
-                            Theme.of(context).colorScheme.primary,
-                            _gold,
-                            const Color(0xFF719B85),
-                            const Color(0xFF8B9CB0),
-                          ][i % 4],
-                        ),
+                      child: _Legend(color: colors[index], label: entry.key),
+                    ),
+                    Text(
+                      '${(entry.value * 100 / total).round()}%',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _TileGrid extends StatelessWidget {
+  const _TileGrid({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      const gap = 11.0;
+      final width = constraints.maxWidth >= 328
+          ? (constraints.maxWidth - gap) / 2
+          : constraints.maxWidth;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
+    },
+  );
+}
+
+class _Inset extends StatelessWidget {
+  const _Inset({required this.child, this.color, this.onTap});
+  final Widget child;
+  final Color? color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color ?? _secondarySurface(context),
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      borderRadius: BorderRadius.circular(7),
+    ),
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(padding: const EdgeInsets.all(12), child: child),
+    ),
+  );
+}
+
+class _RegistrationSummary extends StatelessWidget {
+  const _RegistrationSummary({required this.values});
+  final Map<String, int> values;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      final width = constraints.maxWidth < 285
+          ? constraints.maxWidth
+          : (constraints.maxWidth - 20) / 3;
+      return Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        children: [
+          for (final (index, entry) in values.entries.indexed)
+            SizedBox(
+              width: width,
+              child: _Inset(
+                color: dark
+                    ? null
+                    : [
+                        const Color(0xFFDCFCE7),
+                        const Color(0xFFFFEFD5),
+                        _lowSurface,
+                      ][index],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${entry.value}',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontFamily: 'Outfit',
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-              ],
+                    Text(
+                      entry.key,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
+        ],
+      );
+    },
+  );
+}
+
+class _RegistrationRow extends StatelessWidget {
+  const _RegistrationRow({
+    required this.event,
+    required this.onOpenEvent,
+    this.onOpenPass,
+  });
+  final KaisaEvent event;
+  final VoidCallback onOpenEvent;
+  final VoidCallback? onOpenPass;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = MaterialLocalizations.of(
+      context,
+    ).formatShortMonthDay(caviteTime(event.startsAt));
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          Text(
+            event.title,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                [
+                  date,
+                  event.location,
+                ].where((part) => part.isNotEmpty).join(' · '),
+                style: const TextStyle(fontSize: 12),
+              ),
+              _Badge(
+                event.registrationStatus == 'attended'
+                    ? 'Completed'
+                    : 'Confirmed',
+              ),
+              TextButton(
+                onPressed: onOpenPass ?? onOpenEvent,
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: Text(onOpenPass == null ? 'Details' : 'View Pass'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServiceTile extends StatelessWidget {
+  const _ServiceTile({required this.service});
+  final ResidentCivicService service;
+
+  @override
+  Widget build(BuildContext context) => _Inset(
+    onTap: service.open,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 9,
+      children: [
+        Icon(
+          service.icon,
+          size: 20,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 6,
+            children: [
+              Text(
+                service.title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                service.detail,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
-        for (var i = 0; i < entries.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _ChartKey(
-                    label: entries[i].key,
-                    color: [
-                      Theme.of(context).colorScheme.primary,
-                      _gold,
-                      const Color(0xFF719B85),
-                      const Color(0xFF8B9CB0),
-                    ][i % 4],
-                  ),
-                ),
-                Text(
-                  '${entries[i].value}  ·  ${(entries[i].value * 100 / total).round()}%',
-                  style: _dataStyle(
-                    12,
-                    color: Theme.of(context).colorScheme.onSurface,
-                    weight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
       ],
+    ),
+  );
+}
+
+class _Bayanihan extends StatelessWidget {
+  const _Bayanihan({required this.attendance});
+  final Duration attendance;
+
+  @override
+  Widget build(BuildContext context) {
+    const benchmark = Duration(hours: 60);
+    final remaining = benchmark - attendance;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 9,
+      children: [
+        Text(
+          '${_hours(attendance)} / 60 hrs',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        LinearProgressIndicator(
+          value: (attendance.inMinutes / benchmark.inMinutes).clamp(0.0, 1.0),
+          minHeight: 10,
+          borderRadius: BorderRadius.circular(10),
+          backgroundColor: _secondarySurface(context),
+          semanticsLabel: 'Progress toward the dashboard’s 60-hour benchmark',
+        ),
+        Text(
+          remaining > Duration.zero
+              ? '${_hours(remaining)} hours to the 60-hour benchmark'
+              : '60-hour benchmark reached',
+        ),
+      ],
+    );
+  }
+}
+
+class _Advisory extends StatelessWidget {
+  const _Advisory({required this.notice});
+  final Map<String, dynamic> notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = notice['title']?.toString() ?? 'Community advisory';
+    final organization = notice['organization_name']?.toString() ?? '';
+    final organizationId = notice['organization_id']?.toString() ?? '';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: organization.isEmpty ? null : Text(organization),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          scrollable: true,
+          title: Text(title),
+          content: Text(notice['body']?.toString() ?? ''),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('Close'),
+            ),
+            if (organizationId.isNotEmpty)
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(dialog);
+                  context.push(
+                    Uri(
+                      path: '/resident/organization-details',
+                      queryParameters: {'organization': organizationId},
+                    ).toString(),
+                    extra: {'name': organization},
+                  );
+                },
+                child: const Text('Open organization'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
