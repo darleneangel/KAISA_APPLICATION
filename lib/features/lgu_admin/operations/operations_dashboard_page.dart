@@ -134,7 +134,7 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                     }),
                     const SizedBox(height: 25),
                     _sectionHeading('Operational workspaces',
-                        'Manage records, assignments, and community activity.'),
+                        'Monitor organizations, events, and community activity.'),
                     const SizedBox(height: 13),
                     _workspaceLinks(),
                     const SizedBox(height: 25),
@@ -355,10 +355,10 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
 
   Widget _workspaceLinks() {
     final links = <(String, IconData, String)>[
-      ('Organization Registry', Icons.apartment_rounded,
-          '/lgu-admin/organizations'),
-      ('Admin Assignments', Icons.manage_accounts_outlined,
-          '/lgu-admin/assignments'),
+      ('Organization Monitoring', Icons.apartment_rounded,
+          '/lgu-admin/operations/organization-monitoring'),
+      ('Event Moderation', Icons.gavel_rounded,
+          '/lgu-admin/operations/moderation'),
       ('Event Monitoring', Icons.event_note_outlined,
           '/lgu-admin/events'),
       ('Reports', Icons.bar_chart_outlined, '/lgu-admin/reports'),
@@ -412,7 +412,7 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
               runSpacing: 10,
               children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Organization Registry', style: TextStyle(
+                  const Text('Organization Registry (prototype)', style: TextStyle(
                       color: _forest, fontWeight: FontWeight.w800,
                       fontSize: 17)),
                   const SizedBox(height: 4),
@@ -420,8 +420,8 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                       style: const TextStyle(color: _muted, fontSize: 12)),
                 ]),
                 TextButton.icon(
-                  onPressed: () => _go('/lgu-admin/organizations'),
-                  label: const Text('View full registry'),
+                  onPressed: () => _go('/lgu-admin/operations/organization-monitoring'),
+                  label: const Text('Open live monitoring'),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 17),
                   style: TextButton.styleFrom(foregroundColor: _forest),
                 ),
@@ -469,7 +469,7 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: _forest,
                                 fontWeight: FontWeight.w700))),
-                        onTap: () => _go('/lgu-admin/organizations')),
+                        onTap: () => _go('/lgu-admin/operations/organization-monitoring')),
                       DataCell(Text(org.category)),
                       DataCell(SizedBox(width: 180,
                         child: Text(org.adminEmail.isEmpty

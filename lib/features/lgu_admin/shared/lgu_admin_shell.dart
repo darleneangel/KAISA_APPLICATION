@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../dashboard/lgu_it_dashboard_page.dart';
+import '../systems/systems_dashboard_page.dart';
 import '../../../shared/models/lgu_admin_role.dart';
 
 // KAISA | LGU shared layout. Planned modules are explicitly non-operational.
@@ -36,8 +36,6 @@ class LguAdminShell extends StatelessWidget {
       '/lgu-admin/account-settings',
       'GOVERNANCE',
     ),
-    _NavItem('Organization Registry (legacy)', Icons.apartment_rounded, '/lgu-admin/organizations', 'LEGACY ACCESS · TRANSITION'),
-    _NavItem('Admin Assignments (legacy)', Icons.admin_panel_settings_rounded, '/lgu-admin/assignments', 'LEGACY ACCESS · TRANSITION'),
   ];
 
   static const _itItems = <_NavItem>[
