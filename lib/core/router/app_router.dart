@@ -5,37 +5,35 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../features/lgu_admin/operations/organization_registry_page.dart';
 
-import '../../features/lgu_admin/security/lgu_admin_session_guard.dart';
+import '../../features/lgu_admin/shared/lgu_admin_session_guard.dart';
 
-import '../../features/lgu_admin/operations/admin_assignments_page.dart';
 import '../../features/lgu_admin/operations/event_monitoring_page.dart';
-import '../../features/lgu_admin/operations/lgu_reports_page.dart';
-import '../../features/lgu_admin/operations/lgu_audit_logs_page.dart';
-import '../../features/lgu_admin/operations/lgu_settings_page.dart';
+import '../../features/lgu_admin/operations/operations_reports_page.dart';
+import '../../features/lgu_admin/operations/operations_audit_logs_page.dart';
+import '../../features/lgu_admin/operations/operations_settings_page.dart';
 import '../../features/lgu_admin/operations/organization_monitoring_page.dart';
 
-import '../../features/lgu_admin/it/account_management_page.dart';
-import '../../features/lgu_admin/it/roles_permissions_page.dart';
-import '../../features/lgu_admin/it/security_logs_page.dart';
-import '../../features/lgu_admin/it/system_health_page.dart';
-import '../../features/lgu_admin/it/system_settings_page.dart';
+import '../../features/lgu_admin/systems/account_management_page.dart';
+import '../../features/lgu_admin/systems/roles_permissions_page.dart';
+import '../../features/lgu_admin/systems/security_logs_page.dart';
+import '../../features/lgu_admin/systems/system_health_page.dart';
+import '../../features/lgu_admin/systems/systems_settings_page.dart';
 
-import '../../features/lgu_admin/verification/verification_dashboard_page.dart';
-import '../../features/lgu_admin/verification/pending_applications_page.dart';
-import '../../features/lgu_admin/verification/identity_review_page.dart';
-import '../../features/lgu_admin/verification/review_history_page.dart';
-import '../../features/lgu_admin/verification/verification_reports_page.dart';
-import '../../features/lgu_admin/verification/verification_settings_page.dart';
-import '../../features/lgu_admin/verification/verification_audit_logs_page.dart';
+import '../../features/lgu_admin/community_affairs/community_dashboard_page.dart';
+import '../../features/lgu_admin/community_affairs/pending_applications_page.dart';
+import '../../features/lgu_admin/community_affairs/identity_review_page.dart';
+import '../../features/lgu_admin/community_affairs/review_history_page.dart';
+import '../../features/lgu_admin/community_affairs/community_reports_page.dart';
+import '../../features/lgu_admin/community_affairs/community_settings_page.dart';
+import '../../features/lgu_admin/community_affairs/community_audit_logs_page.dart';
+import '../../features/lgu_admin/community_affairs/resident_directory_page.dart';
+import '../../features/lgu_admin/community_affairs/admin_assignments_page.dart' show CommunityAdminAssignmentsPage;
+import '../../features/lgu_admin/community_affairs/organization_registry_page.dart' show CommunityOrganizationRegistryPage;
 
 import '../../features/resident/widgets/kaisa_responsive_shell.dart';
-import '../../features/lgu_admin/layout/lgu_admin_shell.dart';
-import '../../features/lgu_admin/verification/resident_directory_page.dart';
-import '../../features/lgu_admin/verification/admin_assignments_preview_page.dart';
-import '../../features/lgu_admin/verification/organization_registry_preview_page.dart';
-import '../../features/lgu_admin/operations/lgu_admin_dashboard_page.dart';
+import '../../features/lgu_admin/shared/lgu_admin_shell.dart';
+import '../../features/lgu_admin/operations/operations_dashboard_page.dart';
 import '../services/social_otp_service.dart';
 import '../../features/resident/about/about_kaisa_page.dart';
 import '../../features/organization_admin/dashboard/organization_admin_dashboard_page.dart';
@@ -75,7 +73,6 @@ import '../../features/resident/notifications/notifications_page.dart';
 import '../../features/resident/messaging/messages_page.dart';
 import '../../features/resident/my-qr/kaisa_my_qr_page.dart';
 import '../../features/resident/profile/resident_user_profile_page.dart';
-import '../../features/resident/feed/feed_event_filters.dart';
 import '../../features/resident/feed/feed_page.dart';
 
 import '../../features/auth/views/reset_password_page.dart';
@@ -459,7 +456,7 @@ final appRouter = GoRouter(
           builder: (context, state) => const SystemSettingsPage(),
         ),
 
-        //tfor the verifiation
+        // Community Affairs workspace
         GoRoute(
           path: '/lgu-admin/verification/dashboard',
           builder: (context, state) => const VerificationDashboardPage(),
@@ -555,16 +552,15 @@ final appRouter = GoRouter(
           ),
         ),
 
-        // 2. Organization Registry (legacy Operations access during migration)
+        // Retired Operations URLs: preserve old bookmarks without exposing
+        // registry or assignment management to Operations administrators.
         GoRoute(
           path: '/lgu-admin/organizations',
-          builder: (context, state) => const OrganizationRegistryPage(),
+          redirect: (_, _) => '/lgu-admin/operations/organization-monitoring',
         ),
-
-        // 3. Admin Assignments
         GoRoute(
           path: '/lgu-admin/assignments',
-          builder: (context, state) => const AdminAssignmentsPage(),
+          redirect: (_, _) => '/lgu-admin/dashboard',
         ),
 
         // 4. Event Monitoring

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../layout/lgu_role_settings_view.dart';
+import '../shared/lgu_role_settings_view.dart';
 
 
 /// Verification Admin settings, aligned with Operations and IT settings.
