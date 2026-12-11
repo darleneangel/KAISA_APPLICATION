@@ -430,3 +430,71 @@ class _TrendPainter extends CustomPainter {
   bool shouldRepaint(covariant _TrendPainter old) =>
       old.values.toString() != values.toString();
 }
+
+/// Aggregate-only live charts. Legacy verification widgets remain unchanged.
+class CommunityAggregateChart extends StatelessWidget {
+  const CommunityAggregateChart({super.key, required this.title, required this.rows});
+  final String title;
+  final List<Map<String,dynamic>> rows;
+  static const palette = [_forest,_gold,_blue,_red,Color(0xFF6D8C79),Color(0xFF8264A0)];
+  int count(Map<String,dynamic> r)=>(r['count'] as num).toInt();
+  String label(Map<String,dynamic> r)=>'${r['label']}';
+  @override
+  Widget build(BuildContext context) {
+    final ordered=List<Map<String,dynamic>>.of(rows);
+    final monthly=title.contains('by month');
+    final share=['Resident tiers','Publication status','Representative coverage'].contains(title);
+    if(monthly) {ordered.sort((a,b)=>label(a).compareTo(label(b)));}
+    else if(!share) {ordered.sort((a,b)=>count(b).compareTo(count(a)));}
+    final total=ordered.fold<int>(0,(n,r)=>n+count(r));
+    final maxValue=ordered.fold<int>(1,(n,r)=>math.max(n,count(r)));
+    final subtitle=monthly?'New records by month in the selected period':share?'Share of current filtered records':title=='Administrative activity'?'Recorded actions citywide in the selected period':'Count of current filtered records';
+    return Card(color:Colors.white,margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(title,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w800,color:_forest)),
+      const SizedBox(height:5),Text(subtitle,style:const TextStyle(fontSize:12,color:_grey)),const SizedBox(height:18),
+      if(ordered.isEmpty) const Text('No recorded data in this scope')
+      else if(monthly) ...[
+        SizedBox(
+          height: 190,
+          child: LayoutBuilder(builder: (_, box) {
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: math.max(box.maxWidth, ordered.length * 64.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final r in ordered)
+                      Expanded(
+                        child: Tooltip(
+                          message: '${label(r)}: ${count(r)}',
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text('${count(r)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 5),
+                              Container(width: 25, height: 120 * count(r) / maxValue, decoration: BoxDecoration(color: _forest, borderRadius: BorderRadius.circular(5))),
+                              const SizedBox(height: 7),
+                              Text(label(r), style: const TextStyle(fontSize: 10)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ),
+        const SizedBox(height:8),Text('Total in period: $total',style:const TextStyle(color:_grey)),
+      ] else if(share) ...[
+        Center(child:SizedBox(width:150,height:150,child:CustomPaint(painter:_DonutPainter(ordered.map(count).toList(),List.generate(ordered.length,(i)=>palette[i%palette.length])),child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Text('$total',style:const TextStyle(fontSize:28,fontWeight:FontWeight.bold,color:_forest)),const Text('Total records',style:TextStyle(fontSize:11,color:_grey))]))))),
+        const SizedBox(height:16),
+        for(var i=0;i<ordered.length;i++) Padding(padding:const EdgeInsets.only(bottom:8),child:Row(children:[Container(width:10,height:10,color:palette[i%palette.length]),const SizedBox(width:8),Expanded(child:Text(label(ordered[i]))),Text('${count(ordered[i])} • ${total==0?'0.0':(100*count(ordered[i])/total).toStringAsFixed(1)}%')])),
+      ] else ...[
+        for(final r in ordered) Padding(padding:const EdgeInsets.only(bottom:12),child:Tooltip(message:'${label(r)}: ${count(r)} records',child:Column(children:[Row(children:[Expanded(child:Text(label(r))),Text('${count(r)}',style:const TextStyle(fontWeight:FontWeight.bold))]),const SizedBox(height:5),LinearProgressIndicator(value:count(r)/maxValue,minHeight:10,borderRadius:BorderRadius.circular(5),backgroundColor:_mint,color:_forest)]))),
+        const Text('Bars compare counts against the largest group, not percentages.',style:TextStyle(fontSize:11,color:_grey)),
+      ],
+    ])));
+  }
+}

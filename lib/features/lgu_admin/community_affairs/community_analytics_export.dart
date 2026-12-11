@@ -360,3 +360,30 @@ class VerificationAnalyticsExport {
     );
   }
 }
+
+/// Exports the exact aggregate snapshot displayed by the live report.
+class CommunityReportExport {
+  static List<List<String>> rows(Map<String, dynamic> report) => [
+    ['Section', 'Metric', 'Value'],
+    ['Scope', 'Generated at (UTC)', '${report['generated_at']}'],
+    ['Scope', 'Period (Philippine time)', "${report['from']} to ${report['to']}"],
+    ['Scope', 'Barangay', '${report['barangay'] ?? 'All'}'],
+    ['Scope', 'Organization category', '${report['category'] ?? 'All'}'],
+    ['Scope', 'Definition', 'Current totals; date range applies to new records and recorded activity only. Activity is citywide.'],
+    for (final e in (report['metrics'] as Map).entries) ['Summary', '${e.key}', '${e.value}'],
+    for (final r in report['groups'] as List) ['${r['section']}', '${r['label']}', '${r['count']}'],
+  ];
+  static Future<String?> csv(Map<String,dynamic> report) => VerificationAnalyticsExport._saveCsv('kaisa_community_report_${report['to']}', rows(report));
+  static Future<String?> pdf(Map<String,dynamic> report) async {
+    final doc = pw.Document();
+    final green = PdfColor.fromHex('#00492C');
+    final data = rows(report);
+    // Use built-in font with a conservative fallback for unsupported characters.
+    String safe(String s) => s.replaceAll(RegExp(r'[^\x20-\x7E\xA0-\xFF]'), '?');
+    doc.addPage(pw.MultiPage(pageFormat: PdfPageFormat.a4.landscape, maxPages: 200,
+      header: (_) => pw.Container(color: green, padding: const pw.EdgeInsets.all(12), child: pw.Text('KAISA | COMMUNITY AFFAIRS - REPORTS & ANALYTICS', style: pw.TextStyle(color: PdfColors.white,fontWeight: pw.FontWeight.bold,fontSize: 14))),
+      footer: (c) => pw.Text('Aggregate administrative report | Page ${c.pageNumber} of ${c.pagesCount}', style: const pw.TextStyle(fontSize: 9)),
+      build: (_) => [pw.SizedBox(height: 12),pw.TableHelper.fromTextArray(headers: data.first, data: data.skip(1).map((r)=>r.map(safe).toList()).toList(), headerDecoration: pw.BoxDecoration(color: green), headerStyle: pw.TextStyle(color: PdfColors.white,fontWeight: pw.FontWeight.bold), cellStyle: const pw.TextStyle(fontSize: 10))]));
+    return FileSaver.instance.saveFile(name: 'kaisa_community_report_${report['to']}', bytes: await doc.save(), fileExtension: 'pdf', mimeType: MimeType.pdf);
+  }
+}
