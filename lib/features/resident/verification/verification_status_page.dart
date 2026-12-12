@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/kaisa_responsive_layout.dart';
 import '../widgets/kaisa_resident_hero.dart';
+import 'integrated_identity_api.dart';
 import 'local_identity_api.dart';
 import 'local_identity_pages.dart';
 import 'resident_verification_request.dart';
@@ -21,6 +22,8 @@ class VerificationStatusPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => localIdentityLabEnabled
       ? const LocalResidentStatusPage()
+      : integratedIdentityEnabled
+      ? const LocalResidentStatusPage(appIntegrated: true)
       : _ResidentVerificationStatusPage(loadStatus: loadStatus ?? _loadStatus);
 
   static Future<ResidentVerificationStatus> _loadStatus() async {

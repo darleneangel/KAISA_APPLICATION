@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'kaisa_camera_capture.dart';
+import 'integrated_identity_api.dart';
 import 'local_identity_api.dart';
 import 'local_identity_pages.dart';
 import 'resident_verification_request.dart';
+import 'verification_selfie_section.dart';
 
 const _forest = Color(0xFF14532D);
 const _green = Color(0xFF237A50);
@@ -18,6 +20,8 @@ class IdentityVerificationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => localIdentityLabEnabled
       ? const LocalResidentScreeningPage()
+      : integratedIdentityEnabled
+      ? const LocalResidentScreeningPage(appIntegrated: true)
       : const _ManualIdentityVerificationPage();
 }
 
@@ -254,6 +258,14 @@ class _IdentityVerificationPageState
                           'Your community publishing access is active.',
                         ),
                       ),
+                    ),
+                  ],
+                  if (status != 'pending' && status != 'approved') ...[
+                    const SizedBox(height: 16),
+                    const VerificationSelfieSection(
+                      description:
+                          'Selfie screening is unavailable in this build. You can submit your ID below for manual review.',
+                      showPrompted: false,
                     ),
                   ],
                   const SizedBox(height: 20),

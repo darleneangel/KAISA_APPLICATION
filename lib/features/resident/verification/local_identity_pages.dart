@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'kaisa_camera_capture.dart';
+import 'integrated_identity_api.dart';
 import 'local_identity_api.dart';
+import 'verification_selfie_section.dart';
 
 const localSubmissionPath = '/resident/identity-verification';
 const localStatusPath = '/resident/verification-status';
@@ -101,7 +103,9 @@ class _LocalLabTokenFieldState extends State<LocalLabTokenField> {
 }
 
 class LocalResidentScreeningPage extends StatefulWidget {
-  const LocalResidentScreeningPage({super.key});
+  const LocalResidentScreeningPage({super.key, this.appIntegrated = false});
+
+  final bool appIntegrated;
 
   @override
   State<LocalResidentScreeningPage> createState() =>
@@ -110,7 +114,9 @@ class LocalResidentScreeningPage extends StatefulWidget {
 
 class _LocalResidentScreeningPageState
     extends State<LocalResidentScreeningPage> {
-  final _api = LocalIdentityApi.resident;
+  late final ResidentScreeningApi _api = widget.appIntegrated
+      ? const IntegratedIdentityApi()
+      : LocalIdentityApi.resident;
   static const _types = [
     'Philippine National ID',
     'Passport',
@@ -152,7 +158,7 @@ class _LocalResidentScreeningPageState
   }
 
   void _connect(String token) => _work(() async {
-    _api.connect(token);
+    LocalIdentityApi.resident.connect(token);
     try {
       final current = await _api.latest();
       if (mounted &&
@@ -161,7 +167,7 @@ class _LocalResidentScreeningPageState
         context.go(localStatusPath);
       }
     } catch (_) {
-      _api.disconnect();
+      LocalIdentityApi.resident.disconnect();
       rethrow;
     }
   });
@@ -191,21 +197,20 @@ class _LocalResidentScreeningPageState
     setState(() => _id = bytes);
   });
 
-  void _startCapture() => _work(() async {
-    final next = await _api.challenge();
-    if (!mounted) return;
-    setState(() {
-      _challenge = next;
-      _selfie = null;
-      _turned = null;
-    });
-  });
-
   void _capture({required bool turned}) => _work(() async {
+    if (!turned) {
+      final next = await _api.challenge();
+      if (!mounted) return;
+      setState(() {
+        _challenge = next;
+        _selfie = null;
+        _turned = null;
+      });
+    }
     final challenge = _challenge;
     if (challenge == null || !challenge.expiresAt.isAfter(DateTime.now())) {
       throw const LocalScreeningException(
-        'The capture prompt expired. Start a new capture.',
+        'The capture prompt expired. Retake the front-facing selfie to start again.',
       );
     }
     final instruction = turned
@@ -278,11 +283,21 @@ class _LocalResidentScreeningPageState
           ]
         : null,
     children: [
-      Text('Local prototype', style: Theme.of(context).textTheme.headlineSmall),
-      const Text(
-        'Use fictional ID images and synthetic test fixtures, or participate with explicit consent for a local camera test. Keep real identity documents out of this lab.',
+      Text(
+        widget.appIntegrated ? 'Verify your identity' : 'Local prototype',
+        style: Theme.of(context).textTheme.headlineSmall,
       ),
-      if (!_api.connected)
+      Text(
+        widget.appIntegrated
+            ? 'Add your government-issued ID and capture two selfies. KAISA checks the ID text and compares the photos before Community Affairs makes the final decision.'
+            : 'Use fictional ID images and synthetic test fixtures, or participate with explicit consent for a local camera test. Keep real identity documents out of this lab.',
+      ),
+      if (!_api.connected && widget.appIntegrated)
+        FilledButton(
+          onPressed: () => context.go('/login'),
+          child: const Text('Sign in'),
+        )
+      else if (!_api.connected)
         LocalLabTokenField(onConnect: _connect, busy: _busy)
       else ...[
         DropdownButtonFormField<String>(
@@ -322,54 +337,31 @@ class _LocalResidentScreeningPageState
           onChanged: _busy
               ? null
               : (value) => setState(() => _consent = value ?? false),
-          title: const Text('I acknowledge the local screening privacy notice'),
-          subtitle: const Text(
-            'The local service uses the images for this screening attempt, then discards them. Case outcomes and reviewer actions expire after seven days.',
+          title: Text(
+            widget.appIntegrated
+                ? 'I acknowledge the identity screening privacy notice'
+                : 'I acknowledge the local screening privacy notice',
+          ),
+          subtitle: Text(
+            widget.appIntegrated
+                ? 'KAISA processes your selfies for this screening and keeps the ID privately for authorized review. The reviewer receives categorical screening results.'
+                : 'The local service uses the images for this screening attempt, then discards them. Case outcomes and reviewer actions expire after seven days.',
           ),
           controlAffinity: ListTileControlAffinity.leading,
         ),
-        OutlinedButton.icon(
-          onPressed: _busy || _id == null || !_consent ? null : _startCapture,
-          icon: const Icon(Icons.videocam_outlined),
-          label: Text(
-            _challenge == null ? 'Start selfie capture' : 'Start a new capture',
-          ),
+        VerificationSelfieSection(
+          description: _id == null || !_consent
+              ? 'Add your ID and acknowledge the privacy notice to enable the camera.'
+              : 'Take a front-facing selfie, then follow the head-turn prompt for the second photo.',
+          onFrontCapture: _busy || _id == null || !_consent
+              ? null
+              : () => _capture(turned: false),
+          onPromptedCapture: _busy || _selfie == null || !_consent
+              ? null
+              : () => _capture(turned: true),
+          frontCaptured: _selfie != null,
+          promptedCaptured: _turned != null,
         ),
-        if (_challenge != null) ...[
-          const Text(
-            'Take one front-facing selfie, then follow the randomly selected head-turn prompt.',
-          ),
-          OutlinedButton.icon(
-            onPressed: _busy || !_consent
-                ? null
-                : () => _capture(turned: false),
-            icon: Icon(
-              _selfie == null
-                  ? Icons.camera_alt_outlined
-                  : Icons.check_circle_outline,
-            ),
-            label: Text(
-              _selfie == null
-                  ? 'Capture front-facing selfie'
-                  : 'Front-facing selfie captured · Retake',
-            ),
-          ),
-          OutlinedButton.icon(
-            onPressed: _busy || _selfie == null || !_consent
-                ? null
-                : () => _capture(turned: true),
-            icon: Icon(
-              _turned == null
-                  ? Icons.camera_alt_outlined
-                  : Icons.check_circle_outline,
-            ),
-            label: Text(
-              _turned == null
-                  ? 'Capture prompted selfie'
-                  : 'Prompted selfie captured · Retake',
-            ),
-          ),
-        ],
         FilledButton.icon(
           onPressed:
               _busy ||
@@ -399,7 +391,9 @@ class _LocalResidentScreeningPageState
 }
 
 class LocalResidentStatusPage extends StatefulWidget {
-  const LocalResidentStatusPage({super.key});
+  const LocalResidentStatusPage({super.key, this.appIntegrated = false});
+
+  final bool appIntegrated;
 
   @override
   State<LocalResidentStatusPage> createState() =>
@@ -407,7 +401,9 @@ class LocalResidentStatusPage extends StatefulWidget {
 }
 
 class _LocalResidentStatusPageState extends State<LocalResidentStatusPage> {
-  final _api = LocalIdentityApi.resident;
+  late final ResidentScreeningApi _api = widget.appIntegrated
+      ? const IntegratedIdentityApi()
+      : LocalIdentityApi.resident;
   LocalVerificationCase? _case;
   bool _busy = false;
   String? _error;
@@ -435,6 +431,12 @@ class _LocalResidentStatusPageState extends State<LocalResidentStatusPage> {
   }
 
   String? _guidance(LocalVerificationCase current) {
+    if (widget.appIntegrated && current.status == 'pending_review') {
+      return 'Community Affairs will independently review your application before deciding on Tier 2.';
+    }
+    if (current.status == 'rejected') {
+      return 'You may submit a new application for Community Affairs review.';
+    }
     if (current.decision == 'request_recapture') {
       return 'An administrator requested a new capture.';
     }
@@ -468,7 +470,8 @@ class _LocalResidentStatusPageState extends State<LocalResidentStatusPage> {
           onPressed: () => context.go(localSubmissionPath),
           icon: const Icon(Icons.arrow_back),
           label: Text(
-            current?.status == 'capture_pending'
+            current?.status == 'capture_pending' ||
+                    current?.status == 'rejected'
                 ? 'Start another capture'
                 : 'Back to verification',
           ),
@@ -483,12 +486,16 @@ class _LocalResidentStatusPageState extends State<LocalResidentStatusPage> {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         if (!_api.connected)
-          const Text(
-            'Connect with your resident lab token from the verification screen.',
+          Text(
+            widget.appIntegrated
+                ? 'Sign in to see your verification status.'
+                : 'Connect with your resident lab token from the verification screen.',
           )
         else if (current != null) ...[
           Text(
-            current.outcomeLabel,
+            current.screening.isEmpty && widget.appIntegrated
+                ? 'Identity verification'
+                : current.outcomeLabel,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           Text(
@@ -496,11 +503,21 @@ class _LocalResidentStatusPageState extends State<LocalResidentStatusPage> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           if (guidance != null) Text(guidance),
+          if (widget.appIntegrated && current.screening.containsKey('ocr')) ...[
+            Text(
+              'ID text check · ${verificationCheckLabel(current.screening['ocr'])}',
+            ),
+            SelectableText('Application reference · ${current.id}'),
+          ],
           const Text(
             'Account tier changes follow KAISA’s approved authorization process.',
           ),
         ] else if (!_busy && _error == null)
-          const Text('You have no local screening applications.'),
+          Text(
+            widget.appIntegrated
+                ? 'You have no screening applications.'
+                : 'You have no local screening applications.',
+          ),
         if (_api.connected)
           FilledButton.tonalIcon(
             onPressed: _busy ? null : _load,

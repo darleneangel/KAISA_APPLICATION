@@ -1,0 +1,1010 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>KAISA Organization Portal — Dashboard &amp; Analytics</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline": "#707972",
+            "on-primary-fixed-variant": "#0e5133",
+            "on-secondary-container": "#6c4d00",
+            "surface-dim": "#d3daea",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "secondary-fixed-dim": "#fdbc19",
+            "on-primary-container": "#79b892",
+            "secondary-container": "#fdbc19",
+            "surface-bright": "#f9f9ff",
+            "surface-container-high": "#e2e8f8",
+            "surface-container-highest": "#dce2f3",
+            "tertiary": "#202a38",
+            "inverse-on-surface": "#ebf1ff",
+            "on-tertiary-container": "#a1abbd",
+            "on-surface": "#151c27",
+            "primary-fixed-dim": "#95d4ad",
+            "on-primary-fixed": "#002111",
+            "secondary": "#7b5900",
+            "on-secondary-fixed-variant": "#5d4200",
+            "primary": "#00301b",
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "on-surface-variant": "#404942",
+            "primary-fixed": "#b0f1c8",
+            "surface-container-low": "#f0f3ff",
+            "tertiary-container": "#36404f",
+            "surface": "#f9f9ff",
+            "surface-container-lowest": "#ffffff",
+            "background": "#f9f9ff",
+            "outline-variant": "#c0c9c0",
+            "on-tertiary-fixed": "#121c2a",
+            "primary-container": "#00492c",
+            "inverse-surface": "#2a313d",
+            "surface-variant": "#dce2f3",
+            "inverse-primary": "#95d4ad",
+            "on-secondary-fixed": "#261900",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#ffdea4",
+            "surface-container": "#e7eefe",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "on-background": "#151c27",
+            "surface-tint": "#2c6a4a",
+            "tertiary-fixed": "#d9e3f6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "margin-lg": "4rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "gutter-sm": "1rem",
+            "margin-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "display-lg": ["Outfit"],
+            "body-sm": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "headline-md": ["Outfit"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased">
+<div class="flex min-h-screen">
+<!-- Left Sidebar -->
+<aside class="w-64 shrink-0 bg-primary-container text-on-primary flex flex-col justify-between sticky top-0 h-screen select-none">
+<div>
+<!-- Brand Header -->
+<div class="px-5 py-4 flex items-center justify-between border-b border-on-primary-fixed-variant">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container icon-filled">eco</span>
+</div>
+<div class="leading-tight">
+<div class="font-headline-sm text-headline-sm tracking-tight text-on-primary">KAISA</div>
+<div class="font-label-sm text-label-sm text-primary-fixed-dim tracking-wider">ORGANIZATION PORTAL</div>
+</div>
+</div>
+<button aria-label="Toggle sidebar" class="text-primary-fixed-dim hover:text-on-primary p-1 rounded-lg transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">menu</span>
+</button>
+</div>
+<!-- Navigation -->
+<nav class="px-3 py-4 space-y-5 overflow-y-auto max-h-[calc(100vh-140px)]">
+<!-- OVERVIEW -->
+<div>
+<div class="px-3 mb-2 flex items-center justify-between text-primary-fixed-dim font-label-sm text-label-sm tracking-wider">
+<span>OVERVIEW</span>
+<span class="material-symbols-outlined text-[16px]">expand_less</span>
+</div>
+<a class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-on-primary-fixed-variant text-on-primary font-label-md text-label-md transition-colors" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-secondary-container icon-filled">dashboard</span>
+<span>Dashboard &amp; Analytics</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-secondary-container">chevron_right</span>
+</a>
+</div>
+<!-- PEOPLE MANAGEMENT -->
+<div>
+<div class="px-3 mb-2 flex items-center justify-between text-primary-fixed-dim font-label-sm text-label-sm tracking-wider">
+<span>PEOPLE MANAGEMENT</span>
+<span class="material-symbols-outlined text-[16px]">expand_less</span>
+</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-primary-fixed hover:bg-on-primary-fixed-variant/60 font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+<span>Members &amp; Requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-primary-fixed hover:bg-on-primary-fixed-variant/60 font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">manage_accounts</span>
+<span>Staff &amp; Permissions</span>
+</a>
+</div>
+</div>
+<!-- COMMUNITY OPERATIONS -->
+<div>
+<div class="px-3 mb-2 flex items-center justify-between text-primary-fixed-dim font-label-sm text-label-sm tracking-wider">
+<span>COMMUNITY OPERATIONS</span>
+<span class="material-symbols-outlined text-[16px]">expand_less</span>
+</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-primary-fixed hover:bg-on-primary-fixed-variant/60 font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">event</span>
+<span>Events Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-primary-fixed hover:bg-on-primary-fixed-variant/60 font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">qr_code_scanner</span>
+<span>Attendance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-primary-fixed hover:bg-on-primary-fixed-variant/60 font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px]">workspace_premium</span>
+<span>E-Certificate Studio</span>
+</a>
+</div>
+</div>
+<!-- INSIGHTS & GOVERNANCE -->
+<div class="pt-1">
+<button class="w-full px-3 py-1.5 flex items-center justify-between text-primary-fixed-dim hover:text-on-primary font-label-sm text-label-sm tracking-wider transition-colors" type="button">
+<span>INSIGHTS &amp; GOVERNANCE</span>
+<span class="material-symbols-outlined text-[16px]">expand_more</span>
+</button>
+</div>
+<!-- ORGANIZATION -->
+<div>
+<button class="w-full px-3 py-1.5 flex items-center justify-between text-primary-fixed-dim hover:text-on-primary font-label-sm text-label-sm tracking-wider transition-colors" type="button">
+<span>ORGANIZATION</span>
+<span class="material-symbols-outlined text-[16px]">expand_more</span>
+</button>
+</div>
+</nav>
+</div>
+<!-- Bottom Switcher -->
+<div class="p-4 border-t border-on-primary-fixed-variant">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-on-primary-fixed-variant/70 text-on-primary font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[20px] text-secondary-container">swap_horiz</span>
+<span>Resident Portal</span>
+</a>
+</div>
+</aside>
+<!-- Main Area -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- Top Header -->
+<header class="bg-surface-container-lowest border-b border-outline-variant/60 sticky top-0 z-20">
+<div class="max-w-7xl mx-auto px-8 h-16 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container text-[20px] icon-filled">eco</span>
+</div>
+<div class="leading-none">
+<div class="font-headline-sm text-headline-sm text-primary-container">KAISA</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant tracking-wider">CAVITE CITY</div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-primary-container hover:bg-surface-container-low font-label-md text-label-md transition-colors" href="#">
+<span class="material-symbols-outlined text-[18px]">swap_horiz</span>
+<span>Resident Portal</span>
+</a>
+<button aria-label="More options" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-8 py-8 space-y-6">
+<!-- 1. Page Header & Controls -->
+<section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant tracking-wider mb-1">ORGANIZATION INSIGHTS</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Dashboard &amp; Analytics</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Understand your reach. Measure your impact.</p>
+</div>
+<div class="flex flex-col items-start lg:items-end gap-3">
+<div class="flex flex-wrap items-center gap-2.5">
+<!-- Organization Selector -->
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">apartment</span>
+<select class="h-10 pl-9 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface focus:border-primary-container focus:ring-0">
+<option>KAISA QA Organization</option>
+<option>Cavite City Youth Council</option>
+<option>Bayanihan Coastal Watch</option>
+</select>
+</div>
+<!-- Segmented Time Filter -->
+<div class="inline-flex items-center bg-surface-container-lowest border border-outline-variant rounded-lg p-1" id="time-filter">
+<button class="time-btn px-3 py-1 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm transition-colors" data-range="month" type="button">This Month</button>
+<button class="time-btn px-3 py-1 rounded-lg text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" data-range="6m" type="button">Last 6 Months</button>
+<button class="time-btn px-3 py-1 rounded-lg text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-colors" data-range="12m" type="button">Last 12 Months</button>
+</div>
+<!-- Refresh -->
+<button class="h-10 px-3.5 bg-surface-container-lowest border border-primary-container text-primary-container hover:bg-surface-container-low rounded-lg font-label-md text-label-md inline-flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Refresh</span>
+</button>
+</div>
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="h-10 px-4 bg-surface-container-lowest border border-primary-container text-primary-container hover:bg-surface-container-low rounded-lg font-label-md text-label-md inline-flex items-center gap-2 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export Report</span>
+</button>
+<button class="h-10 px-4 bg-primary-container hover:bg-primary text-on-primary rounded-lg font-label-md text-label-md inline-flex items-center gap-2 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+<span>Attendance Scanner</span>
+</button>
+</div>
+</div>
+</section>
+<div class="flex items-center justify-end gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-surface-tint inline-block"></span>
+<span>Updated Dec 12, 2026 • 12:48 AM</span>
+</div>
+<!-- 2. Top KPI Cards -->
+<section class="space-y-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+<!-- KPI 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-all duration-200 border-t-[3px] border-t-primary-container">
+<div class="flex items-start justify-between gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">Total Participants</span>
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[20px]">groups</span>
+</div>
+</div>
+<div class="mt-4">
+<div class="flex items-baseline gap-2.5">
+<span class="font-headline-lg text-headline-lg text-on-surface">342</span>
+<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>
+                    +18%
+                  </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Unique residents who attended organization events</p>
+<p class="font-label-sm text-label-sm text-surface-tint mt-2">+18% vs last month</p>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-all duration-200 border-t-[3px] border-t-primary-container">
+<div class="flex items-start justify-between gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">Attendance Turnout Rate</span>
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[20px]">how_to_reg</span>
+</div>
+</div>
+<div class="mt-4">
+<div class="font-headline-lg text-headline-lg text-on-surface">86.4%</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">312 of 361 registered attended</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-2">Across 14 completed events</p>
+</div>
+</div>
+<!-- KPI 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-all duration-200 border-t-[3px] border-t-primary-container">
+<div class="flex items-start justify-between gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">Total Volunteer Hours</span>
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[20px]">schedule</span>
+</div>
+</div>
+<div class="mt-4">
+<div class="font-headline-lg text-headline-lg text-on-surface">1,248 hrs</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Verified community service hours</p>
+<p class="font-label-sm text-label-sm text-surface-tint mt-2">Avg. 3.6 hrs per participant</p>
+</div>
+</div>
+<!-- KPI 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 flex flex-col justify-between shadow-sm hover:shadow-md transition-all duration-200 border-t-[3px] border-t-secondary-container">
+<div class="flex items-start justify-between gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">Average Event Rating</span>
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed/70 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-secondary-container text-[20px] icon-filled">star</span>
+</div>
+</div>
+<div class="mt-4">
+<div class="flex items-baseline gap-1.5">
+<span class="font-headline-lg text-headline-lg text-on-surface">4.8</span>
+<span class="font-headline-sm text-headline-sm text-on-surface-variant">/ 5</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">From 194 resident reviews</p>
+<p class="font-label-sm text-label-sm text-on-secondary-container mt-2">96% positive satisfaction</p>
+</div>
+</div>
+</div>
+<!-- Summary Strip -->
+<div class="bg-primary-fixed/35 border border-outline-variant/50 rounded-xl px-6 py-3.5 grid grid-cols-2 lg:grid-cols-4 gap-4 shadow-sm">
+<div class="flex items-center justify-between lg:border-r lg:border-outline-variant/60 lg:pr-4 shadow-sm hover:shadow-md transition-all duration-200 border-t-[3px] border-t-primary-container">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Approved members</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">128</span>
+</div>
+<div class="flex items-center justify-between lg:border-r lg:border-outline-variant/60 lg:pr-4 shadow-sm hover:shadow-md transition-all duration-200 border-t-[3px] border-t-primary-container">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Pending membership requests</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">7</span>
+</div>
+<div class="flex items-center justify-between lg:border-r lg:border-outline-variant/60 lg:pr-4 shadow-sm hover:shadow-md transition-all duration-200 border-t-[3px] border-t-primary-container">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Total organization events</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">14</span>
+</div>
+<div class="flex items-center justify-between shadow-sm hover:shadow-md transition-all duration-200 border-t-[3px] border-t-secondary-container">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Recorded event attendances</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">342</span>
+</div>
+</div>
+</section>
+<!-- 3. Monthly Participation Chart -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Monthly Participation</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Comparison of registered vs. actual attended participants (Jun – Nov 2026)</p>
+</div>
+<div class="flex items-center gap-5 font-label-sm text-label-sm text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-sm bg-tertiary-fixed-dim inline-block"></span>
+<span>Registered participants</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-sm bg-primary-container inline-block"></span>
+<span>Actual attended participants</span>
+</div>
+</div>
+</div>
+<!-- Dual-Bar Chart -->
+<div class="relative pt-2">
+<div class="grid grid-cols-12 gap-4 items-end h-60 border-b border-outline-variant/70 pb-3 relative">
+<!-- Y-axis gridlines -->
+<div class="col-span-12 absolute inset-0 flex flex-col justify-between pointer-events-none pb-3">
+<div class="border-b border-dashed border-outline-variant/40 w-full flex items-center"><span class="font-label-sm text-label-sm text-on-surface-variant -mt-4 bg-surface-container-lowest pr-2">100</span></div>
+<div class="border-b border-dashed border-outline-variant/40 w-full flex items-center"><span class="font-label-sm text-label-sm text-on-surface-variant -mt-4 bg-surface-container-lowest pr-2">75</span></div>
+<div class="border-b border-dashed border-outline-variant/40 w-full flex items-center"><span class="font-label-sm text-label-sm text-on-surface-variant -mt-4 bg-surface-container-lowest pr-2">50</span></div>
+<div class="border-b border-dashed border-outline-variant/40 w-full flex items-center"><span class="font-label-sm text-label-sm text-on-surface-variant -mt-4 bg-surface-container-lowest pr-2">25</span></div>
+<div class="w-full flex items-center"><span class="font-label-sm text-label-sm text-on-surface-variant -mt-4 bg-surface-container-lowest pr-2">0</span></div>
+</div>
+<!-- Bars -->
+<div class="col-span-12 pl-10 grid grid-cols-6 gap-4 items-end h-full z-10">
+<!-- Jun -->
+<div class="flex flex-col items-center h-full justify-end group">
+<div class="flex items-end gap-1.5 h-full w-full justify-center">
+<div class="w-6 bg-tertiary-fixed-dim rounded-t-lg transition-all group-hover:opacity-85" style="height: 48%;" title="Registered: 48"></div>
+<div class="w-6 bg-primary-container rounded-t-lg transition-all group-hover:bg-primary" style="height: 41%;" title="Attended: 41"></div>
+</div>
+</div>
+<!-- Jul -->
+<div class="flex flex-col items-center h-full justify-end group">
+<div class="flex items-end gap-1.5 h-full w-full justify-center">
+<div class="w-6 bg-tertiary-fixed-dim rounded-t-lg transition-all group-hover:opacity-85" style="height: 56%;" title="Registered: 56"></div>
+<div class="w-6 bg-primary-container rounded-t-lg transition-all group-hover:bg-primary" style="height: 49%;" title="Attended: 49"></div>
+</div>
+</div>
+<!-- Aug -->
+<div class="flex flex-col items-center h-full justify-end group">
+<div class="flex items-end gap-1.5 h-full w-full justify-center">
+<div class="w-6 bg-tertiary-fixed-dim rounded-t-lg transition-all group-hover:opacity-85" style="height: 62%;" title="Registered: 62"></div>
+<div class="w-6 bg-primary-container rounded-t-lg transition-all group-hover:bg-primary" style="height: 54%;" title="Attended: 54"></div>
+</div>
+</div>
+<!-- Sep -->
+<div class="flex flex-col items-center h-full justify-end group">
+<div class="flex items-end gap-1.5 h-full w-full justify-center">
+<div class="w-6 bg-tertiary-fixed-dim rounded-t-lg transition-all group-hover:opacity-85" style="height: 58%;" title="Registered: 58"></div>
+<div class="w-6 bg-primary-container rounded-t-lg transition-all group-hover:bg-primary" style="height: 50%;" title="Attended: 50"></div>
+</div>
+</div>
+<!-- Oct -->
+<div class="flex flex-col items-center h-full justify-end group">
+<div class="flex items-end gap-1.5 h-full w-full justify-center">
+<div class="w-6 bg-tertiary-fixed-dim rounded-t-lg transition-all group-hover:opacity-85" style="height: 65%;" title="Registered: 65"></div>
+<div class="w-6 bg-primary-container rounded-t-lg transition-all group-hover:bg-primary" style="height: 56%;" title="Attended: 56"></div>
+</div>
+</div>
+<!-- Nov -->
+<div class="flex flex-col items-center h-full justify-end group">
+<div class="flex items-end gap-1.5 h-full w-full justify-center">
+<div class="w-6 bg-tertiary-fixed-dim rounded-t-lg transition-all group-hover:opacity-85" style="height: 72%;" title="Registered: 72"></div>
+<div class="w-6 bg-primary-container rounded-t-lg transition-all group-hover:bg-primary" style="height: 62%;" title="Attended: 62"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- X-axis labels -->
+<div class="pl-10 grid grid-cols-6 gap-4 pt-2.5 text-center font-label-sm text-label-sm text-on-surface-variant">
+<span>Jun 2026</span>
+<span>Jul 2026</span>
+<span>Aug 2026</span>
+<span>Sep 2026</span>
+<span>Oct 2026</span>
+<span>Nov 2026</span>
+</div>
+</div>
+<div class="mt-5 pt-4 border-t border-outline-variant/50 flex flex-wrap items-center justify-between gap-2 font-body-sm text-body-sm text-on-surface-variant">
+<span>Loaded totals: <strong class="text-on-surface">361 registrations</strong> • <strong class="text-on-surface">312 attendance records</strong> (86.4% turnout)</span>
+<span class="font-label-sm text-label-sm text-surface-tint">Peak month: Nov 2026 (62 attended)</span>
+</div>
+</section>
+<!-- 4. Barangay Reach & Program Breakdown -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Barangay Reach -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 shadow-sm"><div class="flex items-center justify-between mb-5"><div><h2 class="font-headline-sm text-headline-sm text-on-surface">Organization Event Performance</h2><p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Turnout rate and verified volunteer hours by recent initiative</p></div><span class="material-symbols-outlined text-primary-container text-[22px]">analytics</span></div><div class="space-y-4"><div><div class="flex items-center justify-between font-label-md text-label-md mb-1.5"><span class="text-on-surface">Coastal Cleanup Drive</span><div class="flex items-center gap-3"><span class="font-body-sm text-body-sm text-on-surface-variant">320 hrs</span><span class="text-primary-container font-semibold">92% turnout</span></div></div><div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full bg-primary-container rounded-full" style="width: 92%;"></div></div></div><div><div class="flex items-center justify-between font-label-md text-label-md mb-1.5"><span class="text-on-surface">Youth Bayanihan Workshop</span><div class="flex items-center gap-3"><span class="font-body-sm text-body-sm text-on-surface-variant">284 hrs</span><span class="text-primary-container font-semibold">88% turnout</span></div></div><div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full bg-primary-container rounded-full" style="width: 88%;"></div></div></div><div><div class="flex items-center justify-between font-label-md text-label-md mb-1.5"><span class="text-on-surface">Barangay Health Mission</span><div class="flex items-center gap-3"><span class="font-body-sm text-body-sm text-on-surface-variant">410 hrs</span><span class="text-primary-container font-semibold">85% turnout</span></div></div><div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full bg-surface-tint rounded-full" style="width: 85%;"></div></div></div><div><div class="flex items-center justify-between font-label-md text-label-md mb-1.5"><span class="text-on-surface">Mangrove Planting</span><div class="flex items-center gap-3"><span class="font-body-sm text-body-sm text-on-surface-variant">234 hrs</span><span class="text-on-secondary-container font-semibold">79% turnout</span></div></div><div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full bg-secondary-container rounded-full" style="width: 79%;"></div></div></div></div></div>
+<!-- Program & Advocacy Breakdown -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 flex flex-col justify-between shadow-sm">
+<div class="flex items-start justify-between gap-3 mb-4">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Program &amp; Advocacy Breakdown</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Distribution across civic initiatives</p>
+</div>
+<div class="inline-flex items-center gap-1.5">
+<button class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm inline-flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">check</span>
+                  Events
+                </button>
+<button class="px-3 py-1 rounded-full border border-outline-variant text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm" type="button">
+                  Attended
+                </button>
+</div>
+</div>
+<div class="flex flex-col sm:flex-row items-center justify-center gap-8 my-2">
+<!-- Donut SVG -->
+<div class="relative w-44 h-44 shrink-0">
+<svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+<!-- Community Service: 6/14 = 42.86% -->
+<circle cx="18" cy="18" fill="transparent" r="15.915" stroke="#00492c" stroke-dasharray="42.86 57.14" stroke-dashoffset="0" stroke-width="4.5"></circle>
+<!-- Environment & Coastal: 4/14 = 28.57% -->
+<circle cx="18" cy="18" fill="transparent" r="15.915" stroke="#2c6a4a" stroke-dasharray="28.57 71.43" stroke-dashoffset="-42.86" stroke-width="4.5"></circle>
+<!-- Education & Training: 3/14 = 21.43% -->
+<circle cx="18" cy="18" fill="transparent" r="15.915" stroke="#95d4ad" stroke-dasharray="21.43 78.57" stroke-dashoffset="-71.43" stroke-width="4.5"></circle>
+<!-- Disaster Preparedness: 1/14 = 7.14% -->
+<circle cx="18" cy="18" fill="transparent" r="15.915" stroke="#fdbc19" stroke-dasharray="7.14 92.86" stroke-dashoffset="-92.86" stroke-width="4.5"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+<span class="font-headline-lg text-headline-lg text-on-surface leading-none">14</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Events</span>
+</div>
+</div>
+<!-- Legend -->
+<div class="w-full space-y-3">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<div class="flex items-center gap-2.5">
+<span class="w-3 h-3 rounded-sm bg-primary-container inline-block"></span>
+<span class="text-on-surface">Community Service</span>
+</div>
+<span class="font-semibold text-on-surface">6</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<div class="flex items-center gap-2.5">
+<span class="w-3 h-3 rounded-sm bg-surface-tint inline-block"></span>
+<span class="text-on-surface">Environment &amp; Coastal</span>
+</div>
+<span class="font-semibold text-on-surface">4</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<div class="flex items-center gap-2.5">
+<span class="w-3 h-3 rounded-sm bg-primary-fixed-dim inline-block"></span>
+<span class="text-on-surface">Education &amp; Training</span>
+</div>
+<span class="font-semibold text-on-surface">3</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<div class="flex items-center gap-2.5">
+<span class="w-3 h-3 rounded-sm bg-secondary-container inline-block"></span>
+<span class="text-on-surface">Disaster Preparedness</span>
+</div>
+<span class="font-semibold text-on-surface">1</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Community Demographics & New vs. Returning -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Community Demographics -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 shadow-sm">
+<div class="flex items-start justify-between gap-3 mb-5">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Community Demographics</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Participant representation</p>
+</div>
+<div class="inline-flex items-center gap-1.5" id="demo-toggle">
+<button class="demo-btn px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm inline-flex items-center gap-1" data-demo="age" type="button">
+<span class="material-symbols-outlined text-[14px]">check</span>
+                  Age Groups
+                </button>
+<button class="demo-btn px-3 py-1 rounded-full border border-outline-variant text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm" data-demo="sector" type="button">
+                  Community Sectors
+                </button>
+</div>
+</div>
+<div class="space-y-4" id="demo-age-panel">
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-1.5">
+<span class="text-on-surface">18–24 Youth</span>
+<span class="text-on-surface font-semibold">42% (144)</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 42%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-1.5">
+<span class="text-on-surface">25–34 Young Adults</span>
+<span class="text-on-surface font-semibold">31% (106)</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-surface-tint rounded-full" style="width: 31%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-1.5">
+<span class="text-on-surface">35–49 Adults</span>
+<span class="text-on-surface font-semibold">19% (65)</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-on-primary-container rounded-full" style="width: 19%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-1.5">
+<span class="text-on-surface">50+ Seniors</span>
+<span class="text-on-surface font-semibold">8% (27)</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-secondary-container rounded-full" style="width: 8%;"></div>
+</div>
+</div>
+</div>
+<div class="space-y-4 hidden" id="demo-sector-panel">
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-1.5">
+<span class="text-on-surface">Students &amp; Youth Organizations</span>
+<span class="text-on-surface font-semibold">46% (157)</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 46%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-1.5">
+<span class="text-on-surface">Barangay Health &amp; Civic Workers</span>
+<span class="text-on-surface font-semibold">28% (96)</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-surface-tint rounded-full" style="width: 28%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-1.5">
+<span class="text-on-surface">Local Fisherfolk &amp; Coastal Families</span>
+<span class="text-on-surface font-semibold">18% (62)</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-on-primary-container rounded-full" style="width: 18%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-1.5">
+<span class="text-on-surface">Senior Citizens Association</span>
+<span class="text-on-surface font-semibold">8% (27)</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-secondary-container rounded-full" style="width: 8%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- New vs. Returning -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 flex flex-col justify-between shadow-sm">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">New vs. Returning</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Per-event participant composition</p>
+</div>
+<div class="my-6 space-y-5">
+<!-- Stacked Ratio Bar -->
+<div>
+<div class="flex justify-between font-label-md text-label-md mb-2">
+<span class="text-primary-container font-semibold">64% Returning Volunteers</span>
+<span class="text-on-secondary-container font-semibold">36% First-Time Participants</span>
+</div>
+<div class="w-full h-6 rounded-lg overflow-hidden flex">
+<div class="bg-primary-container h-full flex items-center justify-center text-on-primary font-label-sm text-label-sm" style="width: 64%;">219</div>
+<div class="bg-secondary-container h-full flex items-center justify-center text-on-secondary-fixed font-label-sm text-label-sm" style="width: 36%;">123</div>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-4 pt-2">
+<div class="p-4 rounded-xl bg-primary-fixed/35 border border-outline-variant/40">
+<div class="flex items-center gap-2 font-label-sm text-label-sm text-on-primary-fixed-variant">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span>Returning Volunteers</span>
+</div>
+<div class="font-headline-md text-headline-md text-on-surface mt-1">219</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Attended 2+ events</div>
+</div>
+<div class="p-4 rounded-xl bg-secondary-fixed/35 border border-outline-variant/40">
+<div class="flex items-center gap-2 font-label-sm text-label-sm text-on-secondary-container">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary-container"></span>
+<span>First-Time Participants</span>
+</div>
+<div class="font-headline-md text-headline-md text-on-surface mt-1">123</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Joined this period</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 6. Announcement Reach & Engagement -->
+
+<!-- 7. Upcoming & Ongoing Events Tracker -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Upcoming &amp; Ongoing Events Tracker</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Registration capacity and event status • active events first, then recent completed events</p>
+</div>
+<button class="px-4 py-2 bg-primary-container hover:bg-primary text-on-primary rounded-lg font-label-md text-label-md transition-colors self-start sm:self-auto" type="button">
+              Manage Events
+            </button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-primary-fixed/35 text-on-surface-variant font-label-sm text-label-sm border-b border-outline-variant/60">
+<th class="py-3 px-4 rounded-tl-lg">Event Name</th>
+<th class="py-3 px-4">Scheduled Date &amp; Time</th>
+<th class="py-3 px-4">Venue / Barangay</th>
+<th class="py-3 px-4">Registered / Capacity</th>
+<th class="py-3 px-4">Available Slots</th>
+<th class="py-3 px-4">Status</th>
+<th class="py-3 px-4 rounded-tr-lg text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/50 font-body-sm text-body-sm">
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 px-4 font-semibold text-on-surface">Coastal Cleanup &amp; Mangrove Restoration</td>
+<td class="py-4 px-4 text-on-surface-variant">Dec 18, 2026 • 6:00 AM</td>
+<td class="py-4 px-4 text-on-surface-variant">Brgy. Dalahican Shoreline</td>
+<td class="py-4 px-4">
+<div class="font-label-sm text-label-sm text-on-surface mb-1">42 / 50</div>
+<div class="w-24 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 84%;"></div>
+</div>
+</td>
+<td class="py-4 px-4 text-on-surface">8</td>
+<td class="py-4 px-4">
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Open</span>
+</td>
+<td class="py-4 px-4 text-right">
+<a class="text-primary-container hover:underline font-label-md text-label-md" href="#">View</a>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 px-4 font-semibold text-on-surface">Barangay Health &amp; Medical Mission</td>
+<td class="py-4 px-4 text-on-surface-variant">Dec 15, 2026 • 8:00 AM</td>
+<td class="py-4 px-4 text-on-surface-variant">Brgy. San Roque Covered Court</td>
+<td class="py-4 px-4">
+<div class="font-label-sm text-label-sm text-on-surface mb-1">95 / 100</div>
+<div class="w-24 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 95%;"></div>
+</div>
+</td>
+<td class="py-4 px-4 text-on-surface">5</td>
+<td class="py-4 px-4">
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-container font-label-sm text-label-sm">Ongoing</span>
+</td>
+<td class="py-4 px-4 text-right">
+<a class="text-primary-container hover:underline font-label-md text-label-md" href="#">View</a>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 px-4 font-semibold text-on-surface">Youth Bayanihan Leadership Summit</td>
+<td class="py-4 px-4 text-on-surface-variant">Dec 10, 2026 • 1:00 PM</td>
+<td class="py-4 px-4 text-on-surface-variant">Cavite City Hall Auditorium</td>
+<td class="py-4 px-4">
+<div class="font-label-sm text-label-sm text-on-surface mb-1">80 / 80</div>
+<div class="w-24 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 100%;"></div>
+</div>
+</td>
+<td class="py-4 px-4 text-on-surface">0</td>
+<td class="py-4 px-4">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Completed</span>
+</td>
+<td class="py-4 px-4 text-right">
+<a class="text-primary-container hover:underline font-label-md text-label-md" href="#">View</a>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 px-4 font-semibold text-on-surface">Digital Literacy Workshop for Seniors</td>
+<td class="py-4 px-4 text-on-surface-variant">Dec 05, 2026 • 9:00 AM</td>
+<td class="py-4 px-4 text-on-surface-variant">Brgy. Caridad Community Hub</td>
+<td class="py-4 px-4">
+<div class="font-label-sm text-label-sm text-on-surface mb-1">28 / 30</div>
+<div class="w-24 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 93%;"></div>
+</div>
+</td>
+<td class="py-4 px-4 text-on-surface">2</td>
+<td class="py-4 px-4">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Completed</span>
+</td>
+<td class="py-4 px-4 text-right">
+<a class="text-primary-container hover:underline font-label-md text-label-md" href="#">View</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- 8. Top Volunteers & Recent Resident Feedback -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Top Volunteers -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 shadow-sm">
+<div class="flex items-center justify-between mb-5">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Top Performing Members</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Verified community service leaders</p>
+</div>
+<span class="material-symbols-outlined text-secondary-container text-[24px] icon-filled">emoji_events</span>
+</div>
+<div class="divide-y divide-outline-variant/50">
+<div class="py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<span class="w-6 font-headline-sm text-headline-sm text-primary-container">1</span>
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant/60" data-alt="Portrait of a smiling young Filipino female community volunteer in her twenties wearing a crisp white polo shirt with a subtle forest green civic lanyard, natural daylight, clean institutional background, warm and approachable expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD8_ZzStQWWFscUiw3U3i5BeKXJZ3u8ukr5m336cMFLPSIPsjVyWQwW7d6e2btDthdSLvZRKV3GJgDSSKs3Tnu61xkCE2y-IhAQc9JQ1Y5Od-Qhz_MhKN4MMliHKx_xKyUCDZ2GKaZzv9X4CRcPTAsYKhExGabSkrOxqEZqUjAkbVwKeMl3E1e4pc33eCkLzFDgzPuxl5AGDy5xpF4XsrJFEXqreKlYr448N1pQjTw">
+<div>
+<div class="font-label-md text-label-md text-on-surface font-semibold">Maria Clara Santos</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Brgy. San Roque</div>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">48 hrs</span>
+</div>
+<div class="py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<span class="w-6 font-headline-sm text-headline-sm text-on-surface-variant">2</span>
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant/60" data-alt="Portrait of a friendly Filipino male civic volunteer in his late twenties wearing a neat green collared shirt, soft natural daylight, clean neutral light background, confident and trustworthy civic leadership aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZY6Ptyoqts0lU-54ByyannH30cw6CwGWaBkPy24W0tKewtPVQ4s_5hM8kwDvYuCBMi3FqNd093vp28Tg4myYLKrHrDVJVJTQ8jgVaXu70ryGSflN6inctdbIew9fJmDSwFb74q1n3waLf4ST9-sQ9AGCGKfIUfAJUqlFu8L9bI7BMVUgKnEd__0OQHZAYbrgl_mWHDSnKprFqxlOe2-txbANnBcpH6SKgefe1kCc">
+<div>
+<div class="font-label-md text-label-md text-on-surface font-semibold">Rafael Mendoza</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Brgy. Dalahican</div>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">42 hrs</span>
+</div>
+<div class="py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<span class="w-6 font-headline-sm text-headline-sm text-on-surface-variant">3</span>
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant/60" data-alt="Portrait of a Filipino female youth leader in her early twenties with glasses wearing a clean white blouse, bright soft daylight, minimalist institutional background, warm and engaged expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAsqJ5LM8gG2drjQgRxbVO2uL1ZaJ62_iYhz0riX-pucORFVFWUil7hw8niwC2QdIvgES2eIW39wA_YUkNjS4XYYnXdAtyzvniCxLxP-dLHYsFqIGq35VRjvpqW0zWpMpy_vC23723Ha3olYGJn6WOusKbdzS9OMnKDvT2l_PAT_ZgLvu9pMef5iHTbw0ooMCuPDTCXckiqh3pTcCrB-OPq2VvEDQLPMYNd-Tidb2U">
+<div>
+<div class="font-label-md text-label-md text-on-surface font-semibold">Jasmine Villanueva</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Brgy. Caridad</div>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">36 hrs</span>
+</div>
+<div class="py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<span class="w-6 font-headline-sm text-headline-sm text-on-surface-variant">4</span>
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant/60" data-alt="Portrait of a mature Filipino male community organizer in his forties wearing a neat light-colored barong-style polo, soft natural lighting, clean modern civic background, calm and dependable expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBmg4lHQ8LXIr3-mSc6-5JlL-M1bpuNTvW4cf1n3V_zFVKA3netN5dFIvMHUAkNW_UGdLeL_j8iBntM-I9s05pKp739jXECjbF0FpbFmuWZltlT9jDyd_3UUPpGetZ7lfDl72yPG_yKHoAC94Y-KLuR0FqeTyznICHsribPAIH9y9nUVnhl7wiPXF8-eB1vOsqYGaQvNBbVxSrLKnDJKMiBLyeSXn6PJKJswqDvnRQ">
+<div>
+<div class="font-label-md text-label-md text-on-surface font-semibold">Eduardo Reyes</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Brgy. Sta. Cruz</div>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">31 hrs</span>
+</div>
+</div>
+</div>
+<!-- Recent Resident Feedback -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-6 shadow-sm">
+<div class="flex items-center justify-between mb-5">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Recent Resident Feedback</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Direct ratings from event attendees</p>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px]">reviews</span>
+</div>
+<div class="space-y-4">
+<div class="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/40">
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Youth Bayanihan Leadership Summit</span>
+<div class="flex items-center gap-0.5 text-secondary-container">
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">"Well-organized workshops and very inspiring speakers for our barangay youth."</p>
+</div>
+<div class="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/40">
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Digital Literacy Workshop for Seniors</span>
+<div class="flex items-center gap-0.5 text-secondary-container">
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">"The volunteers were patient and helpful. I learned how to use the KAISA portal easily."</p>
+</div>
+<div class="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/40">
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Coastal Cleanup &amp; Mangrove Restoration</span>
+<div class="flex items-center gap-0.5 text-secondary-container">
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+<span class="material-symbols-outlined text-[16px] icon-filled">star</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">"Great coordination with Brgy. Dalahican officials. Quick QR attendance check-in!"</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 9. Reports & Documentation -->
+<section class="space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Reports &amp; Documentation</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">LGU summary preparation and attendance records</p>
+</div>
+<a class="font-label-md text-label-md text-primary-container hover:underline" href="#">All reports</a>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+<!-- Report 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-5 flex flex-col justify-between gap-4 shadow-sm hover:shadow-md transition-all duration-200">
+<div>
+<div class="flex items-start justify-between gap-2 mb-3">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Post-Event Summary</span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Ready</span>
+</div>
+<select class="w-full h-9 px-3 bg-surface-container-low border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface">
+<option>Youth Bayanihan Summit</option>
+<option>Digital Literacy Workshop</option>
+<option>Barangay Health Mission</option>
+</select>
+</div>
+<button class="w-full h-9 bg-primary-container hover:bg-primary text-on-primary rounded-lg font-label-md text-label-md transition-colors" type="button">
+                PDF
+              </button>
+</div>
+<!-- Report 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-5 flex flex-col justify-between gap-4 shadow-sm hover:shadow-md transition-all duration-200">
+<div>
+<div class="flex items-start justify-between gap-2 mb-3">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Monthly Organization Summary</span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Ready</span>
+</div>
+<select class="w-full h-9 px-3 bg-surface-container-low border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface">
+<option>Nov 2026</option>
+<option>Oct 2026</option>
+<option>Sep 2026</option>
+</select>
+</div>
+<button class="w-full h-9 bg-primary-container hover:bg-primary text-on-primary rounded-lg font-label-md text-label-md transition-colors" type="button">
+                PDF
+              </button>
+</div>
+<!-- Report 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-5 flex flex-col justify-between gap-4 shadow-sm hover:shadow-md transition-all duration-200">
+<div>
+<div class="flex items-start justify-between gap-2 mb-2">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Community Reach Report</span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Ready</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Includes barangay participation and demographic aggregates.</p>
+</div>
+<button class="w-full h-9 bg-primary-container hover:bg-primary text-on-primary rounded-lg font-label-md text-label-md transition-colors" type="button">
+                PDF
+              </button>
+</div>
+<!-- Report 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-5 flex flex-col justify-between gap-4 shadow-sm hover:shadow-md transition-all duration-200">
+<div>
+<div class="flex items-start justify-between gap-2 mb-2">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Volunteer Service Report</span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Ready</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Verified service-hour logs and top volunteer rankings.</p>
+</div>
+<button class="w-full h-9 bg-primary-container hover:bg-primary text-on-primary rounded-lg font-label-md text-label-md transition-colors" type="button">
+                PDF
+              </button>
+</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+<script>
+    // Segmented time filter interaction
+    document.querySelectorAll('.time-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.time-btn').forEach(b => {
+          b.classList.remove('bg-primary-container', 'text-on-primary');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-primary-container', 'text-on-primary');
+        btn.classList.remove('text-on-surface-variant');
+      });
+    });
+
+    // Demographics toggle interaction
+    const demoBtns = document.querySelectorAll('.demo-btn');
+    const agePanel = document.getElementById('demo-age-panel');
+    const sectorPanel = document.getElementById('demo-sector-panel');
+
+    demoBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        demoBtns.forEach(b => {
+          b.classList.remove('bg-primary-fixed', 'text-on-primary-fixed-variant');
+          b.classList.add('border', 'border-outline-variant', 'text-on-surface-variant');
+          const icon = b.querySelector('.material-symbols-outlined');
+          if (icon) icon.remove();
+        });
+        btn.classList.add('bg-primary-fixed', 'text-on-primary-fixed-variant');
+        btn.classList.remove('border', 'border-outline-variant', 'text-on-surface-variant');
+        btn.insertAdjacentHTML('afterbegin', '<span class="material-symbols-outlined text-[14px]">check</span>');
+
+        if (btn.dataset.demo === 'age') {
+          agePanel.classList.remove('hidden');
+          sectorPanel.classList.add('hidden');
+        } else {
+          agePanel.classList.add('hidden');
+          sectorPanel.classList.remove('hidden');
+        }
+      });
+    });
+  </script>
+
+
+
+
+</body></html>

@@ -60,16 +60,33 @@ class LocalVerificationCase {
     'pending_review' => 'Pending administrator review',
     'capture_pending' => 'Ready for a new capture',
     'review_recorded' => 'Administrator review recorded',
+    'approved' => 'Approved for Tier 2',
+    'rejected' => 'Application declined',
     _ => 'Processing',
   };
 }
 
-class LocalIdentityApi {
+abstract interface class ResidentScreeningApi {
+  bool get connected;
+  Future<LocalCaptureChallenge> challenge();
+  Future<LocalVerificationCase?> latest();
+  Future<LocalVerificationCase> submit({
+    required String idType,
+    required LocalCaptureChallenge challenge,
+    required Uint8List id,
+    required Uint8List selfie,
+    required Uint8List turnedSelfie,
+    required bool acknowledged,
+  });
+}
+
+class LocalIdentityApi implements ResidentScreeningApi {
   LocalIdentityApi._();
 
   static final resident = LocalIdentityApi._();
   static final reviewer = LocalIdentityApi._();
   String? _token;
+  @override
   bool get connected => _token != null;
 
   void connect(String token) => _token = token.trim();
@@ -123,15 +140,18 @@ class LocalIdentityApi {
     }
   }
 
+  @override
   Future<LocalCaptureChallenge> challenge() async =>
       LocalCaptureChallenge.fromJson(await _request('challenges', post: true));
 
+  @override
   Future<LocalVerificationCase?> latest() async {
     final response = await _request('applications/latest');
     final row = response['application'] as Map<String, dynamic>?;
     return row == null ? null : LocalVerificationCase.fromJson(row);
   }
 
+  @override
   Future<LocalVerificationCase> submit({
     required String idType,
     required LocalCaptureChallenge challenge,

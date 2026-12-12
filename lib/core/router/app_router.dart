@@ -69,6 +69,8 @@ import '../../features/resident/events/my_events_page.dart';
 import '../../features/resident/profile/profile_page.dart';
 import '../../features/resident/verification/identity_verification_page.dart';
 import '../../features/resident/verification/local_identity_api.dart';
+import '../../features/resident/verification/integrated_identity_api.dart';
+import '../../features/lgu_admin/community_affairs/integrated_identity_review_page.dart';
 import '../../features/lgu_admin/community_affairs/local_identity_review_page.dart';
 import '../../features/resident/verification/verification_status_page.dart';
 import '../../features/resident/notifications/notifications_page.dart';
@@ -467,6 +469,8 @@ final appRouter = GoRouter(
           path: '/lgu-admin/verification/applications',
           builder: (context, state) => localIdentityLabEnabled
               ? const LocalIdentityReviewPage()
+              : integratedIdentityEnabled
+              ? const IntegratedIdentityReviewPage()
               : const PendingApplicationsPage(),
         ),
 

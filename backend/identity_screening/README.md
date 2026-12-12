@@ -34,7 +34,7 @@ flutter run -d chrome --web-hostname 127.0.0.1 --web-port 7357 -t lib/identity_s
 The separate entry point uses KAISA's resident verification and status routes in local lab mode, plus the Community Affairs screening queue. It starts without Supabase. Chrome on loopback provides a secure camera context. The lab API accepts only the browser origins on port 7357. The local setup targets Chrome on the development computer.
 
 1. Connect as **Resident**. Select an ID type, upload a fictional test ID image or photograph a fictional ID with the camera, then acknowledge the local privacy notice. Test camera captures require explicit consent. A real identity document is outside this lab's scope.
-2. Start a selfie capture. Capture a front-facing frame, then follow the server's head-turn prompt. The prompt expires in three minutes and can be used once.
+2. Choose **Capture front-facing selfie**, then choose **Capture prompted selfie** and follow the server's head-turn prompt. The prompt expires in three minutes and can be used once.
 3. Submit. Track progress and the latest screening result on **Verification Status**. A passed or flagged submission is pending administrator review.
 4. Switch to **Reviewer** using the separate reviewer token. Review the categorical checks and audit trail. Record a completed review, request a new capture, or refer the case for policy review. A local decision changes the queue and resident status only.
 
