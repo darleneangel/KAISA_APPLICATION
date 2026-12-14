@@ -8,10 +8,16 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../resident/events/kaisa_events_repository.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 
-// Organization scope is enforced by the existing server RPCs, not by this UI.
-// Missing data is deliberately not replaced with synthetic metrics.
+typedef _EventReview = ({
+  String title,
+  int rating,
+  String comment,
+  DateTime createdAt,
+});
+
 class KaisaOrgAdminDashboardPage extends StatefulWidget {
   const KaisaOrgAdminDashboardPage({super.key});
   @override
@@ -21,7 +27,7 @@ class KaisaOrgAdminDashboardPage extends StatefulWidget {
 
 class _KaisaOrgAdminDashboardPageState
     extends State<KaisaOrgAdminDashboardPage> {
-  static const gold = KaisaResidentDesign.yellow;
+  static const gold = Color(0xFFFDBC19);
   static const blue = Color(0xFFB5C3DA);
   static const months = [
     'Jan',
@@ -39,9 +45,16 @@ class _KaisaOrgAdminDashboardPageState
   ];
   Color get ink => Theme.of(context).colorScheme.onSurface;
   Color get muted => Theme.of(context).colorScheme.onSurfaceVariant;
-  Color get canvas => Theme.of(context).scaffoldBackgroundColor;
-  Color get soft => Theme.of(context).colorScheme.surfaceContainerLow;
-  Color get line => Theme.of(context).colorScheme.outlineVariant;
+  ColorScheme get colors => Theme.of(context).colorScheme;
+  bool get isDark => colors.brightness == Brightness.dark;
+  Color get canvas => isDark
+      ? Theme.of(context).scaffoldBackgroundColor
+      : const Color(0xFFF9F9FF);
+  Color get soft =>
+      isDark ? colors.surfaceContainerLow : const Color(0xFFF0F3FF);
+  Color get line => isDark ? colors.outlineVariant : const Color(0xFFD3DAEA);
+  Color get green => isDark ? colors.primary : KaisaResidentDesign.forest;
+  Color get onGreen => isDark ? colors.onPrimary : Colors.white;
   final db = Supabase.instance.client;
   List<Map<String, dynamic>> orgs = [], schedule = [];
   Map<String, dynamic>? data;
@@ -51,8 +64,9 @@ class _KaisaOrgAdminDashboardPageState
   DateTime? updatedAt;
   String? selectedReportEvent;
   int reportMonthOffset = 0;
-  bool demographicSectors = false;
   bool categoryByAttendance = false;
+  List<_EventReview> feedback = [];
+  bool feedbackLoading = false, feedbackUnavailable = false;
 
   @override
   void didChangeDependencies() {
@@ -70,6 +84,9 @@ class _KaisaOrgAdminDashboardPageState
       schedule = [];
       error = null;
       scheduleError = null;
+      feedback = [];
+      feedbackLoading = false;
+      feedbackUnavailable = false;
       updatedAt = null;
       selectedReportEvent = null;
       reportMonthOffset = 0;
@@ -132,6 +149,9 @@ class _KaisaOrgAdminDashboardPageState
       scheduleError = null;
       data = null;
       schedule = [];
+      feedback = [];
+      feedbackLoading = true;
+      feedbackUnavailable = false;
     });
     try {
       final raw = await db.rpc(
@@ -162,6 +182,7 @@ class _KaisaOrgAdminDashboardPageState
         updatedAt = DateTime.now();
         loading = false;
       });
+      await _loadFeedback(token);
     } catch (e) {
       if (!mounted || token != _request) return;
       debugPrint('KAISA dashboard: $e');
@@ -170,6 +191,55 @@ class _KaisaOrgAdminDashboardPageState
         loading = false;
       });
     }
+  }
+
+  Future<void> _loadFeedback(int token) async {
+    final now = _now;
+    final recent =
+        events
+            .where(
+              (e) =>
+                  _identified(e) &&
+                  e['status'] == 'published' &&
+                  _complete(e, now),
+            )
+            .toList()
+          ..sort(
+            (a, b) => _date(b, 'ends_at')!.compareTo(_date(a, 'ends_at')!),
+          );
+    final batches = await Future.wait(
+      recent.take(6).map((event) async {
+        final id = _id(event)!;
+        try {
+          final rows = await KaisaEventsRepository.instance.getVerifiedFeedback(
+            id,
+          );
+          return rows
+              ?.map<_EventReview>(
+                (row) => (
+                  title: _name(event),
+                  rating: row['rating'] as int,
+                  comment: (row['feedback'] as String).trim(),
+                  createdAt: DateTime.parse(row['created_at'] as String),
+                ),
+              )
+              .toList();
+        } catch (_) {
+          return null;
+        }
+      }),
+    );
+    if (!mounted || token != _request) return;
+    final reviews = [
+      for (final batch in batches)
+        if (batch != null) ...batch,
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    setState(() {
+      feedback = reviews;
+      feedbackUnavailable =
+          scheduleError != null || batches.any((batch) => batch == null);
+      feedbackLoading = false;
+    });
   }
 
   String get orgName {
@@ -217,6 +287,7 @@ class _KaisaOrgAdminDashboardPageState
   bool _complete(Map<String, dynamic> e, DateTime now) {
     final s = _date(e, 'starts_at'), end = _date(e, 'ends_at');
     return !_cancelled(e) &&
+        e['status'] != 'draft' &&
         s != null &&
         end != null &&
         !end.isBefore(s) &&
@@ -225,7 +296,11 @@ class _KaisaOrgAdminDashboardPageState
 
   bool _inRange(Map<String, dynamic> e, DateTime start, DateTime now) {
     final d = _date(e, 'starts_at');
-    return !_cancelled(e) && d != null && !d.isBefore(start) && !d.isAfter(now);
+    return !_cancelled(e) &&
+        e['status'] != 'draft' &&
+        d != null &&
+        !d.isBefore(start) &&
+        !d.isAfter(now);
   }
 
   List<Map<String, dynamic>> get events {
@@ -314,6 +389,7 @@ class _KaisaOrgAdminDashboardPageState
 
   String _status(Map<String, dynamic> e) {
     if (_cancelled(e)) return 'Cancelled';
+    if (e['status'] == 'draft') return 'Draft';
     final now = _now, start = _date(e, 'starts_at'), end = _date(e, 'ends_at');
     if (start == null) return 'Date TBA';
     if (_complete(e, now)) return 'Completed';
@@ -337,16 +413,16 @@ class _KaisaOrgAdminDashboardPageState
     TextStyle(color: ink, fontSize: size, fontWeight: FontWeight.w600),
   );
   BoxDecoration _surface() => BoxDecoration(
-    color: Theme.of(context).colorScheme.surface,
-    borderRadius: BorderRadius.circular(KaisaResidentDesign.cardRadius),
+    color: isDark ? colors.surface : Colors.white,
+    borderRadius: BorderRadius.circular(8),
     border: Border.all(color: line),
     boxShadow: const [
       BoxShadow(color: Color(0x09000000), blurRadius: 8, offset: Offset(0, 2)),
     ],
   );
   ButtonStyle _primary() => FilledButton.styleFrom(
-    backgroundColor: Theme.of(context).colorScheme.primary,
-    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+    backgroundColor: green,
+    foregroundColor: onGreen,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
   );
@@ -357,7 +433,7 @@ class _KaisaOrgAdminDashboardPageState
     Widget? action,
   }) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(24),
     decoration: _surface(),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,32 +462,35 @@ class _KaisaOrgAdminDashboardPageState
       ],
     ),
   );
-  Widget _columns(List<Widget> children, {double minWidth = 410}) =>
-      LayoutBuilder(
-        builder: (_, c) {
-          final columns = c.maxWidth >= minWidth * 2 + 24 ? 2 : 1;
-          final width = (c.maxWidth - (columns - 1) * 24) / columns;
-          return Wrap(
-            spacing: 24,
-            runSpacing: 24,
-            children: [
-              for (final child in children)
-                SizedBox(width: width, child: child),
-            ],
-          );
-        },
+  Widget _pairedPanels(Widget first, Widget second) => LayoutBuilder(
+    builder: (_, constraints) {
+      if (constraints.maxWidth < 860) {
+        return Column(children: [first, const SizedBox(height: 24), second]);
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: first),
+          const SizedBox(width: 24),
+          Expanded(child: second),
+        ],
       );
+    },
+  );
+
   Widget _metric(
     String label,
     String value,
     String hint,
     IconData icon, {
     Widget? footer,
-    bool rating = false,
+    bool warm = false,
   }) => Container(
-    constraints: const BoxConstraints(minHeight: 220),
+    constraints: const BoxConstraints(minHeight: 184),
     padding: const EdgeInsets.all(20),
-    decoration: _surface(),
+    decoration: _surface().copyWith(
+      border: Border(top: BorderSide(color: warm ? gold : green, width: 3)),
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -431,23 +510,17 @@ class _KaisaOrgAdminDashboardPageState
             Container(
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: rating
-                    ? Theme.of(context).colorScheme.tertiaryContainer
-                    : Theme.of(context).colorScheme.secondaryContainer,
+                color: warm
+                    ? gold.withValues(alpha: .23)
+                    : green.withValues(alpha: .14),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(
-                icon,
-                color: rating
-                    ? Theme.of(context).colorScheme.onTertiaryContainer
-                    : Theme.of(context).colorScheme.onSecondaryContainer,
-                size: 20,
-              ),
+              child: Icon(icon, color: warm && isDark ? gold : green, size: 20),
             ),
           ],
         ),
         const SizedBox(height: 18),
-        Text(value, style: _heading(30)),
+        Text(value, style: _heading(36)),
         const SizedBox(height: 4),
         Text(hint, style: TextStyle(color: muted, fontSize: 13, height: 1.45)),
         const SizedBox(height: 14),
@@ -458,54 +531,47 @@ class _KaisaOrgAdminDashboardPageState
   Widget _smallNote(String s) =>
       Text(s, style: TextStyle(color: muted, fontSize: 11, height: 1.35));
   Widget _snapshot() {
-    final t = _turnout(periodEvents);
+    final rows = periodEvents;
+    final turnout = _turnout(rows);
+    final rated = feedback.length;
+    final average = rated == 0
+        ? '—'
+        : '${(feedback.fold<int>(0, (total, row) => total + row.rating) / rated).toStringAsFixed(1)} / 5';
     final cards = [
       _metric(
-        'Total Participants',
-        '—',
-        'Unique residents who attended organization events',
+        'Recorded Attendances',
+        _fmt(_sum(rows, 'present')),
+        'Event check-ins in the selected period',
         Icons.groups_outlined,
-        footer: _smallNote('Monthly comparison unavailable'),
+        footer: _smallNote(_range),
       ),
       _metric(
         'Attendance Turnout Rate',
-        _rate(periodEvents),
-        'Registered participants who attended completed events',
+        _rate(rows),
+        '${turnout.attended} of ${turnout.registered} registered attended',
         Icons.how_to_reg_outlined,
-        footer: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (t.registered > 0)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: t.attended / t.registered,
-                  color: Theme.of(context).colorScheme.primary,
-                  backgroundColor: line,
-                  minHeight: 7,
-                ),
-              ),
-            const SizedBox(height: 5),
-            _smallNote(
-              '${t.included} completed events · ${t.excluded} incomplete records excluded',
-            ),
-          ],
-        ),
+        footer: _smallNote('Across ${turnout.included} completed events'),
       ),
       _metric(
-        'Total Volunteer Hours',
-        '—',
-        'Combined verified community service hours',
-        Icons.schedule_rounded,
-        footer: _smallNote('Verified service data unavailable'),
+        'Completed Check-outs',
+        _fmt(_sum(rows, 'completed')),
+        'Recorded check-outs in the selected period',
+        Icons.schedule_outlined,
+        footer: _smallNote(_range),
       ),
       _metric(
-        'Average Event Rating',
-        '— / 5',
-        'Resident ratings after attending events',
+        'Recent Event Rating',
+        average,
+        'Verified reviews from up to 6 recent events',
         Icons.star_border_rounded,
-        rating: true,
-        footer: _smallNote('Rating data unavailable'),
+        warm: true,
+        footer: _smallNote(
+          feedbackLoading
+              ? 'Loading reviews…'
+              : feedbackUnavailable
+              ? 'Review data may be incomplete'
+              : '$rated verified reviews',
+        ),
       ),
     ];
     return LayoutBuilder(
@@ -528,10 +594,10 @@ class _KaisaOrgAdminDashboardPageState
   }
 
   Widget _indicatorStrip() => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: soft,
-      borderRadius: BorderRadius.circular(KaisaResidentDesign.cardRadius),
+      color: green.withValues(alpha: .10),
+      borderRadius: BorderRadius.circular(8),
     ),
     child: LayoutBuilder(
       builder: (_, c) {
@@ -540,11 +606,11 @@ class _KaisaOrgAdminDashboardPageState
             : c.maxWidth >= 360
             ? 2
             : 1;
-        final entries = <(String, String)>[
-          ('Approved members', _fmt(data?['approved_members'])),
-          ('Pending membership requests', _fmt(data?['pending_members'])),
-          ('Total organization events', _fmt(data?['events'])),
-          ('Recorded event attendances', _fmt(_sum(periodEvents, 'present'))),
+        final entries = <(String, String, Color)>[
+          ('Approved members', _fmt(data?['approved_members']), green),
+          ('Pending membership requests', _fmt(data?['pending_members']), gold),
+          ('Total events tracked', _fmt(data?['events']), green),
+          ('Recorded check-ins', _fmt(data?['checked_in']), gold),
         ];
         return Wrap(
           spacing: 16,
@@ -553,17 +619,28 @@ class _KaisaOrgAdminDashboardPageState
             for (final e in entries)
               SizedBox(
                 width: (c.maxWidth - (n - 1) * 16) / n,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        e.$1,
-                        style: TextStyle(fontSize: 13, color: muted),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: DecoratedBox(
+                    decoration: _surface().copyWith(
+                      border: Border(top: BorderSide(color: e.$3, width: 3)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              e.$1,
+                              style: TextStyle(fontSize: 13, color: muted),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(e.$2, style: _heading(20)),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Text(e.$2, style: _heading(20)),
-                  ],
+                  ),
                 ),
               ),
           ],
@@ -611,7 +688,9 @@ class _KaisaOrgAdminDashboardPageState
         ),
       ),
       const SizedBox(width: 6),
-      Text(label, style: TextStyle(color: muted, fontSize: 12)),
+      Flexible(
+        child: Text(label, style: TextStyle(color: muted, fontSize: 12)),
+      ),
     ],
   );
 
@@ -925,6 +1004,210 @@ class _KaisaOrgAdminDashboardPageState
     );
   }
 
+  Widget _eventPerformance() {
+    final events =
+        periodEvents.where((event) => _turnout([event]).registered > 0).toList()
+          ..sort(
+            (a, b) => _date(b, 'ends_at')!.compareTo(_date(a, 'ends_at')!),
+          );
+    return _panel(
+      'Organization Event Performance',
+      'Turnout for completed events in the selected period',
+      events.isEmpty
+          ? _notice(
+              'No turnout records for this period',
+              'Choose a longer period or review your event schedule.',
+              Icons.analytics_outlined,
+            )
+          : Column(
+              children: [
+                for (final event in events.take(4))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _turnoutRow(event),
+                  ),
+              ],
+            ),
+      action: Icon(Icons.analytics_outlined, color: green),
+    );
+  }
+
+  Widget _turnoutRow(Map<String, dynamic> event) {
+    final turnout = _turnout([event]);
+    final ratio = turnout.attended / turnout.registered;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => _go('/organization-admin/events', eventId: _id(event)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _name(event),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text('${(ratio * 100).toStringAsFixed(1)}%'),
+              ],
+            ),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: ratio,
+              minHeight: 7,
+              color: green,
+              backgroundColor: soft,
+              borderRadius: BorderRadius.circular(12),
+              semanticsLabel: '${_name(event)} turnout',
+            ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _smallNote(
+                '${turnout.attended} of ${turnout.registered} attended',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _venueReach() {
+    final totals = <String, int>{};
+    for (final event in periodEvents) {
+      final location = (event['location'] as String?)?.trim();
+      final attended = _count(event['present']);
+      if (location == null ||
+          location.isEmpty ||
+          attended == null ||
+          attended == 0) {
+        continue;
+      }
+      totals.update(
+        location,
+        (count) => count + attended,
+        ifAbsent: () => attended,
+      );
+    }
+    final venues = totals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return _panel(
+      'Community Reach',
+      'Recorded check-ins by event venue during the selected period',
+      venues.isEmpty
+          ? _notice(
+              'No attendance by venue yet',
+              'Venue attendance appears when scheduled events have check-ins.',
+              Icons.place_outlined,
+            )
+          : Column(
+              children: [
+                for (final venue in venues.take(4))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.place_outlined, color: green),
+                    title: Text(venue.key),
+                    trailing: Text('${venue.value}', style: _heading(20)),
+                  ),
+              ],
+            ),
+      action: Icon(Icons.place_outlined, color: green),
+    );
+  }
+
+  Widget _residentFeedback() => _panel(
+    'Recent Resident Feedback',
+    'Verified reviews from up to 6 recently completed events',
+    feedbackLoading
+        ? const Center(child: CircularProgressIndicator())
+        : feedback.isEmpty
+        ? _notice(
+            feedbackUnavailable
+                ? 'Unable to load feedback'
+                : 'No verified reviews yet',
+            feedbackUnavailable
+                ? 'Refresh to try loading reviews again.'
+                : 'Reviews from verified attendees will appear here.',
+            Icons.reviews_outlined,
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (feedbackUnavailable)
+                _smallNote('Some event reviews could not be loaded.'),
+              for (final review in feedback.take(3))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Material(
+                    color: soft,
+                    borderRadius: BorderRadius.circular(8),
+                    child: ListTile(
+                      title: Text(
+                        review.title,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${review.rating} / 5',
+                            style: TextStyle(
+                              color: green,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (review.comment.isNotEmpty)
+                            Text(
+                              review.comment,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _showReview(review),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+    action: Icon(Icons.reviews_outlined, color: green),
+  );
+
+  void _showReview(_EventReview review) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(review.title),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${review.rating} / 5 · ${_day(review.createdAt.toLocal())}',
+              ),
+              if (review.comment.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(review.comment),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   int? _slots(Map<String, dynamic> e) {
     final cap = _count(e['capacity']), r = _count(e['registered']);
     return cap == null || cap <= 0 || r == null ? null : math.max(0, cap - r);
@@ -1219,7 +1502,7 @@ class _KaisaOrgAdminDashboardPageState
             ),
       action: TextButton(
         onPressed: () => _go('/organization-admin/events'),
-        child: const Text('Manage events'),
+        child: const Text('Manage Events'),
       ),
     );
   }
@@ -1387,12 +1670,14 @@ class _KaisaOrgAdminDashboardPageState
     final chosenMonth = DateTime(now.year, now.month - reportMonthOffset);
     final nextMonth = DateTime(chosenMonth.year, chosenMonth.month + 1);
     final monthRows = events.where((e) {
-      final d = _date(e, 'starts_at');
-      return !_cancelled(e) &&
-          d != null &&
-          !d.isBefore(chosenMonth) &&
-          d.isBefore(nextMonth) &&
-          !d.isAfter(now);
+      final date = _date(e, 'starts_at');
+      return _inRange(e, chosenMonth, now) && date!.isBefore(nextMonth);
+    }).toList();
+    final venueRows = periodEvents.where((event) {
+      final location = event['location']?.toString().trim();
+      return location != null &&
+          location.isNotEmpty &&
+          _count(event['present']) != null;
     }).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1496,9 +1781,14 @@ class _KaisaOrgAdminDashboardPageState
               ),
               _reportTile(
                 'Community Reach Report',
-                _smallNote('Requires barangay and demographic aggregates.'),
-                null,
-                status: 'Incomplete',
+                _smallNote('Event venues and recorded attendance for $_range.'),
+                venueRows.isEmpty
+                    ? null
+                    : () => _export(
+                        venueRows,
+                        'Community reach by event venue',
+                        _range,
+                      ),
               ),
               _reportTile(
                 'Volunteer Service Report',
@@ -1541,12 +1831,8 @@ class _KaisaOrgAdminDashboardPageState
         ])
           TextButton(
             style: TextButton.styleFrom(
-              backgroundColor: period == entry.$1
-                  ? Theme.of(context).colorScheme.primary
-                  : Colors.transparent,
-              foregroundColor: period == entry.$1
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : muted,
+              backgroundColor: period == entry.$1 ? green : Colors.transparent,
+              foregroundColor: period == entry.$1 ? onGreen : muted,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
               minimumSize: const Size(0, 36),
               shape: RoundedRectangleBorder(
@@ -1674,92 +1960,15 @@ class _KaisaOrgAdminDashboardPageState
             );
     },
   );
-  Widget _demographics() => _panel(
-    'Community Demographics',
-    'Participant representation',
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 6,
-          children: [
-            ChoiceChip(
-              label: const Text('Age Groups'),
-              selected: !demographicSectors,
-              onSelected: (_) => setState(() => demographicSectors = false),
-            ),
-            ChoiceChip(
-              label: const Text('Community Sectors'),
-              selected: demographicSectors,
-              onSelected: (_) => setState(() => demographicSectors = true),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        _notice(
-          'No demographic data available',
-          demographicSectors
-              ? 'Community sector aggregates are not connected.'
-              : 'Age group aggregates are not connected.',
-          Icons.groups_outlined,
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(10),
-          color: soft,
-          child: Row(
-            children: [
-              Icon(Icons.shield_outlined, size: 18, color: muted),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Aggregate and anonymized data only. Protect small groups.',
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-  Widget _engagement() => _panel(
-    'Announcement Reach & Engagement',
-    'Performance of civic updates and calls to action',
-    Wrap(
-      spacing: 30,
-      runSpacing: 16,
-      children: [
-        for (final label in ['Post views', 'Sign-up taps', 'Shares'])
-          SizedBox(
-            width: 125,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: TextStyle(color: muted, fontSize: 13)),
-                Text('—', style: _heading(24)),
-              ],
-            ),
-          ),
-        SizedBox(
-          width: 210,
-          child: Text(
-            'Engagement analytics are not connected.',
-            style: TextStyle(color: muted, fontSize: 13),
-          ),
-        ),
-      ],
-    ),
-  );
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: canvas,
     child: LayoutBuilder(
       builder: (_, c) => SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
-          c.maxWidth < 600 ? 14 : 24,
+          c.maxWidth < 600 ? 16 : 32,
           24,
-          c.maxWidth < 600 ? 14 : 24,
+          c.maxWidth < 600 ? 16 : 32,
           32,
         ),
         child: Center(
@@ -1813,64 +2022,15 @@ class _KaisaOrgAdminDashboardPageState
                     _snapshot(),
                     const SizedBox(height: 16),
                     _indicatorStrip(),
-                    const SizedBox(height: 8),
-                    _smallNote(
-                      'Membership and total event counts are overview totals; recorded attendance is for $_range. A dash means unavailable, not zero.',
-                    ),
                     const SizedBox(height: 32),
                     _monthlyChart(),
                     const SizedBox(height: 32),
-                    _columns([
-                      _panel(
-                        'Barangay Reach',
-                        'Top participating barangays in Cavite City',
-                        _notice(
-                          'Barangay data unavailable',
-                          'Requires authorized participant home-barangay aggregates.',
-                          Icons.location_on_outlined,
-                        ),
-                      ),
-                      _categoryChart(),
-                    ]),
+                    _pairedPanels(_eventPerformance(), _categoryChart()),
                     const SizedBox(height: 24),
-                    _columns([
-                      _demographics(),
-                      _panel(
-                        'New vs. Returning',
-                        'Per-event participant composition',
-                        _notice(
-                          'Retention data unavailable',
-                          'Requires stable resident IDs and attendance history.',
-                          Icons.repeat_rounded,
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 32),
-                    _engagement(),
-                    const SizedBox(height: 32),
                     _tracker(),
-                    const SizedBox(height: 32),
-                    _columns([
-                      _panel(
-                        'Top Volunteers',
-                        'Verified community service leaders',
-                        _notice(
-                          'Volunteer leaderboard unavailable',
-                          'Requires verified hours and authorized display data.',
-                          Icons.emoji_events_outlined,
-                        ),
-                      ),
-                      _panel(
-                        'Recent Resident Feedback',
-                        'Direct ratings from event attendees',
-                        _notice(
-                          'Feedback data unavailable',
-                          'Requires attendance-linked resident ratings and comments.',
-                          Icons.rate_review_outlined,
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 24),
+                    _pairedPanels(_venueReach(), _residentFeedback()),
+                    const SizedBox(height: 24),
                     _reportPanel(),
                   ],
                 ],

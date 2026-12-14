@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!api.py
+!integrated_api.py
+!models.py
+!ocr.py
+!screening.py
+!store.py

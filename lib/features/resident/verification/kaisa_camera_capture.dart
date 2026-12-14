@@ -3,7 +3,10 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
 class KaisaCameraCapture extends StatefulWidget {
-  const KaisaCameraCapture({super.key});
+  const KaisaCameraCapture({super.key, this.selfie = false, this.instruction});
+
+  final bool selfie;
+  final String? instruction;
   @override
   State<KaisaCameraCapture> createState() => _KaisaCameraCaptureState();
 }
@@ -25,8 +28,11 @@ class _KaisaCameraCaptureState extends State<KaisaCameraCapture>
     try {
       final available = await availableCameras();
       if (available.isEmpty) throw Exception('No camera available');
+      final direction = widget.selfie
+          ? CameraLensDirection.front
+          : CameraLensDirection.back;
       final selected = available.firstWhere(
-        (c) => c.lensDirection == CameraLensDirection.back,
+        (c) => c.lensDirection == direction,
         orElse: () => available.first,
       );
       final next = CameraController(
@@ -39,9 +45,16 @@ class _KaisaCameraCaptureState extends State<KaisaCameraCapture>
         await next.dispose();
         return;
       }
-      setState(() => camera = next);
-    } catch (e) {
-      if (mounted) setState(() => error = '$e');
+      setState(() {
+        error = null;
+        camera = next;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => error = 'Camera unavailable. Check permissions and try again.',
+        );
+      }
     }
   }
 
@@ -63,8 +76,8 @@ class _KaisaCameraCaptureState extends State<KaisaCameraCapture>
       final photo = await c.takePicture();
       final Uint8List data = await photo.readAsBytes();
       if (mounted) Navigator.pop(context, data);
-    } catch (e) {
-      if (mounted) setState(() => error = 'Capture failed: $e');
+    } catch (_) {
+      if (mounted) setState(() => error = 'Capture failed. Try again.');
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -83,7 +96,7 @@ class _KaisaCameraCaptureState extends State<KaisaCameraCapture>
     return Scaffold(
       backgroundColor: const Color(0xFF101C15),
       appBar: AppBar(
-        title: const Text('Capture your valid ID'),
+        title: Text(widget.selfie ? 'Capture selfie' : 'Capture your valid ID'),
         backgroundColor: const Color(0xFF101C15),
         foregroundColor: Colors.white,
       ),
@@ -109,11 +122,12 @@ class _KaisaCameraCaptureState extends State<KaisaCameraCapture>
                       ),
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.all(15),
+            Padding(
+              padding: const EdgeInsets.all(15),
               child: Text(
-                'Keep the full ID in frame and make all text readable.',
-                style: TextStyle(color: Colors.white70),
+                widget.instruction ??
+                    'Keep the full ID in frame and make all text readable.',
+                style: const TextStyle(color: Colors.white70),
               ),
             ),
             Padding(

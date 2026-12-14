@@ -45,6 +45,16 @@ class KaisaProfileRepository {
     notifyKaisaAccountChanged();
   }
 
+  Future<void> savePersonalDetails(Map<String, dynamic> details) async {
+    await db
+        .from('resident_profiles')
+        .update(details)
+        .eq('user_id', myId)
+        .select('user_id')
+        .single();
+    notifyKaisaAccountChanged();
+  }
+
   Future<String> uploadAvatar(Uint8List bytes, String mime) async {
     if (bytes.lengthInBytes > 2 * 1024 * 1024) {
       throw StateError('Maximum profile photo size is 2 MB.');
@@ -120,7 +130,19 @@ class KaisaProfileRepository {
     required String id,
     required int rating,
     required String comment,
+    bool editing = false,
   }) async {
+    if (organization && editing) {
+      await db.rpc(
+        'kaisa_resident_rate_organization',
+        params: {
+          'p_organization_id': id,
+          'p_rating': rating,
+          'p_comment': comment,
+        },
+      );
+      return;
+    }
     await db
         .from(
           organization ? 'kaisa_organization_feedback' : 'kaisa_event_feedback',
@@ -145,7 +167,7 @@ class KaisaProfileRepository {
     final result = await db
         .from('kaisa_resident_certificates')
         .select(
-          'id,title,issued_at,storage_path,event:kaisa_events(title,organization_name)',
+          'id,title,issued_at,storage_path,event:kaisa_events(title,organization_name,category)',
         )
         .eq('resident_id', myId)
         .order('issued_at', ascending: false);
