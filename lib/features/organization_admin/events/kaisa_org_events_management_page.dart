@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:file_saver/file_saver.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -121,7 +121,7 @@ class _KaisaOrgEventsManagementPageState
       }
       final results = await Future.wait<dynamic>([
         _client.rpc(
-          'kaisa_admin_event_schedule',
+          'kaisa_admin_event_schedule_v2',
           params: {'p_organization_id': organizationId},
         ),
         _client.rpc(
@@ -1303,7 +1303,7 @@ class _KaisaOrgEventsManagementPageState
 
       payload['cover_image_path'] = newPath;
       final savedId = await _client.rpc(
-        'kaisa_admin_save_event',
+        'kaisa_admin_save_event_v2',
         params: {
           'p_organization_id': organizationId,
           'p_event_id': original?['event_id'],
@@ -1841,6 +1841,13 @@ class _EventComposerState extends State<_EventComposer> {
     'Photo and attendance',
     'Review and publish',
   ];
+  final List<String> _stepDescriptions = [
+    'Share what the event is about and who residents can contact.',
+    'Set the event time, service credit, and both venue details.',
+    'Choose who can register and what information to collect.',
+    'Add a cover image and configure day-of attendance.',
+    'Check the complete listing before saving or publishing.',
+  ];
 
   int _step = 0;
   late DateTime _startsAt;
@@ -1877,9 +1884,11 @@ class _EventComposerState extends State<_EventComposer> {
       'location',
       'assembly_venue',
       'contact_name',
+      'contact_phone',
       'contact_email',
       'capacity',
       'instructions',
+      'bayanihan_hours',
     ]) {
       _fields[key] = TextEditingController(text: event[key]?.toString() ?? '');
     }
@@ -1897,6 +1906,10 @@ class _EventComposerState extends State<_EventComposer> {
     _endsAt =
         DateTime.tryParse('${event['ends_at']}')?.toLocal() ??
         _startsAt.add(const Duration(hours: 2));
+    final defaultHours =
+        (_endsAt.difference(_startsAt).inMinutes / 30).round().clamp(0, 48) / 2;
+    _fields['bayanihan_hours']!.text =
+        event['bayanihan_hours']?.toString() ?? defaultHours.toStringAsFixed(1);
     _registrationOpensAt =
         DateTime.tryParse('${event['registration_opens_at']}')?.toLocal() ??
         (now.isBefore(_startsAt)
@@ -1929,6 +1942,15 @@ class _EventComposerState extends State<_EventComposer> {
 
   String _value(String key) => _fields[key]!.text.trim();
 
+  String get _durationLabel {
+    final minutes = _endsAt.difference(_startsAt).inMinutes;
+    if (minutes <= 0) return 'Check event times';
+    final hours = minutes / 60;
+    return hours == hours.roundToDouble()
+        ? '${hours.toInt()} ${hours == 1 ? 'hour' : 'hours'}'
+        : '${hours.toStringAsFixed(1)} hours';
+  }
+
   Widget _input(
     String key,
     String label, {
@@ -1941,10 +1963,29 @@ class _EventComposerState extends State<_EventComposer> {
       controller: _fields[key],
       maxLines: lines,
       keyboardType: keyboardType,
+      maxLength: key == 'contact_phone' ? 11 : null,
       decoration: InputDecoration(
         labelText: label,
-        border: const OutlineInputBorder(),
+        helperText: switch (key) {
+          'contact_phone' => '11-digit Philippine mobile number',
+          'bayanihan_hours' => '0-24 hours · half-hour increments',
+          _ => null,
+        },
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surfaceContainerLowest,
       ),
+      inputFormatters: key == 'contact_phone'
+          ? [FilteringTextInputFormatter.digitsOnly]
+          : key == 'bayanihan_hours'
+          ? [FilteringTextInputFormatter.allow(RegExp(r'^\d{0,2}(?:\.\d?)?$'))]
+          : null,
       validator: (value) {
         final text = value?.trim() ?? '';
         if (required && text.isEmpty) return 'Required';
@@ -1967,6 +2008,11 @@ class _EventComposerState extends State<_EventComposer> {
             text.isNotEmpty &&
             !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
           return 'Enter a valid email address.';
+        }
+        if (key == 'contact_phone' &&
+            text.isNotEmpty &&
+            !RegExp(r'^09\d{9}$').hasMatch(text)) {
+          return 'Enter an 11-digit Philippine mobile number starting with 09.';
         }
         return null;
       },
@@ -2060,8 +2106,17 @@ class _EventComposerState extends State<_EventComposer> {
         return 'A registration form can have up to 12 questions.';
       }
     }
+    final bayanihanHours = double.tryParse(_value('bayanihan_hours'));
+    if (bayanihanHours == null ||
+        bayanihanHours < 0 ||
+        bayanihanHours > 24 ||
+        bayanihanHours * 2 != (bayanihanHours * 2).roundToDouble()) {
+      return 'Enter Bayanihan service hours from 0 to 24 in half-hour increments.';
+    }
     if (_value('contact_name').length > 120 ||
         _value('contact_email').length > 254 ||
+        (_value('contact_phone').isNotEmpty &&
+            !RegExp(r'^09\d{9}$').hasMatch(_value('contact_phone'))) ||
         _value('instructions').length > 3500) {
       return 'A contact or instruction field is longer than allowed.';
     }
@@ -2075,6 +2130,19 @@ class _EventComposerState extends State<_EventComposer> {
         () => _warning = 'The event end time must be after its start time.',
       );
       return false;
+    }
+    if (_step == 1) {
+      final bayanihanHours = double.tryParse(_value('bayanihan_hours'));
+      if (bayanihanHours == null ||
+          bayanihanHours < 0 ||
+          bayanihanHours > 24 ||
+          bayanihanHours * 2 != (bayanihanHours * 2).roundToDouble()) {
+        setState(
+          () => _warning =
+              'Enter Bayanihan service hours from 0 to 24 in half-hour increments.',
+        );
+        return false;
+      }
     }
     if (_step == 2 && _registrationMode == 'instant') {
       if (int.tryParse(_value('capacity')) == null ||
@@ -2228,24 +2296,95 @@ class _EventComposerState extends State<_EventComposer> {
             lines: 3,
           ),
           _twoColumns(
+            _input('contact_name', 'Organizer contact name', required: false),
             _input(
-              'contact_name',
-              'Organizer name (optional)',
+              'contact_phone',
+              'Organizer contact number',
               required: false,
+              keyboardType: TextInputType.phone,
             ),
-            _input(
-              'contact_email',
-              'Organizer email (optional)',
-              required: false,
-              keyboardType: TextInputType.emailAddress,
-            ),
+          ),
+          _input(
+            'contact_email',
+            'Organizer email (optional)',
+            required: false,
+            keyboardType: TextInputType.emailAddress,
           ),
         ];
       case 1:
         return [
           _twoColumns(
-            _dateField('Event starts', _startsAt, (value) => _startsAt = value),
-            _dateField('Event ends', _endsAt, (value) => _endsAt = value),
+            _dateField('Event starts', _startsAt, (value) {
+              _startsAt = value;
+            }),
+            _dateField('Event ends', _endsAt, (value) {
+              _endsAt = value;
+            }),
+          ),
+          KaisaOrgAdminPageSurface(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final contents = [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Calculated event duration',
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_outlined,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            _durationLabel,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 16),
+                  SizedBox(
+                    width: 176,
+                    child: _input(
+                      'bayanihan_hours',
+                      'Bayanihan hours',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                    ),
+                  ),
+                ];
+                return constraints.maxWidth < 430
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          contents[0],
+                          const SizedBox(height: 12),
+                          contents[2],
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(child: contents[0]),
+                          contents[1],
+                          contents[2],
+                        ],
+                      );
+              },
+            ),
           ),
           _input('location', 'Venue / meeting location'),
           _input(
@@ -2371,25 +2510,75 @@ class _EventComposerState extends State<_EventComposer> {
         ];
       default:
         final online = _registrationMode == 'instant';
+        final imageUrl = KaisaEventsRepository.instance.coverImageUrl(
+          _existingImagePath,
+        );
+        final contact = [
+          _value('contact_name'),
+          _value('contact_phone'),
+          _value('contact_email'),
+        ].where((value) => value.isNotEmpty).toList();
         return [
-          Text(
-            _value('title'),
-            style: KaisaTypography.heading(
-              Theme.of(context).textTheme.headlineSmall!,
+          _reviewSection('Event information', Icons.campaign_outlined, [
+            Text(
+              _value('title'),
+              style: KaisaTypography.heading(
+                Theme.of(context).textTheme.titleLarge!,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(_value('description')),
-          const SizedBox(height: 14),
+            const SizedBox(height: 5),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                child: Text(
+                  _category,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(_value('description')),
+            if (_value('objectives').isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Community benefit',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 4),
+              Text(_value('objectives')),
+            ],
+            if (contact.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Organizer contact: ${contact.join(' · ')}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ]),
+          const SizedBox(height: 10),
           _reviewSection('Schedule & venue', Icons.event_outlined, [
             Text('${_stamp(_startsAt)} \u2013 ${_stamp(_endsAt)}'),
+            Text(
+              '${_value('bayanihan_hours')} Bayanihan service hours · $_durationLabel',
+            ),
             Text(_value('location')),
             if (_value('assembly_venue').isNotEmpty)
               Text(_value('assembly_venue')),
           ]),
           const SizedBox(height: 10),
           _reviewSection('Registration & attendance', Icons.how_to_reg_outlined, [
-            Text(_audience),
+            Text(_audience == 'Public' ? 'Open to the public' : _audience),
             Text(
               online
                   ? '${_value('capacity')} places available'
@@ -2403,7 +2592,34 @@ class _EventComposerState extends State<_EventComposer> {
               for (final field in _registrationFields)
                 Text('${field.label}${field.required ? ' (required)' : ''}'),
             Text('QR attendance ${_trackAttendance ? 'enabled' : 'disabled'}'),
+            if (_value('instructions').isNotEmpty)
+              Text('Instructions: ${_value('instructions')}'),
           ]),
+          if (_imageBytes != null || _existingImagePath.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _reviewSection('Event cover photo', Icons.image_outlined, [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  height: 150,
+                  width: double.infinity,
+                  child: _imageBytes != null
+                      ? Image.memory(_imageBytes!, fit: BoxFit.cover)
+                      : _removeCoverImage
+                      ? const Center(child: Text('Photo will be removed'))
+                      : imageUrl == null || imageUrl.isEmpty
+                      ? const Center(child: Text('Cover photo uploaded'))
+                      : Image.network(
+                          imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Center(
+                            child: Icon(Icons.broken_image_outlined),
+                          ),
+                        ),
+                ),
+              ),
+            ]),
+          ],
           const SizedBox(height: 10),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -2482,7 +2698,9 @@ class _EventComposerState extends State<_EventComposer> {
               ? 100000
               : int.parse(_value('capacity')),
           'contact_name': _value('contact_name'),
+          'contact_phone': _value('contact_phone'),
           'contact_email': _value('contact_email'),
+          'bayanihan_hours': double.parse(_value('bayanihan_hours')),
           'instructions': instructions,
           'audience': _audience,
           'registration_mode': _registrationMode,
@@ -2511,37 +2729,123 @@ class _EventComposerState extends State<_EventComposer> {
     final colors = Theme.of(context).colorScheme;
     return _EventDialog(
       title: widget.original == null ? 'Create event' : 'Edit event draft',
-      width: 680,
+      subtitle: 'Build a clear, complete event listing for your community.',
+      width: 760,
       scrollKey: ValueKey(_step),
       body: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'STEP ${_step + 1} OF ${_steps.length}',
-              style: TextStyle(
-                color: colors.primary,
-                fontWeight: FontWeight.w700,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'STEP ${_step + 1} OF ${_steps.length}',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                Text(
+                  '${((_step + 1) / _steps.length * 100).round()}%',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: (_step + 1) / _steps.length,
+            const SizedBox(height: 9),
+            ClipRRect(
               borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: (_step + 1) / _steps.length,
+                minHeight: 6,
+                backgroundColor: colors.surfaceContainerHigh,
+              ),
             ),
             const SizedBox(height: 18),
-            Text(
-              _steps[_step],
-              style: KaisaTypography.heading(
-                Theme.of(context).textTheme.titleLarge!,
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      [
+                        Icons.edit_calendar_outlined,
+                        Icons.schedule_outlined,
+                        Icons.how_to_reg_outlined,
+                        Icons.add_photo_alternate_outlined,
+                        Icons.fact_check_outlined,
+                      ][_step],
+                      color: colors.onPrimaryContainer,
+                      size: 21,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _steps[_step],
+                          style: KaisaTypography.heading(
+                            Theme.of(context).textTheme.titleMedium!,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _stepDescriptions[_step],
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 14),
             if (_warning != null) ...[
-              Text(_warning!, style: TextStyle(color: colors.error)),
               const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, color: colors.error, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _warning!,
+                        style: TextStyle(color: colors.onErrorContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
+            const SizedBox(height: 14),
             ..._stepContent(),
           ],
         ),
@@ -2921,13 +3225,22 @@ class _EventDetails extends StatelessWidget {
             _value('assembly_venue'),
             Icons.flag_outlined,
           ),
+        if (_value('bayanihan_hours').isNotEmpty)
+          _fact(
+            context,
+            'Bayanihan service hours',
+            '${_value('bayanihan_hours')} hours',
+            Icons.volunteer_activism_outlined,
+          ),
         if (_value('contact_name').isNotEmpty ||
+            _value('contact_phone').isNotEmpty ||
             _value('contact_email').isNotEmpty)
           _fact(
             context,
             'Organizer contact',
             [
               _value('contact_name'),
+              _value('contact_phone'),
               _value('contact_email'),
             ].where((value) => value.isNotEmpty).join('\n'),
             Icons.person_outline,

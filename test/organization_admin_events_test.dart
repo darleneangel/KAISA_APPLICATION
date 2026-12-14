@@ -40,7 +40,7 @@ void main() {
         switch (rpc) {
           case 'kaisa_admin_is_allowed':
             response = isAdmin;
-          case 'kaisa_admin_event_schedule':
+          case 'kaisa_admin_event_schedule_v2':
             response = [
               {
                 'event_id': 'cleanup',
@@ -55,6 +55,8 @@ void main() {
                 'status': 'published',
                 'registration_mode': 'instant',
                 'attendance_tracking': true,
+                'contact_phone': '09171234567',
+                'bayanihan_hours': 2.0,
               },
               if (extraEvents)
                 for (final (id, title, hours) in [
@@ -81,7 +83,7 @@ void main() {
             response = [
               {'name': 'Test Resident', 'status': 'registered', 'answers': {}},
             ];
-          case 'kaisa_admin_save_event':
+          case 'kaisa_admin_save_event_v2':
             expect(isAdmin, isTrue);
             expect(params['p_event_id'], isNull);
             savedDraft = params['p_event'] as Map<String, dynamic>;
@@ -140,7 +142,11 @@ void main() {
     expect(find.text('Total events'), findsOneWidget);
   }
 
-  Future<void> tapText(WidgetTester tester, String text, {bool inDialog = false}) async {
+  Future<void> tapText(
+    WidgetTester tester,
+    String text, {
+    bool inDialog = false,
+  }) async {
     final target = inDialog
         ? find.descendant(of: find.byType(Dialog), matching: find.text(text))
         : find.text(text);
@@ -200,10 +206,7 @@ void main() {
     expect(numberOrigin.dx - cellOrigin.dx, inInclusiveRange(4.0, 8.0));
     expect(numberOrigin.dy - cellOrigin.dy, inInclusiveRange(4.0, 8.0));
     expect(numberStyle.fontSize, 11);
-    expect(
-      numberStyle.fontFamily,
-      'Outfit',
-    );
+    expect(numberStyle.fontFamily, 'Outfit');
     expect(tester.getTopLeft(eventLabel).dy, greaterThan(numberOrigin.dy));
     await tapDate(tester);
     await tapText(tester, 'View day schedule');
@@ -270,7 +273,15 @@ void main() {
       ),
       'Community benefit.',
     );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Organizer contact number'),
+      '09171234567',
+    );
     await tapText(tester, 'Continue');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Bayanihan hours'),
+      '4.0',
+    );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Venue / meeting location'),
       'City Hall',
@@ -297,6 +308,8 @@ void main() {
 
     expect(savedDraft?['starts_at'], date.toUtc().toIso8601String());
     expect(savedDraft?['capacity'], 30);
+    expect(savedDraft?['contact_phone'], '09171234567');
+    expect(savedDraft?['bayanihan_hours'], 4.0);
     final fields = savedDraft?['registration_form'] as List;
     expect(fields.single['label'], 'Which barangay are you from?');
     expect(fields.single['type'], 'short_text');
@@ -313,7 +326,10 @@ void main() {
     await tapText(tester, 'View day schedule');
     await tapText(tester, 'Details', inDialog: true);
     expect(
-      find.descendant(of: find.byType(Dialog), matching: find.text('Harbor Cleanup')),
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Harbor Cleanup'),
+      ),
       findsOneWidget,
     );
     expect(find.text('Open QR scanner'), findsNothing);
