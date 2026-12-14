@@ -1,0 +1,346 @@
+import 'package:flutter/material.dart';
+import 'operations_moderation_model.dart';
+import 'operations_moderation_service.dart';
+
+class EventModerationPage extends StatefulWidget {
+  const EventModerationPage({super.key});
+  @override
+  State<EventModerationPage> createState() => _EventModerationPageState();
+}
+
+class _EventModerationPageState extends State<EventModerationPage> {
+  final _service = OperationsModerationService.instance;
+  final _search = TextEditingController();
+  List<ModerationReport>? _rows;
+  bool _loading = true, _failed = false, _saving = false;
+  String _status = 'all';
+  int _request = 0;
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _failed = false;
+      _rows = null;
+    });
+    try {
+      final rows = await _service.fetchReports();
+      if (!mounted || request != _request) return;
+      setState(() {
+        _rows = rows;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
+
+  Future<void> _review(ModerationReport report, String next) async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => _ReasonDialog(next: next),
+    );
+    if (!mounted || reason == null) return;
+    setState(() => _saving = true);
+    String message;
+    try {
+      await _service.review(report, next, reason);
+      message = 'Decision recorded successfully.';
+    } catch (_) {
+      message =
+          'Decision could not be confirmed. Refresh and check the current status before retrying.';
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+    await _load();
+    if (mounted) setState(() => _saving = false);
+  }
+
+  Future<void> _details(ModerationReport r) async {
+    final next = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(r.title),
+        content: SizedBox(
+          width: 640,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('${r.host} • ${moderationLabel(r.status)}'),
+                const Divider(),
+                _field('Case reference', r.id),
+                _field('Reported at', r.reportedAt),
+                _field('Report category (allegation)', r.category),
+                _field('Original explanation', r.explanation),
+                const Divider(),
+                _field(
+                  'Event description',
+                  moderationText(r.data['event_description']),
+                ),
+                _field('Venue', moderationText(r.data['location'])),
+                _field('Event status', moderationText(r.data['event_status'])),
+                _field('Starts', moderationDate(r.data['starts_at'])),
+                _field('Ends', moderationDate(r.data['ends_at'])),
+                if (r.data['latest_reason'] != null)
+                  _field(
+                    'Latest administrative reason',
+                    moderationText(r.data['latest_reason']),
+                  ),
+                const Text(
+                  'Case decisions do not change the event publication status.',
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+          if (r.status == 'pending')
+            FilledButton(
+              onPressed: () => Navigator.pop(context, 'investigating'),
+              child: const Text('Start investigation'),
+            ),
+          if (r.status == 'investigating') ...[
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context, 'dismissed'),
+              child: const Text('Dismiss report'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, 'resolved'),
+              child: const Text('Resolve case'),
+            ),
+          ],
+        ],
+      ),
+    );
+    if (mounted && next != null) await _review(r, next);
+  }
+
+  Widget _field(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(value),
+      ],
+    ),
+  );
+  Widget _metric(String label, int value) => SizedBox(
+    width: 180,
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$value',
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: Color(0xff00492c),
+              ),
+            ),
+            Text(label),
+          ],
+        ),
+      ),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) {
+    final rows = _rows;
+    final query = _search.text.trim().toLowerCase();
+    final filtered = rows
+        ?.where(
+          (r) =>
+              (_status == 'all' || r.status == _status) &&
+              '${r.title} ${r.host} ${r.category} ${r.id}'
+                  .toLowerCase()
+                  .contains(query),
+        )
+        .toList();
+    return Material(
+      color: const Color(0xfff6f8f5),
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text(
+                'Moderation queue',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              OutlinedButton.icon(
+                onPressed: _loading || _saving ? null : _load,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Refresh'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Restricted workspace • Submitted allegations are not confirmed findings. Do not include unnecessary personal details in review notes.',
+          ),
+          const SizedBox(height: 16),
+          if (_loading)
+            const Center(child: CircularProgressIndicator())
+          else if (_failed)
+            const Text(
+              'Unable to load moderation reports. Check access and refresh.',
+            )
+          else if (rows != null) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _metric('Total reports', rows.length),
+                _metric(
+                  'Pending review',
+                  rows.where((r) => r.status == 'pending').length,
+                ),
+                _metric(
+                  'Investigating',
+                  rows.where((r) => r.status == 'investigating').length,
+                ),
+                _metric('Closed cases', rows.where((r) => r.closed).length),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                labelText: 'Search event, host, category or case ID',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in [
+                  'all',
+                  'pending',
+                  'investigating',
+                  'resolved',
+                  'dismissed',
+                ])
+                  ChoiceChip(
+                    label: Text(s == 'all' ? 'All cases' : moderationLabel(s)),
+                    selected: _status == s,
+                    onSelected: (_) => setState(() => _status = s),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (filtered!.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('No matching reports.'),
+                ),
+              ),
+            for (final r in filtered!)
+              Card(
+                child: ListTile(
+                  isThreeLine: true,
+                  leading: const Icon(
+                    Icons.flag_outlined,
+                    color: Color(0xffa16b20),
+                  ),
+                  title: Text(r.title),
+                  subtitle: Text(
+                    '${r.category}\n${r.host} • ${r.reportedAt}\n${moderationLabel(r.status)}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _saving ? null : () => _details(r),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ReasonDialog extends StatefulWidget {
+  final String next;
+  const _ReasonDialog({required this.next});
+  @override
+  State<_ReasonDialog> createState() => _ReasonDialogState();
+}
+
+class _ReasonDialogState extends State<_ReasonDialog> {
+  final _controller = TextEditingController();
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Confirm: ${moderationLabel(widget.next)}'),
+    content: SizedBox(
+      width: 450,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'This decision and its reason will be recorded in the administrative history.',
+          ),
+          TextField(
+            controller: _controller,
+            maxLength: 2000,
+            minLines: 3,
+            maxLines: 5,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              labelText: 'Administrative reason (minimum 5 characters)',
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _controller.text.trim().length < 5
+            ? null
+            : () => Navigator.pop(context, _controller.text.trim()),
+        child: const Text('Confirm decision'),
+      ),
+    ],
+  );
+}
