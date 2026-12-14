@@ -1,7 +1,15 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/models/organization_membership_model.dart';
+import '../../../shared/repositories/membership_intake_repository.dart';
 import '../../../shared/repositories/organization_membership_repository.dart';
+import 'membership_requirements_dialog.dart';
 
 /// Embedded in the existing Organization Admin shell; no second Scaffold.
 class OrganizationMembersPage extends StatefulWidget {
@@ -20,13 +28,14 @@ enum _HistoryFilter { all, approved, rejected, withdrawn }
 
 enum _Sort { recent, oldest, name }
 
-enum _Decision { approve, reject }
+enum _Decision { approve, reject, followUp }
 
 class _MemberRecord {
   final String id, residentId, residentName, residentEmail;
   final DateTime requestedAt;
   final DateTime? reviewedAt;
   final MembershipStatus status;
+  final MembershipIntake? intake;
 
   const _MemberRecord({
     required this.id,
@@ -36,18 +45,22 @@ class _MemberRecord {
     required this.requestedAt,
     required this.status,
     this.reviewedAt,
+    this.intake,
   });
 
-  factory _MemberRecord.fromMembership(OrganizationMembership m) =>
-      _MemberRecord(
-        id: m.id,
-        residentId: m.residentId,
-        residentName: m.residentName,
-        residentEmail: m.residentEmail,
-        requestedAt: m.requestedAt,
-        reviewedAt: m.reviewedAt,
-        status: m.status,
-      );
+  factory _MemberRecord.fromMembership(
+    OrganizationMembership m,
+    MembershipIntake? intake,
+  ) => _MemberRecord(
+    id: m.id,
+    residentId: m.residentId,
+    residentName: m.residentName,
+    residentEmail: m.residentEmail,
+    requestedAt: m.requestedAt,
+    reviewedAt: m.reviewedAt,
+    status: m.status,
+    intake: intake,
+  );
 }
 
 class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
@@ -55,21 +68,22 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
   static const green = Color(0xFF2C6A4A);
   static const ink = Color(0xFF151C27);
   static const muted = Color(0xFF526259);
-  static const canvas = Color(0xFFF6F8F6);
-  static const soft = Color(0xFFF0F5F1);
-  static const line = Color(0xFFDCE5DE);
+  static const canvas = Color(0xFFF9F9FF);
+  static const soft = Color(0xFFF0F3FF);
+  static const line = Color(0xFFD3DAEA);
   static const red = Color(0xFFBA1A1A);
   static const amber = Color(0xFF7B5900);
   static const pageSize = 8;
 
   final repository = OrganizationMembershipRepository.instance;
+  final intakeRepository = const MembershipIntakeRepository();
   final searchController = TextEditingController();
-  late Future<List<OrganizationMembership>> _recordsFuture;
+  late Future<List<_MemberRecord>> _recordsFuture;
   _Workspace workspace = _Workspace.requests;
   _HistoryFilter historyFilter = _HistoryFilter.all;
   _Sort sort = _Sort.recent;
   int page = 0;
-  bool reviewing = false;
+  bool reviewing = false, exporting = false, editing = false;
 
   @override
   void initState() {
@@ -90,12 +104,17 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
     }
   }
 
-  Future<List<OrganizationMembership>> _loadRecords() {
+  Future<List<_MemberRecord>> _loadRecords() async {
     final organizationId = widget.organizationId.trim();
     if (organizationId.isEmpty) {
-      return Future.value(const <OrganizationMembership>[]);
+      return const [];
     }
-    return repository.forOrganization(organizationId);
+    final records = await repository.forOrganization(organizationId);
+    final intake = await intakeRepository.adminApplications(organizationId);
+    return [
+      for (final record in records)
+        _MemberRecord.fromMembership(record, intake[record.id]),
+    ];
   }
 
   void _reloadRecords() {
@@ -244,7 +263,9 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
   Widget _status(_MemberRecord m) {
     final (label, fg, bg, icon) = switch (m.status) {
       MembershipStatus.pending => (
-        'Pending review',
+        m.intake?.complete == false
+            ? 'Awaiting requirements'
+            : 'Pending review',
         amber,
         const Color(0xFFFFEDC9),
         Icons.schedule_rounded,
@@ -347,97 +368,118 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
     final pending = m.status == MembershipStatus.pending;
     setState(() => reviewing = true);
     try {
-      final decision = await showDialog<_Decision>(
+      final decision = await showGeneralDialog<_Decision>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            pending ? 'Review membership request' : 'Membership record',
-            style: _heading(23),
-          ),
-          content: SizedBox(
-            width: 500,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: _surface(color: soft),
-                    child: Row(
-                      children: [
-                        _avatar(m),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(m.residentName, style: _heading(19)),
-                              const SizedBox(height: 6),
-                              _status(m),
-                            ],
+        barrierDismissible: true,
+        barrierLabel: 'Close membership review',
+        transitionDuration: const Duration(milliseconds: 220),
+        transitionBuilder: (_, animation, _, child) => SlideTransition(
+          position: Tween(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+          child: child,
+        ),
+        pageBuilder: (dialogContext, _, _) => Align(
+          alignment: Alignment.centerRight,
+          child: Material(
+            color: Colors.white,
+            child: SafeArea(
+              child: SizedBox(
+                width: 620,
+                height: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 14, 12, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              pending
+                                  ? 'Review Membership Request'
+                                  : 'Membership Record',
+                              style: _heading(24),
+                            ),
                           ),
+                          IconButton(
+                            tooltip: 'Close membership review',
+                            onPressed: () => Navigator.pop(dialogContext),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: _reviewDetails(dialogContext, m, pending),
+                      ),
+                    ),
+                    if (pending)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton(
+                              style: _outline(color: red),
+                              onPressed: () => Navigator.pop(
+                                dialogContext,
+                                _Decision.reject,
+                              ),
+                              child: const Text('Reject application'),
+                            ),
+                            FilledButton.icon(
+                              style: _primary(),
+                              onPressed: m.intake?.complete == false
+                                  ? null
+                                  : () => Navigator.pop(
+                                      dialogContext,
+                                      _Decision.approve,
+                                    ),
+                              icon: const Icon(Icons.check_circle_outline),
+                              label: const Text('Approve membership'),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _detail('KAISA resident ID', m.residentId),
-                  _detail(
-                    'Contact email',
-                    m.residentEmail.isEmpty ? 'Not available' : m.residentEmail,
-                  ),
-                  _detail('Application submitted', _date(m.requestedAt)),
-                  if (!pending)
-                    _detail('Decision recorded', _date(m.reviewedAt)),
-                  const Divider(),
-                  const SizedBox(height: 10),
-                  Text('Application requirements', style: _heading(17)),
-                  const SizedBox(height: 8),
-                  _notice(
-                    'Identity verification status, application answers and supporting files are not exposed by the current page data. No verification or eligibility result is assumed.',
-                  ),
-                  if (pending) ...[
-                    const SizedBox(height: 12),
-                    _notice(
-                      'Approval grants membership, not staff or administrator access. This page does not collect rejection reasons.',
-                      icon: Icons.shield_outlined,
-                      color: amber,
-                    ),
+                      ),
                   ],
-                ],
+                ),
               ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Close'),
-            ),
-            if (pending) ...[
-              OutlinedButton(
-                style: _outline(color: red),
-                onPressed: () => Navigator.pop(dialogContext, _Decision.reject),
-                child: const Text('Reject'),
-              ),
-              FilledButton(
-                style: _primary(),
-                onPressed: () =>
-                    Navigator.pop(dialogContext, _Decision.approve),
-                child: const Text('Approve'),
-              ),
-            ],
-          ],
         ),
       );
       if (!mounted ||
           decision == null ||
           organization != widget.organizationId ||
           !pending) {
+        return;
+      }
+      if (decision == _Decision.followUp && m.intake != null) {
+        final updated = await editMembershipRequirements(
+          context,
+          m.intake!,
+          forApplicant: true,
+        );
+        if (updated == null ||
+            !mounted ||
+            organization != widget.organizationId)
+          return;
+        await intakeRepository.saveRequirements(
+          organization,
+          updated,
+          membershipId: m.id,
+          intakeId: m.intake?.id,
+        );
+        if (!mounted || organization != widget.organizationId) return;
+        _reloadRecords();
+        _message('Application requirements updated.');
         return;
       }
       final approve = decision == _Decision.approve;
@@ -447,7 +489,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
           title: Text(approve ? 'Approve membership?' : 'Reject application?'),
           content: Text(
             approve
-                ? 'Approve ${m.residentName} as a member of this organization? This will not grant staff permissions.'
+                ? 'Approve ${m.residentName} as a member of this organization? Staff permissions are managed separately.'
                 : 'Reject the membership request of ${m.residentName}? The record will remain in application history. This page does not collect a rejection reason.',
           ),
           actions: [
@@ -471,6 +513,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
       await repository.reviewMembership(
         membershipId: m.id,
         organizationId: organization,
+        intakeId: m.intake?.id,
         decision: approve
             ? MembershipStatus.approved
             : MembershipStatus.rejected,
@@ -485,10 +528,237 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
             ? 'Membership approved. The resident is now in the Members Directory.'
             : 'Application rejected. The decision is in Application History.',
       );
-    } catch (e) {
-      _message('Unable to process the membership request: $e');
+    } on PostgrestException catch (error) {
+      if (!mounted || organization != widget.organizationId) return;
+      _reloadRecords();
+      _message(switch (error.message) {
+        'KAISA_MEMBERSHIP_NOT_PENDING' =>
+          'This application has already changed. Review the latest status.',
+        'KAISA_MEMBERSHIP_REQUIREMENTS_INCOMPLETE' =>
+          'The applicant still has outstanding requirements.',
+        _ => 'Unable to update the membership request.',
+      });
+    } catch (_) {
+      _message('Unable to update the membership request.');
     } finally {
       if (mounted) setState(() => reviewing = false);
+    }
+  }
+
+  Widget _reviewDetails(
+    BuildContext drawerContext,
+    _MemberRecord record,
+    bool pending,
+  ) {
+    final intake = record.intake;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _surface(color: soft),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _avatar(record),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(record.residentName, style: _heading(22)),
+                    const SizedBox(height: 8),
+                    _status(record),
+                    if (intake?.tier2 == true)
+                      const Chip(
+                        label: Text('Tier 2 verified'),
+                        avatar: Icon(Icons.verified_outlined, size: 17),
+                      ),
+                    Text(
+                      'Submitted ${_date(record.requestedAt)}',
+                      style: _body,
+                    ),
+                    if (intake?.barangay.isNotEmpty == true)
+                      Text(intake!.barangay, style: _body),
+                    if (record.residentEmail.isNotEmpty)
+                      SelectableText(record.residentEmail, style: _body),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (record.reviewedAt != null)
+          _detail('Decision recorded', _date(record.reviewedAt)),
+        Text('Application Statement & Skills', style: _heading(19)),
+        const SizedBox(height: 8),
+        Text(
+          intake == null || intake.statement.isEmpty
+              ? 'No statement submitted.'
+              : intake.statement,
+          style: _body,
+        ),
+        if (intake?.skills.isNotEmpty == true) ...[
+          const SizedBox(height: 8),
+          Text(intake!.skills, style: _body),
+        ],
+        const SizedBox(height: 20),
+        Text('Submitted Files & Google Form', style: _heading(19)),
+        const SizedBox(height: 8),
+        if (intake == null || intake.documents.isEmpty)
+          Text(
+            intake?.fileRequired == true
+                ? '${intake!.documentName} pending.'
+                : 'No supporting file submitted.',
+            style: _body,
+          ),
+        for (final path in intake?.documents ?? const <String>[])
+          Wrap(
+            spacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Icon(Icons.attach_file, size: 18, color: green),
+              Text(intake!.documentName, style: _body),
+              TextButton(
+                onPressed: () => _openDocument(path),
+                child: const Text('View'),
+              ),
+              TextButton(
+                onPressed: () => _openDocument(path, download: true),
+                child: const Text('Download'),
+              ),
+            ],
+          ),
+        if (intake?.formUrl case final link?) ...[
+          const SizedBox(height: 8),
+          Text(
+            intake!.formConfirmed
+                ? 'Applicant marked the form submitted.'
+                : 'Awaiting the applicant’s form confirmation.',
+            style: _body,
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _openForm(link),
+              icon: const Icon(Icons.open_in_new, size: 17),
+              label: const Text('Open Google Form'),
+            ),
+          ),
+        ],
+        if (intake?.note.isNotEmpty == true)
+          _detail('Instructions sent to applicant', intake!.note),
+        if (pending && intake != null) ...[
+          const Divider(height: 28),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.pop(drawerContext, _Decision.followUp),
+              icon: const Icon(Icons.assignment_outlined),
+              label: const Text('Request additional files or form'),
+            ),
+          ),
+          if (!intake.complete)
+            Text(
+              'Approval is available once the requested items are submitted.',
+              style: _body,
+            ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _openForm(String link) async {
+    try {
+      final uri = MembershipIntake.googleFormUri(link);
+      if (uri != null &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication))
+        return;
+    } catch (_) {
+      // Leave the drawer open for retry.
+    }
+    _message('Unable to open the Google Form.');
+  }
+
+  Future<void> _openDocument(String path, {bool download = false}) async {
+    try {
+      if (download) {
+        final bytes = await intakeRepository.downloadDocument(path);
+        await FilePicker.saveFile(fileName: path.split('/').last, bytes: bytes);
+      } else if (!await intakeRepository.viewDocument(path)) {
+        _message('Unable to open the document. Use Download to save a copy.');
+      }
+    } catch (_) {
+      _message('Unable to access the supporting document.');
+    }
+  }
+
+  Future<void> _editRequirements() async {
+    final organization = widget.organizationId;
+    if (editing || organization.isEmpty) return;
+    setState(() => editing = true);
+    try {
+      final current = await intakeRepository.requirements(organization);
+      if (!mounted || organization != widget.organizationId) return;
+      if (current == null) {
+        _message('The membership intake database update is required.');
+        return;
+      }
+      final updated = await editMembershipRequirements(
+        context,
+        current,
+        forApplicant: false,
+      );
+      if (updated == null || !mounted || organization != widget.organizationId)
+        return;
+      await intakeRepository.saveRequirements(organization, updated);
+      if (!mounted || organization != widget.organizationId) return;
+      _reloadRecords();
+      _message('Requirements saved for new applications.');
+    } catch (_) {
+      _message('Unable to save the organization’s requirements.');
+    } finally {
+      if (mounted) setState(() => editing = false);
+    }
+  }
+
+  Future<void> _exportRoster(List<_MemberRecord> records) async {
+    if (exporting) return;
+    setState(() => exporting = true);
+    String cell(String value) {
+      final escaped = value.replaceAll('"', '""');
+      final prefix =
+          RegExp(r'^[=+\-@]').hasMatch(value.trimLeft()) ||
+              value.startsWith(RegExp(r'[\t\r\n]'))
+          ? "'"
+          : '';
+      return '"$prefix$escaped"';
+    }
+
+    try {
+      final members = records.where(
+        (record) => record.status == MembershipStatus.approved,
+      );
+      final lines = [
+        'Member,Email,Barangay,Approval date',
+        for (final record in members)
+          [
+            record.residentName,
+            record.residentEmail,
+            record.intake?.barangay ?? '',
+            record.reviewedAt == null ? '' : _date(record.reviewedAt),
+          ].map(cell).join(','),
+      ];
+      await FilePicker.saveFile(
+        fileName: 'kaisa-members-roster.csv',
+        mimeType: 'text/csv',
+        bytes: Uint8List.fromList(utf8.encode('\uFEFF${lines.join('\r\n')}')),
+      );
+    } catch (_) {
+      _message('Unable to export the roster.');
+    } finally {
+      if (mounted) setState(() => exporting = false);
     }
   }
 
@@ -700,11 +970,28 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
       _avatar(m),
       const SizedBox(width: 10),
       Expanded(
-        child: Text(
-          m.residentName,
-          style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              m.residentName,
+              style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (m.residentEmail.isNotEmpty ||
+                m.intake?.barangay.isNotEmpty == true)
+              Text(
+                [
+                  m.residentEmail,
+                  m.intake?.barangay ?? '',
+                ].where((part) => part.isNotEmpty).join(' · '),
+                style: _body,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
         ),
       ),
     ],
@@ -721,6 +1008,17 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
           onPressed: reviewing ? null : () => _openRecord(m),
           child: const Text('View record'),
         );
+
+  String _attachmentSummary(_MemberRecord record) {
+    final intake = record.intake;
+    if (intake == null) return '—';
+    final parts = [
+      if (intake.documents.isNotEmpty) '${intake.documents.length} file(s)',
+      if (intake.formUrl != null)
+        intake.formConfirmed ? 'Form confirmed' : 'Form linked',
+    ];
+    return parts.isEmpty ? '—' : parts.join(' · ');
+  }
 
   Widget _desktop(List<_MemberRecord> rows) => LayoutBuilder(
     builder: (_, c) => SingleChildScrollView(
@@ -751,7 +1049,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
                 workspace == _Workspace.directory ? 'MEMBER' : 'APPLICANT',
               ),
             ),
-            const DataColumn(label: Text('RESIDENT ID')),
+            const DataColumn(label: Text('ATTACHMENTS')),
             DataColumn(
               label: Text(
                 workspace == _Workspace.requests ? 'SUBMITTED' : 'DATE',
@@ -769,7 +1067,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
                     SizedBox(
                       width: 120,
                       child: Text(
-                        m.residentId,
+                        _attachmentSummary(m),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -800,7 +1098,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
             children: [
               _person(m),
               const SizedBox(height: 12),
-              Text('Resident ID: ${m.residentId}', style: _body),
+              Text(_attachmentSummary(m), style: _body),
               Text(
                 workspace == _Workspace.requests
                     ? 'Submitted ${_date(m.requestedAt)}'
@@ -944,73 +1242,24 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
     );
   }
 
-  // Read-only implementation plan, not a fake saved configuration.
   Widget _requirements() => Container(
     padding: const EdgeInsets.all(20),
     decoration: _surface(),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(_sectionTitle, style: _heading(22)),
-        const SizedBox(height: 4),
-        Text(_sectionDescription, style: _body),
-        const SizedBox(height: 16),
-        _notice(
-          'Membership requirements are not currently configurable or enforced in the application. The items below are planned fields, not active eligibility rules.',
-        ),
-        const SizedBox(height: 18),
-        for (final item in const [
-          (
-            Icons.verified_user_outlined,
-            'Verified identity',
-            'Use the LGU verification result instead of collecting a second government ID.',
-          ),
-          (
-            Icons.groups_outlined,
-            'Membership eligibility',
-            'Optional age, residency, skills or professional qualifications.',
-          ),
-          (
-            Icons.assignment_outlined,
-            'Application questions',
-            'Organization-specific questions and justified supporting documents.',
-          ),
-          (
-            Icons.rule,
-            'Membership guidelines',
-            'Applicant acknowledgement of organization rules.',
-          ),
-          (
-            Icons.lock_outline,
-            'Application availability',
-            'Control whether membership applications are open or closed.',
-          ),
-        ]) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(item.$1, color: green, size: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.$2, style: _heading(16)),
-                    const SizedBox(height: 3),
-                    Text(item.$3, style: _body),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 10),
-            child: Divider(height: 1),
-          ),
-        ],
+        const SizedBox(height: 8),
         Text(
-          'Adding requirements will need coordinated changes to the resident application flow and database.',
+          'Set the instructions, supporting file, and Google Form for new membership applications.',
           style: _body,
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          style: _primary(),
+          onPressed: editing ? null : _editRequirements,
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Edit requirements'),
         ),
       ],
     ),
@@ -1054,7 +1303,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
                         'Select an organization to load membership records.',
                       )
                     else
-                      FutureBuilder<List<OrganizationMembership>>(
+                      FutureBuilder<List<_MemberRecord>>(
                         future: _recordsFuture,
                         builder: (context, snapshot) {
                           if (snapshot.connectionState ==
@@ -1076,7 +1325,10 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
                                     style: _heading(19),
                                   ),
                                   const SizedBox(height: 6),
-                                  Text('${snapshot.error}', style: _body),
+                                  Text(
+                                    'Refresh to try loading this organization again.',
+                                    style: _body,
+                                  ),
                                   const SizedBox(height: 12),
                                   OutlinedButton.icon(
                                     style: _outline(),
@@ -1090,10 +1342,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
                           }
 
                           final records =
-                              (snapshot.data ??
-                                      const <OrganizationMembership>[])
-                                  .map(_MemberRecord.fromMembership)
-                                  .toList();
+                              snapshot.data ?? const <_MemberRecord>[];
                           final pending = records
                               .where(
                                 (m) => m.status == MembershipStatus.pending,
@@ -1118,6 +1367,36 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  OutlinedButton.icon(
+                                    style: _outline(),
+                                    onPressed: editing
+                                        ? null
+                                        : _editRequirements,
+                                    icon: const Icon(Icons.add),
+                                    label: const Text(
+                                      'Requirements / Google Form',
+                                    ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    style: _outline(),
+                                    onPressed: exporting || approved == 0
+                                        ? null
+                                        : () => _exportRoster(records),
+                                    icon: const Icon(Icons.download_outlined),
+                                    label: const Text('Export Roster'),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Refresh membership requests',
+                                    onPressed: _reloadRecords,
+                                    icon: const Icon(Icons.refresh),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
                               _summaries(
                                 pending,
                                 approved,
@@ -1158,7 +1437,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
                                 _records(records),
                               const SizedBox(height: 16),
                               _notice(
-                                'Membership records are loaded from the organization database. Approval grants membership only; staff invitations and permissions are managed separately.',
+                                'Approval grants membership only. Staff invitations and permissions are managed separately.',
                               ),
                             ],
                           );

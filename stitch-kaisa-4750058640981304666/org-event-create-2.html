@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Create Event — Step 2 of 5: Schedule and Venue | KAISA</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#5d4200",
+            "on-primary-fixed": "#002111",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#c0c9c0",
+            "background": "#f9f9ff",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#95d4ad",
+            "secondary-fixed-dim": "#fdbc19",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#a1abbd",
+            "surface-container-high": "#e2e8f8",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#ffdea4",
+            "on-secondary-container": "#6c4d00",
+            "inverse-surface": "#2a313d",
+            "primary-fixed": "#b0f1c8",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#261900",
+            "inverse-primary": "#95d4ad",
+            "surface-container": "#e7eefe",
+            "on-surface": "#151c27",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "on-primary": "#ffffff",
+            "primary-container": "#00492c",
+            "tertiary-fixed": "#d9e3f6",
+            "surface-container-low": "#f0f3ff",
+            "surface-dim": "#d3daea",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "on-background": "#151c27",
+            "on-tertiary-fixed": "#121c2a",
+            "inverse-on-surface": "#ebf1ff",
+            "on-primary-container": "#79b892",
+            "on-surface-variant": "#404942",
+            "surface-bright": "#f9f9ff",
+            "tertiary": "#202a38",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "tertiary-container": "#36404f",
+            "primary": "#00301b",
+            "outline": "#707972",
+            "surface": "#f9f9ff",
+            "on-primary-fixed-variant": "#0e5133",
+            "surface-container-highest": "#dce2f3",
+            "secondary-container": "#fdbc19",
+            "surface-tint": "#2c6a4a",
+            "surface-variant": "#dce2f3",
+            "secondary": "#7b5900"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "margin-lg": "4rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "label-md": ["Inter"],
+            "headline-md": ["Outfit"],
+            "body-lg": ["Inter"],
+            "display-lg": ["Outfit"],
+            "body-md": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    /* Hide native number input spinners for clean institutional aesthetic */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased min-h-screen relative overflow-hidden">
+<!-- Dimmed KAISA Org Admin Events Management Background -->
+<div aria-hidden="true" class="fixed inset-0 flex flex-col pointer-events-none select-none opacity-60">
+<!-- Top Admin Bar -->
+<div class="h-16 bg-surface-container-lowest border-b border-outline-variant px-8 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-base">account_balance</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-primary">KAISA Org Admin</span>
+<span class="text-outline-variant">/</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Events Management</span>
+</div>
+<div class="flex items-center gap-3">
+<div class="h-9 w-56 rounded-lg bg-surface-container-low border border-outline-variant"></div>
+<div class="h-9 w-32 rounded-lg bg-primary-container"></div>
+</div>
+</div>
+<!-- Admin Content Skeleton -->
+<div class="flex-1 flex">
+<div class="w-64 bg-surface-container-lowest border-r border-outline-variant p-6 space-y-4">
+<div class="h-4 w-28 bg-surface-container-high rounded"></div>
+<div class="space-y-2 pt-2">
+<div class="h-9 w-full bg-surface-container-low rounded-lg"></div>
+<div class="h-9 w-full bg-primary-fixed/40 rounded-lg"></div>
+<div class="h-9 w-full bg-surface-container-low rounded-lg"></div>
+<div class="h-9 w-full bg-surface-container-low rounded-lg"></div>
+</div>
+</div>
+<div class="flex-1 p-8 space-y-6 bg-background">
+<div class="flex justify-between items-center">
+<div class="space-y-2">
+<div class="h-7 w-64 bg-surface-container-high rounded"></div>
+<div class="h-4 w-96 bg-surface-container rounded"></div>
+</div>
+<div class="h-10 w-36 bg-primary-container rounded-lg"></div>
+</div>
+<div class="grid grid-cols-3 gap-6">
+<div class="h-28 bg-surface-container-lowest border border-outline-variant rounded-xl p-5"></div>
+<div class="h-28 bg-surface-container-lowest border border-outline-variant rounded-xl p-5"></div>
+<div class="h-28 bg-surface-container-lowest border border-outline-variant rounded-xl p-5"></div>
+</div>
+<div class="h-96 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
+<div class="h-10 w-full bg-surface-container-low rounded-lg"></div>
+<div class="h-14 w-full border-b border-outline-variant/50"></div>
+<div class="h-14 w-full border-b border-outline-variant/50"></div>
+<div class="h-14 w-full border-b border-outline-variant/50"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Modal Backdrop -->
+<div class="fixed inset-0 bg-on-surface/45 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6 z-50">
+<!-- Centered Modal Card -->
+<div aria-labelledby="modal-title" aria-modal="true" class="w-full max-w-[680px] bg-surface-container-lowest rounded-xl border border-outline-variant/80 shadow-[0_8px_28px_rgba(0,48,27,0.14)] overflow-hidden flex flex-col" role="dialog">
+<!-- Modal Header & Progress -->
+<div class="px-6 sm:px-8 pt-7 pb-5">
+<div class="flex items-center justify-between mb-4">
+<h1 class="font-headline-md text-headline-md text-on-surface" id="modal-title">Create event</h1>
+<button aria-label="Close modal" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Step Indicator & 40% Progress Bar -->
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-primary-container tracking-wider">STEP 2 OF 5</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">40%</span>
+</div>
+<div class="w-full h-1.5 bg-primary-fixed/50 rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full transition-all duration-300" style="width: 40%;"></div>
+</div>
+</div>
+</div>
+<!-- Modal Body -->
+<div class="px-6 sm:px-8 pb-6 space-y-5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Schedule and venue</h2>
+<!-- Event Starts & Ends Picker Buttons -->
+<div class="space-y-3">
+<button class="w-full min-h-[48px] px-4 py-2.5 rounded-lg border border-primary-container bg-surface-container-lowest hover:bg-primary-container/5 focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-1 transition-colors flex items-center justify-center gap-2.5 text-primary-container" id="start-picker-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+<span class="font-label-md text-label-md font-semibold">Event starts: Sat, Dec 12, 2026 • 6:30 AM</span>
+</button>
+<button class="w-full min-h-[48px] px-4 py-2.5 rounded-lg border border-primary-container bg-surface-container-lowest hover:bg-primary-container/5 focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-1 transition-colors flex items-center justify-center gap-2.5 text-primary-container" id="end-picker-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+<span class="font-label-md text-label-md font-semibold">Event ends: Sat, Dec 12, 2026 • 10:30 AM</span>
+</button>
+</div>
+<!-- Duration & Bayanihan Credits Row -->
+<div class="p-4 rounded-lg bg-surface-container-low border border-outline-variant/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">Calculated Duration:</span>
+<span class="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+              4 hours
+            </span>
+</div>
+<div class="flex items-center gap-3">
+<label class="font-label-md text-label-md text-on-surface whitespace-nowrap" for="bayanihan-hours">Bayanihan Service Hours</label>
+<div class="relative w-28">
+<input class="w-full h-10 pl-3 pr-9 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm font-semibold focus:border-2 focus:border-primary-container focus:ring-0 transition-colors" id="bayanihan-hours" inputmode="decimal" max="24" min="0" step="0.5" type="number" value="4.0"/>
+<span class="absolute right-3 top-1/2 -translate-y-1/2 font-label-sm text-label-sm text-on-surface-variant pointer-events-none">hrs</span>
+</div>
+</div>
+</div>
+<!-- Venue / Meeting Location Input -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface-variant" for="venue-location">Venue / meeting location</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">location_on</span>
+<input class="w-full h-12 pl-10 pr-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:border-2 focus:border-primary-container focus:ring-0 transition-colors" id="venue-location" placeholder="Venue / meeting location" type="text" value="Brgy. San Roque Shoreline, Cavite City (Sector A–D)"/>
+</div>
+</div>
+<!-- Assembly Venue Input -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface-variant" for="assembly-venue">Assembly venue</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">flag</span>
+<input class="w-full h-12 pl-10 pr-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:border-2 focus:border-primary-container focus:ring-0 transition-colors" id="assembly-venue" placeholder="Assembly venue" type="text" value="San Roque Barangay Hall Covered Court (6:00 AM Call Time)"/>
+</div>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="px-6 sm:px-8 py-4 bg-surface-container-lowest border-t border-outline-variant/60 flex items-center justify-end gap-2">
+<button class="px-4 py-2.5 rounded-lg font-label-md text-label-md font-semibold text-primary-container hover:bg-primary-container/5 transition-colors" type="button">
+          Close
+        </button>
+<button class="px-4 py-2.5 rounded-lg font-label-md text-label-md font-semibold text-primary-container hover:bg-primary-container/5 transition-colors" type="button">
+          Back
+        </button>
+<button class="px-6 py-2.5 rounded-lg font-label-md text-label-md font-semibold bg-primary-container text-on-primary hover:bg-primary focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2 transition-colors" type="button">
+          Continue
+        </button>
+</div>
+</div>
+</div>
+<script>
+    // Enforce numeric-only input (block 'e', 'E', '+', '-') on Bayanihan Service Hours
+    const hoursInput = document.getElementById('bayanihan-hours');
+    if (hoursInput) {
+      hoursInput.addEventListener('keydown', (e) => {
+        if (['e', 'E', '+', '-'].includes(e.key)) {
+          e.preventDefault();
+        }
+      });
+    }
+  </script>
+</body></html>

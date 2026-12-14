@@ -1,0 +1,415 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>KAISA Organization Portal — Staff &amp; Permissions</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2a313d",
+            "on-error-container": "#93000a",
+            "surface-variant": "#dce2f3",
+            "error": "#ba1a1a",
+            "background": "#f9f9ff",
+            "on-primary-fixed": "#002111",
+            "secondary-container": "#fdbc19",
+            "primary": "#00301b",
+            "on-primary-container": "#79b892",
+            "secondary": "#7b5900",
+            "on-surface": "#151c27",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "on-primary": "#ffffff",
+            "on-tertiary-container": "#a1abbd",
+            "on-tertiary-fixed": "#121c2a",
+            "on-surface-variant": "#404942",
+            "secondary-fixed-dim": "#fdbc19",
+            "surface-container-low": "#f0f3ff",
+            "on-background": "#151c27",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "primary-fixed-dim": "#95d4ad",
+            "surface-tint": "#2c6a4a",
+            "surface": "#f9f9ff",
+            "on-secondary-fixed-variant": "#5d4200",
+            "on-primary-fixed-variant": "#0e5133",
+            "surface-dim": "#d3daea",
+            "surface-bright": "#f9f9ff",
+            "on-error": "#ffffff",
+            "surface-container-highest": "#dce2f3",
+            "on-secondary-fixed": "#261900",
+            "inverse-primary": "#95d4ad",
+            "tertiary-container": "#36404f",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c0c9c0",
+            "surface-container-high": "#e2e8f8",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#ffdea4",
+            "tertiary": "#202a38",
+            "surface-container-lowest": "#ffffff",
+            "outline": "#707972",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#00492c",
+            "tertiary-fixed": "#d9e3f6",
+            "inverse-on-surface": "#ebf1ff",
+            "surface-container": "#e7eefe",
+            "primary-fixed": "#b0f1c8",
+            "on-secondary-container": "#6c4d00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin-lg": "4rem",
+            "margin-sm": "1rem",
+            "space-xs": "0.25rem",
+            "gutter-sm": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Outfit"],
+            "label-sm": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "body-md": ["Inter"],
+            "display-lg": ["Outfit"],
+            "headline-md": ["Outfit"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .material-symbols-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="min-h-screen flex">
+<!-- Left Dark Green Sidebar -->
+<aside class="w-64 shrink-0 bg-primary-container text-on-primary flex flex-col justify-between h-screen sticky top-0 border-r border-primary select-none">
+<div>
+<!-- Brand Header -->
+<div class="px-5 py-5 flex items-center justify-between border-b border-on-primary-fixed-variant/40">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[22px]" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div class="leading-tight">
+<div class="font-headline-sm text-headline-sm text-on-primary tracking-tight leading-none">KAISA</div>
+<div class="font-label-sm text-label-sm text-primary-fixed-dim tracking-wider mt-0.5 text-[10px]">ORGANIZATION PORTAL</div>
+</div>
+</div>
+<button class="text-primary-fixed-dim hover:text-on-primary transition-colors p-1 rounded" title="Collapse sidebar" fdprocessedid="zemzs">
+<span class="material-symbols-outlined text-[20px]">menu</span>
+</button>
+</div>
+<!-- Navigation Groups -->
+<nav class="px-3 py-5 space-y-6 overflow-y-auto">
+<!-- OVERVIEW -->
+<div>
+<div class="px-3 mb-2 flex items-center justify-between text-primary-fixed-dim/80 font-label-sm text-label-sm tracking-wider text-[11px]">
+<span>OVERVIEW</span>
+<span class="material-symbols-outlined text-[16px]">expand_less</span>
+</div>
+<ul class="space-y-1">
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary-fixed-dim hover:bg-primary/50 hover:text-on-primary transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard &amp; Analytics</span>
+</a>
+</li>
+</ul>
+</div>
+<!-- PEOPLE MANAGEMENT -->
+<div>
+<div class="px-3 mb-2 flex items-center justify-between text-primary-fixed-dim/80 font-label-sm text-label-sm tracking-wider text-[11px]">
+<span>PEOPLE MANAGEMENT</span>
+<span class="material-symbols-outlined text-[16px]">expand_less</span>
+</div>
+<ul class="space-y-1">
+<li>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary-fixed-dim hover:bg-primary/50 hover:text-on-primary transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+<span>Members &amp; Requests</span>
+</a>
+</li>
+<li>
+<a class="flex items-center justify-between px-3 py-2.5 rounded-lg bg-on-primary-fixed-variant/80 text-on-primary border-l-4 border-secondary-container font-label-md text-label-md font-semibold" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-secondary-container" style="font-variation-settings: 'FILL' 1;">admin_panel_settings</span>
+<span>Staff &amp; Permissions</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-primary-fixed-dim">chevron_right</span>
+</a>
+</li>
+</ul>
+</div>
+<!-- COMMUNITY OPERATIONS -->
+<div>
+<button class="w-full px-3 py-1.5 flex items-center justify-between text-primary-fixed-dim/80 hover:text-on-primary font-label-sm text-label-sm tracking-wider text-[11px] transition-colors" fdprocessedid="ci9amk">
+<span>COMMUNITY OPERATIONS</span>
+<span class="material-symbols-outlined text-[16px]">expand_more</span>
+</button>
+</div>
+<!-- INSIGHTS & GOVERNANCE -->
+<div>
+<button class="w-full px-3 py-1.5 flex items-center justify-between text-primary-fixed-dim/80 hover:text-on-primary font-label-sm text-label-sm tracking-wider text-[11px] transition-colors" fdprocessedid="kxeal">
+<span>INSIGHTS &amp; GOVERNANCE</span>
+<span class="material-symbols-outlined text-[16px]">expand_more</span>
+</button>
+</div>
+<!-- ORGANIZATION -->
+<div>
+<button class="w-full px-3 py-1.5 flex items-center justify-between text-primary-fixed-dim/80 hover:text-on-primary font-label-sm text-label-sm tracking-wider text-[11px] transition-colors" fdprocessedid="chiuvf">
+<span>ORGANIZATION</span>
+<span class="material-symbols-outlined text-[16px]">expand_more</span>
+</button>
+</div>
+</nav>
+</div>
+<!-- Bottom Resident Portal Switch -->
+<div class="p-3 border-t border-on-primary-fixed-variant/40">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary hover:bg-primary/60 transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px] text-secondary-container">swap_horiz</span>
+<span>Resident Portal</span>
+</a>
+</div>
+</aside>
+<!-- Main Right Column -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- Top White Header Bar -->
+<header class="bg-surface-container-lowest border-b border-outline-variant/60 sticky top-0 z-20">
+<div class="max-w-7xl mx-auto px-8 h-16 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed/40 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container text-[18px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-primary-container leading-none">KAISA</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant text-[10px] tracking-wider">CAVITE CITY</div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<a class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-primary-container hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold" href="#">
+<span class="material-symbols-outlined text-[18px]">swap_horiz</span>
+<span>Resident Portal</span>
+</a>
+<div class="h-5 w-px bg-outline-variant/60"></div>
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" title="Notifications" fdprocessedid="zep67k">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" title="More options" fdprocessedid="rhjjmf">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-8 py-8 space-y-6">
+<!-- 1) Page Header -->
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+<div>
+<div class="font-label-sm text-label-sm text-primary-container tracking-wider mb-1">KAISA / PEOPLE MANAGEMENT</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Staff &amp; Permissions</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Manage organization officers, delegated capabilities, role presets, and database-enforced access.</p>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold" onclick="showToast('Opened Role Presets configuration')" fdprocessedid="6m4xt">
+<span class="material-symbols-outlined text-[18px] text-primary-container">tune</span>
+<span>Role Presets</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold" onclick="showToast('Staff directory refreshed')" fdprocessedid="stbpjx">
+<span class="material-symbols-outlined text-[18px] text-primary-container">refresh</span>
+<span>Refresh</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold" onclick="showToast('Template saved')"><span class="material-symbols-outlined text-[18px] text-primary-container">bookmark_add</span><span>Save Template</span></button><button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md font-semibold" onclick="openInviteModal()" fdprocessedid="k3iiwl">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+<span>+ Invite Staff</span>
+</button>
+</div>
+</div>
+<!-- 2) Four KPI Summary Cards -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Active Officers -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-5 flex items-center gap-4 hover:border-primary-container transition-colors">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed/50 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">badge</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md text-on-surface leading-none">5</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Active Officers</div>
+</div>
+</div>
+<!-- Open Invitations -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-5 flex items-center gap-4 hover:border-primary-container transition-colors">
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed/60 text-on-secondary-fixed-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">mail</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md text-on-surface leading-none">2</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Open Invitations</div>
+</div>
+</div>
+<!-- Role Presets -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-5 flex items-center gap-4 hover:border-primary-container transition-colors">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/70 text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">shield_person</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md text-on-surface leading-none">4</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Role Presets</div>
+</div>
+</div>
+<!-- Access Audit Entries -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-5 flex items-center gap-4 hover:border-primary-container transition-colors">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">history</span>
+</div>
+<div>
+<div class="font-headline-md text-headline-md text-on-surface leading-none">28</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Access Audit Entries</div>
+</div>
+</div>
+</section>
+<!-- 3) Segmented Tabs, Search Bar & Filter Dropdowns -->
+<section class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-4 space-y-4"><div class="flex items-center justify-between border-b border-outline-variant/50 pb-3"><div class="inline-flex flex-wrap items-center gap-1.5 bg-surface-container-low p-1 rounded-lg border border-outline-variant/50" id="tab-group"><button class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-colors" data-tab="directory" fdprocessedid="1m5sil"><span class="material-symbols-outlined text-[16px]">check</span><span>Staff Directory (5)</span></button><button class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-lowest font-label-md text-label-md transition-colors" data-tab="invitations" fdprocessedid="589zuy"><span>Invitations (2)</span></button><button class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-lowest font-label-md text-label-md transition-colors" data-tab="presets" fdprocessedid="8grfer"><span>Role Presets</span></button><button class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-lowest font-label-md text-label-md transition-colors" data-tab="history" fdprocessedid="hmyz4l"><span>Access History</span></button></div></div><div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3"><div class="relative flex-1"><span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3.5 top-1/2 -translate-y-1/2">search</span><input class="w-full h-10 pl-11 pr-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant/70 font-body-sm text-body-sm focus:border-2 focus:border-primary-container focus:ring-0" id="staff-search" placeholder="Search by name, email, role, or permission..." type="text" fdprocessedid="nxnpw"></div><div class="flex items-center gap-2.5 shrink-0"><select class="h-10 pl-3 pr-8 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:border-primary-container focus:ring-0" id="role-filter" fdprocessedid="s7xckk"><option value="all">All Roles</option><option value="Administrator">Administrator</option><option value="Event Coordinator">Event Coordinator</option><option value="Certificate &amp; Records Manager">Certificate &amp; Records Manager</option><option value="Attendance Officer">Attendance Officer</option></select><select class="h-10 pl-3 pr-8 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:border-primary-container focus:ring-0" id="status-filter" fdprocessedid="8u5k1t"><option value="Active">Active</option><option value="all">All Statuses</option></select></div></div></section>
+<!-- 4) Subtle Info Banner -->
+<div class="bg-surface-container-low border border-outline-variant/60 border-l-4 border-l-primary-container rounded-lg px-4 py-3 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-container text-[20px] shrink-0">info</span>
+<p class="font-body-sm text-body-sm text-on-surface">
+            Only database-backed capabilities can be delegated. Administrator access remains controlled by Super Admin approval.
+          </p>
+</div>
+<!-- 5) Staff Directory Cards -->
+<section class="space-y-3" id="staff-list"><div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-surface-container-low border-b border-outline-variant/60 text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider"><th class="py-3.5 px-5">Officer</th><th class="py-3.5 px-4">Role &amp; Status</th><th class="py-3.5 px-4">Delegated Capabilities</th><th class="py-3.5 px-5 text-right">Actions</th></tr></thead><tbody class="divide-y divide-outline-variant/50"><tr class="staff-card hover:bg-surface-container-low/50 transition-colors" data-name="Kuhh Valenzuela" data-role="Administrator" data-search="kuhh valenzuela administrator super admin full access cav-2024-00142" data-status="Active"><td class="py-4 px-5 align-top"><div class="flex items-start gap-3.5"><div class="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm text-[15px] shrink-0">KV</div><div><div class="font-headline-sm text-headline-sm text-[16px] text-on-surface leading-tight">Kuhh Valenzuela</div><div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">kuhh.valenzuela@kaisa.cavite.gov.ph</div><div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Resident ID: <strong class="font-medium text-on-surface">CAV-2024-00142</strong></div></div></div></td><td class="py-4 px-4 align-top"><div class="flex flex-col items-start gap-1.5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">Administrator</span><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Active</span></div></td><td class="py-4 px-4 align-top"><div class="flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface-container-low border border-outline-variant/50 text-primary-container font-label-sm text-label-sm"><span class="material-symbols-outlined text-[14px]">verified</span>Super Admin</span><span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container-low border border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm">Full Access</span></div></td><td class="py-4 px-5 align-top text-right"><div class="inline-flex flex-wrap items-center justify-end gap-1.5"><button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container hover:bg-surface-container-low transition-colors font-label-sm text-label-sm" onclick="showToast('Editing permissions for Kuhh Valenzuela')" fdprocessedid="2ytdpe"><span class="material-symbols-outlined text-[15px] text-primary-container">edit</span><span>Edit Permissions</span></button><button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant/50 bg-surface-container-low text-on-surface-variant/50 cursor-not-allowed font-label-sm text-label-sm" disabled="" title="Super Admin access cannot be revoked here"><span class="material-symbols-outlined text-[15px]">block</span><span>Revoke</span></button></div></td></tr><tr class="staff-card hover:bg-surface-container-low/50 transition-colors" data-name="Marco Villanueva" data-role="Event Coordinator" data-search="marco villanueva event coordinator events attendance 8 delegated permissions cav-2024-00819" data-status="Active"><td class="py-4 px-5 align-top"><div class="flex items-start gap-3.5"><div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-headline-sm text-headline-sm text-[15px] shrink-0">MV</div><div><div class="font-headline-sm text-headline-sm text-[16px] text-on-surface leading-tight">Marco Villanueva</div><div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">marco.villanueva@kaisa.cavite.gov.ph</div><div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Resident ID: <strong class="font-medium text-on-surface">CAV-2024-00819</strong></div></div></div></td><td class="py-4 px-4 align-top"><div class="flex flex-col items-start gap-1.5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary-container font-label-sm text-label-sm">Event Coordinator</span><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Active 2h ago</span></div></td><td class="py-4 px-4 align-top"><div class="flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface-container-low border border-outline-variant/50 text-primary-container font-label-sm text-label-sm"><span class="material-symbols-outlined text-[14px]">event</span>Events &amp; Attendance</span><span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container-low border border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm">8 delegated permissions</span></div></td><td class="py-4 px-5 align-top text-right"><div class="inline-flex flex-wrap items-center justify-end gap-1.5"><button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container hover:bg-surface-container-low transition-colors font-label-sm text-label-sm" onclick="showToast('Editing permissions for Marco Villanueva')" fdprocessedid="qn6ggb"><span class="material-symbols-outlined text-[15px] text-primary-container">edit</span><span>Edit Permissions</span></button><button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-error hover:bg-error-container/40 hover:border-error transition-colors font-label-sm text-label-sm" onclick="showToast('Revoke confirmation opened for Marco Villanueva')" fdprocessedid="nl2etm"><span class="material-symbols-outlined text-[15px]">block</span><span>Revoke</span></button></div></td></tr><tr class="staff-card hover:bg-surface-container-low/50 transition-colors" data-name="Clarisse Mendoza" data-role="Certificate &amp; Records Manager" data-search="clarisse mendoza certificate records manager e-certificate studio bayanihan ledger 6 delegated permissions cav-2024-01204" data-status="Active"><td class="py-4 px-5 align-top"><div class="flex items-start gap-3.5"><div class="w-10 h-10 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center font-headline-sm text-headline-sm text-[15px] shrink-0">CM</div><div><div class="font-headline-sm text-headline-sm text-[16px] text-on-surface leading-tight">Clarisse Mendoza</div><div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">clarisse.mendoza@kaisa.cavite.gov.ph</div><div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Resident ID: <strong class="font-medium text-on-surface">CAV-2024-01204</strong></div></div></div></td><td class="py-4 px-4 align-top"><div class="flex flex-col items-start gap-1.5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary-container font-label-sm text-label-sm">Certificate &amp; Records Manager</span><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Active 1d ago</span></div></td><td class="py-4 px-4 align-top"><div class="flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface-container-low border border-outline-variant/50 text-primary-container font-label-sm text-label-sm"><span class="material-symbols-outlined text-[14px]">workspace_premium</span>E-Certificate Studio &amp; Bayanihan Ledger</span><span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container-low border border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm">6 delegated permissions</span></div></td><td class="py-4 px-5 align-top text-right"><div class="inline-flex flex-wrap items-center justify-end gap-1.5"><button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container hover:bg-surface-container-low transition-colors font-label-sm text-label-sm" onclick="showToast('Editing permissions for Clarisse Mendoza')" fdprocessedid="91rv58p"><span class="material-symbols-outlined text-[15px] text-primary-container">edit</span><span>Edit Permissions</span></button><button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-error hover:bg-error-container/40 hover:border-error transition-colors font-label-sm text-label-sm" onclick="showToast('Revoke confirmation opened for Clarisse Mendoza')" fdprocessedid="z0pri"><span class="material-symbols-outlined text-[15px]">block</span><span>Revoke</span></button></div></td></tr><tr class="staff-card hover:bg-surface-container-low/50 transition-colors" data-name="Rafael Santos" data-role="Attendance Officer" data-search="rafael santos attendance officer qr scanner walk-in check-in 4 delegated permissions cav-2024-01955" data-status="Active"><td class="py-4 px-5 align-top"><div class="flex items-start gap-3.5"><div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center font-headline-sm text-headline-sm text-[15px] shrink-0">RS</div><div><div class="font-headline-sm text-headline-sm text-[16px] text-on-surface leading-tight">Rafael Santos</div><div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">rafael.santos@kaisa.cavite.gov.ph</div><div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Resident ID: <strong class="font-medium text-on-surface">CAV-2024-01955</strong></div></div></div></td><td class="py-4 px-4 align-top"><div class="flex flex-col items-start gap-1.5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary-container font-label-sm text-label-sm">Attendance Officer</span><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Active 3d ago</span></div></td><td class="py-4 px-4 align-top"><div class="flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface-container-low border border-outline-variant/50 text-primary-container font-label-sm text-label-sm"><span class="material-symbols-outlined text-[14px]">qr_code_scanner</span>QR Scanner &amp; Walk-in Check-in</span><span class="inline-flex items-center px-2.5 py-1 rounded-md bg-surface-container-low border border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm">4 delegated permissions</span></div></td><td class="py-4 px-5 align-top text-right"><div class="inline-flex flex-wrap items-center justify-end gap-1.5"><button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container hover:bg-surface-container-low transition-colors font-label-sm text-label-sm" onclick="showToast('Editing permissions for Rafael Santos')" fdprocessedid="fcr88v"><span class="material-symbols-outlined text-[15px] text-primary-container">edit</span><span>Edit Permissions</span></button><button class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-error hover:bg-error-container/40 hover:border-error transition-colors font-label-sm text-label-sm" onclick="showToast('Revoke confirmation opened for Rafael Santos')" fdprocessedid="i2jlrj"><span class="material-symbols-outlined text-[15px]">block</span><span>Revoke</span></button></div></td></tr></tbody></table></div></div></section>
+</main>
+</div>
+</div>
+<!-- Invite Staff Modal -->
+<div class="hidden fixed inset-0 z-50 bg-inverse-surface/50 backdrop-blur-xs flex items-center justify-center p-4" id="invite-modal">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl max-w-md w-full p-6 space-y-5 shadow-lg">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Invite Organization Staff</h2>
+<button class="text-on-surface-variant hover:text-on-surface p-1 rounded-lg" onclick="closeInviteModal()">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="space-y-4">
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface mb-1.5">Resident Email or ID</label>
+<input class="w-full h-11 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:border-2 focus:border-primary-container focus:ring-0" placeholder="e.g. juan.delacruz@kaisa.cavite.gov.ph" type="text">
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface mb-1.5">Role Preset</label>
+<select class="w-full h-11 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:border-2 focus:border-primary-container focus:ring-0">
+<option>Event Coordinator</option>
+<option>Certificate &amp; Records Manager</option>
+<option>Attendance Officer</option>
+<option>Administrator (Requires Super Admin Approval)</option>
+</select>
+</div>
+</div>
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="px-4 py-2 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-md text-label-md" onclick="closeInviteModal()">Cancel</button>
+<button class="px-5 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md font-semibold" onclick="closeInviteModal(); showToast('Invitation sent successfully')">Send Invitation</button>
+</div>
+</div>
+</div>
+<!-- Toast Notification -->
+<div class="hidden fixed bottom-6 right-6 z-50 bg-primary-container text-on-primary px-4 py-3 rounded-lg shadow-lg flex items-center gap-2.5 font-body-sm text-body-sm" id="toast">
+<span class="material-symbols-outlined text-[18px] text-secondary-container">check_circle</span>
+<span id="toast-message">Action completed</span>
+</div>
+<script>
+    const searchInput = document.getElementById('staff-search');
+    const roleFilter = document.getElementById('role-filter');
+    const staffCards = document.querySelectorAll('.staff-card');
+    const tabButtons = document.querySelectorAll('.tab-btn');
+
+    function filterStaff() {
+      const query = searchInput.value.toLowerCase().trim();
+      const selectedRole = roleFilter.value;
+
+      staffCards.forEach(card => {
+        const searchData = card.getAttribute('data-search') || '';
+        const roleData = card.getAttribute('data-role') || '';
+        const matchesSearch = searchData.includes(query);
+        const matchesRole = selectedRole === 'all' || roleData === selectedRole;
+        card.style.display = (matchesSearch && matchesRole) ? 'block' : 'none';
+      });
+    }
+
+    searchInput.addEventListener('input', filterStaff);
+    roleFilter.addEventListener('change', filterStaff);
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabButtons.forEach(b => {
+          b.className = 'tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-lowest font-label-md text-label-md transition-colors';
+          const icon = b.querySelector('.material-symbols-outlined');
+          if (icon) icon.remove();
+        });
+        btn.className = 'tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-colors';
+        const checkIcon = document.createElement('span');
+        checkIcon.className = 'material-symbols-outlined text-[16px]';
+        checkIcon.textContent = 'check';
+        btn.prepend(checkIcon);
+      });
+    });
+
+    function openInviteModal() {
+      document.getElementById('invite-modal').classList.remove('hidden');
+    }
+
+    function closeInviteModal() {
+      document.getElementById('invite-modal').classList.add('hidden');
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+  </script>
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span><span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span></body></html>

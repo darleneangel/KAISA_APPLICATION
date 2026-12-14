@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KAISA Organization Portal — Invite Staff &amp; Delegate Permissions</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2a313d",
+            "on-error-container": "#93000a",
+            "surface-variant": "#dce2f3",
+            "error": "#ba1a1a",
+            "background": "#f9f9ff",
+            "on-primary-fixed": "#002111",
+            "secondary-container": "#fdbc19",
+            "primary": "#00301b",
+            "on-primary-container": "#79b892",
+            "secondary": "#7b5900",
+            "on-surface": "#151c27",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "on-primary": "#ffffff",
+            "on-tertiary-container": "#a1abbd",
+            "on-tertiary-fixed": "#121c2a",
+            "on-surface-variant": "#404942",
+            "secondary-fixed-dim": "#fdbc19",
+            "surface-container-low": "#f0f3ff",
+            "on-background": "#151c27",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "primary-fixed-dim": "#95d4ad",
+            "surface-tint": "#2c6a4a",
+            "surface": "#f9f9ff",
+            "on-secondary-fixed-variant": "#5d4200",
+            "on-primary-fixed-variant": "#0e5133",
+            "surface-dim": "#d3daea",
+            "surface-bright": "#f9f9ff",
+            "on-error": "#ffffff",
+            "surface-container-highest": "#dce2f3",
+            "on-secondary-fixed": "#261900",
+            "inverse-primary": "#95d4ad",
+            "tertiary-container": "#36404f",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c0c9c0",
+            "surface-container-high": "#e2e8f8",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#ffdea4",
+            "tertiary": "#202a38",
+            "surface-container-lowest": "#ffffff",
+            "outline": "#707972",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#00492c",
+            "tertiary-fixed": "#d9e3f6",
+            "inverse-on-surface": "#ebf1ff",
+            "surface-container": "#e7eefe",
+            "primary-fixed": "#b0f1c8",
+            "on-secondary-container": "#6c4d00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin-lg": "4rem",
+            "margin-sm": "1rem",
+            "space-xs": "0.25rem",
+            "gutter-sm": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Outfit"],
+            "label-sm": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "body-md": ["Inter"],
+            "display-lg": ["Outfit"],
+            "headline-md": ["Outfit"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background-color: #c0c9c0;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased overflow-hidden h-screen w-screen relative">
+<!-- Blurred Background: KAISA Organization Portal (Staff & Permissions) -->
+<div aria-hidden="true" class="flex h-screen w-full blur-[2px] pointer-events-none select-none opacity-90">
+<!-- SideNavBar -->
+<aside class="bg-primary-container text-on-primary flex flex-col justify-between h-full w-64 px-4 py-6 shrink-0 border-r border-outline-variant">
+<div class="space-y-6">
+<div class="flex items-center gap-3 px-2">
+<div class="w-9 h-9 rounded-lg bg-secondary-container text-on-secondary-fixed flex items-center justify-center font-headline-sm text-headline-sm font-bold">
+            K
+          </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-primary leading-tight">KAISA</div>
+<div class="font-label-sm text-label-sm text-on-primary-container tracking-wider">ORGANIZATION PORTAL</div>
+</div>
+</div>
+<nav class="space-y-5">
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-on-primary-container uppercase tracking-wider">OVERVIEW</div>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard &amp; Analytics</span>
+</a>
+</div>
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-on-primary-container uppercase tracking-wider">PEOPLE MANAGEMENT</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Members &amp; Requests</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md border-l-4 border-secondary-container" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">badge</span>
+<span>Staff &amp; Permissions</span>
+</div>
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</a>
+</div>
+</div>
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-on-primary-container uppercase tracking-wider">COMMUNITY OPERATIONS</div>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">event</span>
+<span>Events &amp; Attendance</span>
+</a>
+</div>
+</nav>
+</div>
+<div class="pt-4 border-t border-on-primary/15">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/90 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+<span>Resident Portal</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col bg-background overflow-hidden">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest border-b border-outline-variant h-16 px-8 flex items-center justify-between shrink-0">
+<div class="flex items-center gap-3">
+<span class="font-headline-sm text-headline-sm text-primary">KAISA QA Organization</span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Verified LGU Partner</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-label-md text-label-md text-on-surface-variant">Resident Portal</span>
+<span class="material-symbols-outlined text-on-surface-variant">more_vert</span>
+</div>
+</header>
+<!-- Page Body -->
+<main class="p-8 space-y-6 max-w-7xl w-full mx-auto">
+<div class="flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-1">KAISA / PEOPLE MANAGEMENT</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Staff &amp; Permissions</h1>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+              Refresh
+            </button>
+<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+              Invite staff
+            </button>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
+<div class="flex items-center justify-between">
+<div class="font-headline-sm text-headline-sm text-on-surface">Active Officers &amp; Staff (4)</div>
+</div>
+<div class="divide-y divide-outline-variant">
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center font-label-md text-label-md text-primary">KV</div>
+<div>
+<div class="font-label-md text-label-md text-on-surface">Katrina Villanueva</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Admin • CAV-2025-0012</div>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-secondary-container/20 text-on-secondary-container font-label-sm text-label-sm">Administrator</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Modal Backdrop -->
+<div class="fixed inset-0 bg-on-surface/45 backdrop-blur-[2px] flex items-center justify-center p-6 z-50">
+<!-- Modal Container -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl w-full max-w-2xl max-h-[942px] flex flex-col shadow-[0_2px_4px_rgba(0,0,0,0.04),0_8px_16px_rgba(0,73,44,0.06)] overflow-hidden">
+<!-- Modal Header -->
+<div class="px-6 pt-6 pb-4 border-b border-outline-variant flex items-start justify-between gap-4 shrink-0">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Invite Staff &amp; Delegate Permissions</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Search verified organization members and configure granular, database-enforced capabilities.</p>
+</div>
+<button aria-label="Close modal" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Modal Scrollable Body -->
+<div class="px-6 py-5 overflow-y-auto custom-scrollbar space-y-5 flex-1">
+<!-- 1) Smart Search Input + Open Autocomplete Dropdown -->
+<div class="relative">
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="resident-search">
+            Find a resident <span class="text-on-surface-variant font-normal">(Organization Members)</span>
+</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 bg-surface-container-lowest border-2 border-primary-container rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-0" id="resident-search" placeholder="Search by name or Resident ID..." type="text" value="Bea"/>
+</div>
+<!-- Open Autocomplete Dropdown -->
+<div class="mt-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-[0_4px_12px_rgba(0,0,0,0.08)] overflow-hidden divide-y divide-outline-variant">
+<button class="member-option w-full text-left px-3.5 py-2.5 bg-primary-container/10 hover:bg-primary-container/15 transition-colors flex items-center justify-between gap-3" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-sm text-label-sm shrink-0">BT</div>
+<div class="truncate font-body-sm text-body-sm text-on-surface">
+<span class="font-semibold text-primary">Bea Tolentino</span>
+<span class="text-on-surface-variant"> • Resident ID: CAV-2026-7294 • Barangay 58-A • Tier 2 Verified • Org Member</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[18px] text-primary-container shrink-0" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<button class="member-option w-full text-left px-3.5 py-2.5 bg-surface-container-lowest hover:bg-surface-container-low transition-colors flex items-center justify-between gap-3" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-label-sm text-label-sm shrink-0">BR</div>
+<div class="truncate font-body-sm text-body-sm text-on-surface">
+<span class="font-medium">Benigno Reyes</span>
+<span class="text-on-surface-variant"> • Resident ID: CAV-2026-4102 • Barangay 12 • Tier 2 Verified • Org Member</span>
+</div>
+</div>
+</button>
+</div>
+</div>
+<!-- 2) Two-Column Row: Proposed Role & Designation -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="proposed-role">Proposed Role</label>
+<div class="relative">
+<select class="w-full h-11 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0 appearance-none pr-9" id="proposed-role">
+<option selected="">Officer — Event Coordinator</option>
+<option>Officer — Attendance Lead</option>
+<option>Officer — Certificate Manager</option>
+<option>Administrator</option>
+</select>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="designation">Designation</label>
+<input class="w-full h-11 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="designation" type="text" value="Coastal Cleanup &amp; Youth Lead"/>
+</div>
+</div>
+<!-- 3) Permission Preset Selector -->
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Permission Preset</span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm" id="capability-counter">
+              10 / 18 capabilities selected
+            </span>
+</div>
+<div class="flex flex-wrap gap-2">
+<button class="preset-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm hover:border-primary-container transition-colors" data-preset="custom" type="button">
+              Custom
+            </button>
+<button class="preset-pill px-3 py-1.5 rounded-full border border-primary-container bg-primary-container text-on-primary font-label-sm text-label-sm transition-colors" data-preset="event-coordinator" type="button">
+              Event Coordinator
+            </button>
+<button class="preset-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm hover:border-primary-container transition-colors" data-preset="attendance-officer" type="button">
+              Attendance Officer
+            </button>
+<button class="preset-pill px-3 py-1.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm hover:border-primary-container transition-colors" data-preset="certificate-manager" type="button">
+              Certificate Manager
+            </button>
+</div>
+</div>
+<!-- 4) Discord-style Categorized Permissions List -->
+<div class="border border-outline-variant rounded-lg divide-y divide-outline-variant bg-surface-container-lowest">
+<!-- Category: EVENTS MANAGEMENT -->
+<div class="p-4 space-y-3">
+<div class="font-label-sm text-label-sm text-primary-container tracking-wider uppercase">EVENTS MANAGEMENT</div>
+<div class="space-y-3">
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">View event schedule</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Access upcoming, draft, and past organization events.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Create &amp; edit events</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Draft new civic activities and update venue or schedule details.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Publish &amp; manage registrations</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Open public sign-ups and approve resident participant slots.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Cancel or archive events</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Close active registrations and move completed events to archive.</div>
+</div>
+<input class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+</div>
+</div>
+<!-- Category: ATTENDANCE & CHECK-IN -->
+<div class="p-4 space-y-3">
+<div class="font-label-sm text-label-sm text-primary-container tracking-wider uppercase">ATTENDANCE &amp; CHECK-IN</div>
+<div class="space-y-3">
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Scan QR &amp; sync check-ins</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Verify Digital Resident IDs on-site and sync offline logs.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Approve walk-in attendees</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Register verified Cavite City residents arriving without pre-booking.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Finalize post-event attendance</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Lock attendance rosters for official LGU &amp; Bayanihan reporting.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+</div>
+</div>
+<!-- Category: E-CERTIFICATE STUDIO -->
+<div class="p-4 space-y-3">
+<div class="font-label-sm text-label-sm text-primary-container tracking-wider uppercase">E-CERTIFICATE STUDIO</div>
+<div class="space-y-3">
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Design certificate templates</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Customize official layouts, seals, and signatory blocks.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Issue &amp; dispatch batch certificates</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Generate and send verified e-certificates to attended residents.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Sign off Bayanihan hours</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Credit official civic volunteer hours to resident profiles.</div>
+</div>
+<input class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+</div>
+</div>
+<!-- Category: REPORTS & EXPORTS -->
+<div class="p-4 space-y-3">
+<div class="font-label-sm text-label-sm text-primary-container tracking-wider uppercase">REPORTS &amp; EXPORTS</div>
+<div class="space-y-3">
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">View analytics &amp; reports</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Inspect participation trends, barangay reach, and turnout metrics.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+<label class="flex items-start justify-between gap-4 cursor-pointer">
+<div>
+<div class="font-label-md text-label-md text-on-surface">Export attendance &amp; LGU PDFs</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Download signed CSV and PDF compliance summaries.</div>
+</div>
+<input checked="" class="cap-toggle mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-secondary-container" type="checkbox"/>
+</label>
+</div>
+</div>
+</div>
+<!-- 5) Invitation Message -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="invitation-message">Invitation Message</label>
+<textarea class="w-full p-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0 resize-none" id="invitation-message" rows="3">Hi Bea, we would like to invite you to join the KAISA QA Organization officer team as Event Coordinator...</textarea>
+</div>
+</div>
+<!-- 6) Modal Footer -->
+<div class="px-6 py-4 border-t border-outline-variant bg-surface-container-lowest flex items-center justify-end gap-3 shrink-0">
+<button class="px-5 py-2.5 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+          Cancel
+        </button>
+<button class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2 transition-colors flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px]">send</span>
+          Send Invitation
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const toggles = document.querySelectorAll('.cap-toggle');
+    const counter = document.getElementById('capability-counter');
+    const presetPills = document.querySelectorAll('.preset-pill');
+
+    function updateCounter() {
+      const checkedCount = Array.from(toggles).filter(t => t.checked).length;
+      counter.textContent = `${checkedCount} / 18 capabilities selected`;
+    }
+
+    toggles.forEach(toggle => {
+      toggle.addEventListener('change', () => {
+        updateCounter();
+        presetPills.forEach(pill => {
+          if (pill.dataset.preset === 'custom') {
+            pill.classList.add('bg-primary-container', 'text-on-primary', 'border-primary-container');
+            pill.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+          } else {
+            pill.classList.remove('bg-primary-container', 'text-on-primary', 'border-primary-container');
+            pill.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+          }
+        });
+      });
+    });
+
+    presetPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        presetPills.forEach(p => {
+          p.classList.remove('bg-primary-container', 'text-on-primary', 'border-primary-container');
+          p.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+        });
+        pill.classList.add('bg-primary-container', 'text-on-primary', 'border-primary-container');
+        pill.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+      });
+    });
+  </script>
+</body></html>

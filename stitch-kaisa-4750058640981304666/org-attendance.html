@@ -1,0 +1,473 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Attendance — KAISA Organization Portal</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#95d4ad",
+            "surface-container-highest": "#dce2f3",
+            "on-tertiary-fixed": "#121c2a",
+            "on-secondary-fixed": "#261900",
+            "secondary-container": "#fdbc19",
+            "on-tertiary-container": "#a1abbd",
+            "background": "#f9f9ff",
+            "surface-container": "#e7eefe",
+            "on-secondary-container": "#6c4d00",
+            "on-error": "#ffffff",
+            "outline": "#707972",
+            "inverse-on-surface": "#ebf1ff",
+            "on-primary": "#ffffff",
+            "surface-bright": "#f9f9ff",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "on-primary-container": "#79b892",
+            "surface-variant": "#dce2f3",
+            "tertiary-container": "#36404f",
+            "secondary-fixed": "#ffdea4",
+            "tertiary-fixed": "#d9e3f6",
+            "secondary-fixed-dim": "#fdbc19",
+            "primary-fixed-dim": "#95d4ad",
+            "primary-fixed": "#b0f1c8",
+            "surface": "#f9f9ff",
+            "primary-container": "#00492c",
+            "tertiary": "#202a38",
+            "on-secondary": "#ffffff",
+            "on-surface": "#151c27",
+            "on-background": "#151c27",
+            "on-primary-fixed": "#002111",
+            "outline-variant": "#c0c9c0",
+            "secondary": "#7b5900",
+            "surface-tint": "#2c6a4a",
+            "on-surface-variant": "#404942",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#2a313d",
+            "on-secondary-fixed-variant": "#5d4200",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "surface-container-high": "#e2e8f8",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#00301b",
+            "on-primary-fixed-variant": "#0e5133",
+            "surface-dim": "#d3daea",
+            "surface-container-low": "#f0f3ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin-sm": "1rem",
+            "space-xs": "0.25rem",
+            "margin-lg": "4rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "gutter-sm": "1rem",
+            "space-xl": "2.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Outfit"],
+            "headline-lg": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "display-lg": ["Outfit"]
+          },
+          "fontSize": {
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    @keyframes scanLine {
+      0% { transform: translateY(-60px); opacity: 0.2; }
+      50% { transform: translateY(60px); opacity: 0.9; }
+      100% { transform: translateY(-60px); opacity: 0.2; }
+    }
+    .animate-scan-line {
+      animation: scanLine 2.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex">
+<aside class="w-64 shrink-0 bg-primary-container text-on-primary flex flex-col justify-between min-h-screen sticky top-0 h-screen border-r border-primary">
+<div class="flex flex-col overflow-y-auto">
+<div class="px-5 py-5 flex items-center justify-between border-b border-on-primary/10">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary font-headline-sm text-headline-sm shadow-sm">
+            K
+          </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-primary leading-none">KAISA</div>
+<div class="font-label-sm text-label-sm text-primary-fixed-dim tracking-wider mt-0.5">ORGANIZATION PORTAL</div>
+</div>
+</div>
+</div>
+<nav class="px-3 py-5 space-y-6">
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-primary-fixed-dim tracking-wider">OVERVIEW</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard &amp; Analytics</span>
+</a>
+</div>
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-primary-fixed-dim tracking-wider">PEOPLE MANAGEMENT</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+<span>Members &amp; Requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">manage_accounts</span>
+<span>Staff &amp; Permissions</span>
+</a>
+</div>
+</div>
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-primary-fixed-dim tracking-wider">COMMUNITY OPERATIONS</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">event</span>
+<span>Events Management</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2.5 rounded-lg bg-on-primary/15 text-on-primary border-l-4 border-secondary-container font-label-md text-label-md font-semibold" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-secondary-container" style="font-variation-settings: 'FILL' 1;">qr_code_scanner</span>
+<span>Attendance</span>
+</span>
+<span class="material-symbols-outlined text-[18px] text-secondary-container">chevron_right</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">workspace_premium</span>
+<span>E-Certificate Studio</span>
+</a>
+</div>
+</div>
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-primary-fixed-dim tracking-wider">INSIGHTS &amp; GOVERNANCE</div>
+<div class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span>
+<span>Reports &amp; Exports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary/80 hover:bg-on-primary/10 hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Audit Logs</span>
+</a>
+</div>
+</div>
+</nav>
+</div>
+<div class="p-3 border-t border-on-primary/10">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-secondary-container hover:bg-on-primary/10 transition-colors duration-150 font-label-md text-label-md font-semibold" href="#">
+<span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+<span>Resident Portal</span>
+</a>
+</div>
+</aside>
+<div class="flex-1 flex flex-col min-w-0 bg-surface">
+<header class="bg-surface-container-lowest border-b border-outline-variant px-8 py-3.5 flex items-center justify-between sticky top-0 z-20">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm">
+          K
+        </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-primary leading-none">KAISA</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant tracking-wider">CAVITE CITY</div>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-primary-container hover:bg-surface-container-low transition-colors duration-150 font-label-md text-label-md font-semibold" type="button" fdprocessedid="k5m3tl">
+<span class="material-symbols-outlined text-[18px]">swap_horiz</span>
+<span>Resident Portal</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150" type="button" fdprocessedid="i8b27h">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</header>
+<main class="max-w-7xl w-full mx-auto px-8 py-8 space-y-6">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<div class="font-label-sm text-label-sm text-surface-tint tracking-wider mb-1">COMMUNITY OPERATIONS</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Attendance</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Scan resident QR passes and review confirmed attendance.</p>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary-container text-primary-container hover:bg-primary-container/5 transition-colors duration-150 font-label-md text-label-md font-semibold" type="button" fdprocessedid="ykleh">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Refresh Assigned Events</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-high text-on-surface-variant font-label-md text-label-md font-semibold cursor-default" type="button" fdprocessedid="9d5cav">
+<span class="material-symbols-outlined text-[18px]">sync</span>
+<span>Sync 0 Pending Scans</span>
+</button>
+</div>
+</div>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-l-4 border-l-primary-container">
+<div class="flex-1 min-w-0">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="assigned-event">Assigned Event</label>
+<div class="relative">
+<select class="w-full h-11 bg-surface-container-lowest border border-outline-variant rounded-lg pl-3.5 pr-10 font-body-sm text-body-sm text-on-surface font-medium focus:border-primary-container focus:ring-0" id="assigned-event" fdprocessedid="ievgqm">
+<option selected="">Coastal Cleanup Drive — Dec 12, 2026 • Brgy. San Roque Shoreline</option>
+<option>Barangay Health &amp; Wellness Caravan — Dec 18, 2026 • Cavite City Plaza</option>
+<option>Youth Leadership &amp; Civic Forum — Jan 09, 2027 • City Hall Auditorium</option>
+</select>
+</div>
+</div>
+<div class="flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-primary-fixed/40 border border-primary-fixed-dim/50 shrink-0">
+<span class="w-2.5 h-2.5 rounded-full bg-surface-tint animate-pulse"></span>
+<span class="font-label-md text-label-md text-primary font-semibold">Online • Real-time Supabase Sync</span>
+</div>
+</section>
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Registered</span>
+<span class="material-symbols-outlined text-[20px] text-primary-container">how_to_reg</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-md text-headline-md text-on-surface">48 / 50</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">capacity</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 border-l-4 border-l-primary-container">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Attended</span>
+<span class="material-symbols-outlined text-[20px] text-surface-tint" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-md text-headline-md text-primary-container">42</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant">88% turnout</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 border-l-4 border-l-secondary-container">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pending Arrival</span>
+<span class="material-symbols-outlined text-[20px] text-secondary">schedule</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-md text-headline-md text-on-surface">6</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">residents</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pending Sync</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">cloud_done</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-md text-headline-md text-on-surface">0</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">scans</span>
+</div>
+</div>
+</section>
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<div class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-lg p-5 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">QR Pass Scanner</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm" id="scanner-status-pill">Standby</span>
+</div>
+<div class="bg-on-surface rounded-xl aspect-video relative flex flex-col items-center justify-center overflow-hidden border border-tertiary-container">
+<div class="absolute top-5 left-5 w-7 h-7 border-t-4 border-l-4 border-secondary-container rounded-tl-lg"></div>
+<div class="absolute top-5 right-5 w-7 h-7 border-t-4 border-r-4 border-secondary-container rounded-tr-lg"></div>
+<div class="absolute bottom-5 left-5 w-7 h-7 border-b-4 border-l-4 border-secondary-container rounded-bl-lg"></div>
+<div class="absolute bottom-5 right-5 w-7 h-7 border-b-4 border-r-4 border-secondary-container rounded-br-lg"></div>
+<div class="w-48 h-0.5 bg-secondary-container/80 shadow-sm animate-scan-line absolute"></div>
+<span class="material-symbols-outlined text-[52px] text-on-primary/90 mb-2">qr_code_scanner</span>
+<span class="font-body-sm text-body-sm text-on-primary/70" id="scanner-viewport-label">Camera ready for resident QR pass</span>
+</div>
+<button class="w-full py-2.5 px-5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 transition-colors duration-150" id="toggle-scanner-btn" type="button" fdprocessedid="50kwua">
+<span class="material-symbols-outlined text-[20px]">photo_camera</span>
+<span>Start Camera / Scan</span>
+</button>
+<div class="pt-3 border-t border-outline-variant space-y-2">
+<label class="block font-label-sm text-label-sm text-on-surface-variant" for="manual-checkin">Manual Resident ID / Email Attendance</label>
+<div class="flex gap-2">
+<input class="flex-1 h-11 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="manual-checkin" placeholder="Enter Resident ID or email..." type="text" fdprocessedid="7spudv">
+<button class="px-4 h-11 rounded-lg border border-primary-container text-primary-container hover:bg-primary-container/5 font-label-md text-label-md font-semibold transition-colors duration-150 shrink-0" type="button" fdprocessedid="oej5vl">Mark Attendance</button>
+</div>
+</div>
+<div class="flex items-start gap-2.5 p-3 rounded-lg bg-surface-container-low border border-outline-variant/60">
+<span class="material-symbols-outlined text-[18px] text-surface-tint mt-0.5">info</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Online QR attendance is confirmed immediately. Offline scans sync automatically when reconnected.</p>
+</div>
+</div>
+<div class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="p-5 border-b border-outline-variant space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Confirmed Attendance</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">42 attended</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors duration-150 font-label-sm text-label-sm" type="button" fdprocessedid="ese8pj">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span>Export CSV</span>
+</button>
+<button aria-label="Refresh attendance log" class="w-8 h-8 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150" type="button" fdprocessedid="8l59c">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+</button>
+</div>
+</div>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-10 bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-3 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="attendance-search" placeholder="Search attendee, ID, or email..." type="text" fdprocessedid="qy29mp">
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant">
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant tracking-wider">ATTENDEE</th>
+
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant tracking-wider">EMAIL</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant tracking-wider">ATTENDANCE TIME</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant tracking-wider">STATUS</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/70" id="attendance-table-body">
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-sm text-label-sm shrink-0">KV</div>
+<span class="font-body-sm text-body-sm text-on-surface font-medium whitespace-nowrap">Kuhh Valenzuela</span>
+</div>
+</td>
+
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant">angel.lustre2005+kaisa-tier2@gmail.com</td>
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">2026-12-12 08:14 AM</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Verified</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-sm text-label-sm shrink-0">MV</div>
+<span class="font-body-sm text-body-sm text-on-surface font-medium whitespace-nowrap">Marco Villanueva</span>
+</div>
+</td>
+
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant">marco.villanueva@cavite.gov.ph</td>
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">2026-12-12 08:19 AM</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Verified</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-sm text-label-sm shrink-0">CM</div>
+<span class="font-body-sm text-body-sm text-on-surface font-medium whitespace-nowrap">Clarisse Mendoza</span>
+</div>
+</td>
+
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant">clarisse.mendoza@gmail.com</td>
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">2026-12-12 08:23 AM</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Verified</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-sm text-label-sm shrink-0">RS</div>
+<span class="font-body-sm text-body-sm text-on-surface font-medium whitespace-nowrap">Rafael Santos</span>
+</div>
+</td>
+
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant">rafael.santos@yahoo.com</td>
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">2026-12-12 08:27 AM</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Verified</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors duration-150">
+<td class="py-3.5 px-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-sm text-label-sm shrink-0">AB</div>
+<span class="font-body-sm text-body-sm text-on-surface font-medium whitespace-nowrap">Angela Bautista</span>
+</div>
+</td>
+
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant">angela.bautista@gmail.com</td>
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">2026-12-12 08:31 AM</td>
+<td class="py-3.5 px-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Verified</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+</main>
+</div>
+<script>
+    const searchInput = document.getElementById('attendance-search');
+    const tableBody = document.getElementById('attendance-table-body');
+    const rows = Array.from(tableBody.querySelectorAll('tr'));
+
+    searchInput.addEventListener('input', (e) => {
+      const query = e.target.value.toLowerCase().trim();
+      rows.forEach((row) => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(query) ? '' : 'none';
+      });
+    });
+
+    const toggleScannerBtn = document.getElementById('toggle-scanner-btn');
+    const scannerStatusPill = document.getElementById('scanner-status-pill');
+    const scannerViewportLabel = document.getElementById('scanner-viewport-label');
+    let isScanning = false;
+
+    toggleScannerBtn.addEventListener('click', () => {
+      isScanning = !isScanning;
+      if (isScanning) {
+        toggleScannerBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">stop_circle</span><span>Stop Camera</span>';
+        scannerStatusPill.textContent = 'Scanning Active';
+        scannerStatusPill.className = 'px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm';
+        scannerViewportLabel.textContent = 'Align resident QR pass inside the frame';
+      } else {
+        toggleScannerBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">photo_camera</span><span>Start Camera / Scan</span>';
+        scannerStatusPill.textContent = 'Standby';
+        scannerStatusPill.className = 'px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm';
+        scannerViewportLabel.textContent = 'Camera ready for resident QR pass';
+      }
+    });
+  </script>
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span><span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span></body></html>

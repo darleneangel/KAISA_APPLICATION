@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_colors.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Shared theme tuned to Google Stitch's Civic Dignity system.
 class AppTheme {
   AppTheme._();
+
+  static const uiFont = 'Outfit';
+  static const editorialFont = 'Playfair Display';
 
   static ThemeData get lightTheme => _build(Brightness.light);
   static ThemeData get darkTheme => _build(Brightness.dark);
@@ -40,49 +42,19 @@ class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
     );
-    final inter = base.textTheme.apply(
-      fontFamily: GoogleFonts.inter().fontFamily,
-    );
-    final headings = base.textTheme.copyWith(
-      displayLarge: base.textTheme.displayLarge?.copyWith(
-        fontWeight: FontWeight.w800,
-      ),
-      displayMedium: base.textTheme.displayMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      displaySmall: base.textTheme.displaySmall?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      headlineLarge: base.textTheme.headlineLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      headlineMedium: base.textTheme.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      headlineSmall: base.textTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-      titleLarge: base.textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      titleMedium: base.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-      titleSmall: base.textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
-    );
-    final outfit = headings.apply(fontFamily: GoogleFonts.outfit().fontFamily);
-    final typography = inter.copyWith(
-      displayLarge: outfit.displayLarge,
-      displayMedium: outfit.displayMedium,
-      displaySmall: outfit.displaySmall,
-      headlineLarge: outfit.headlineLarge,
-      headlineMedium: outfit.headlineMedium,
-      headlineSmall: outfit.headlineSmall,
-      titleLarge: outfit.titleLarge,
-      titleMedium: outfit.titleMedium,
-      titleSmall: outfit.titleSmall,
+    final ui = base.textTheme.apply(fontFamily: uiFont);
+    TextStyle? heading(TextStyle? style, FontWeight weight) =>
+        style?.copyWith(fontFamily: editorialFont, fontWeight: weight);
+    final typography = ui.copyWith(
+      displayLarge: heading(ui.displayLarge, FontWeight.w800),
+      displayMedium: heading(ui.displayMedium, FontWeight.w700),
+      displaySmall: heading(ui.displaySmall, FontWeight.w700),
+      headlineLarge: heading(ui.headlineLarge, FontWeight.w700),
+      headlineMedium: heading(ui.headlineMedium, FontWeight.w700),
+      headlineSmall: heading(ui.headlineSmall, FontWeight.w600),
+      titleLarge: heading(ui.titleLarge, FontWeight.w700),
+      titleMedium: ui.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      titleSmall: ui.titleSmall?.copyWith(fontWeight: FontWeight.w600),
     );
 
     return ThemeData(
@@ -91,9 +63,7 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       textTheme: typography,
-      primaryTextTheme: base.primaryTextTheme.apply(
-        fontFamily: GoogleFonts.inter().fontFamily,
-      ),
+      primaryTextTheme: base.primaryTextTheme.apply(fontFamily: uiFont),
       iconTheme: IconThemeData(color: scheme.onSurface),
       appBarTheme: AppBarTheme(
         backgroundColor: surface,
@@ -105,7 +75,8 @@ class AppTheme {
         systemOverlayStyle: isDark
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
-        titleTextStyle: GoogleFonts.outfit(
+        titleTextStyle: TextStyle(
+          fontFamily: uiFont,
           fontSize: 20,
           fontWeight: FontWeight.w700,
           color: ink,
@@ -127,7 +98,7 @@ class AppTheme {
           foregroundColor: scheme.onPrimary,
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          textStyle: GoogleFonts.inter(
+          textStyle: TextStyle(fontFamily: uiFont, 
             fontWeight: FontWeight.w700,
             fontSize: 13,
           ),
@@ -157,7 +128,7 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: scheme.primary,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          textStyle: GoogleFonts.inter(
+          textStyle: TextStyle(fontFamily: uiFont, 
             fontWeight: FontWeight.w700,
             fontSize: 13,
           ),
@@ -171,8 +142,8 @@ class AppTheme {
           horizontal: 13,
           vertical: 13,
         ),
-        hintStyle: GoogleFonts.inter(color: sub, fontSize: 14),
-        labelStyle: GoogleFonts.inter(color: sub, fontSize: 14),
+        hintStyle: TextStyle(fontFamily: uiFont, color: sub, fontSize: 14),
+        labelStyle: TextStyle(fontFamily: uiFont, color: sub, fontSize: 14),
         prefixIconColor: sub,
         suffixIconColor: sub,
         border: OutlineInputBorder(
@@ -198,7 +169,7 @@ class AppTheme {
         elevation: 0,
         indicatorColor: AppColors.mint,
         labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => GoogleFonts.inter(
+          (states) => TextStyle(fontFamily: uiFont, 
             fontSize: 11,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
@@ -210,12 +181,12 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: surface,
         selectedColor: AppColors.mint,
-        labelStyle: GoogleFonts.inter(
+        labelStyle: TextStyle(fontFamily: uiFont, 
           color: ink,
           fontWeight: FontWeight.w500,
           fontSize: 12,
         ),
-        secondaryLabelStyle: GoogleFonts.inter(
+        secondaryLabelStyle: TextStyle(fontFamily: uiFont, 
           color: AppColors.forest,
           fontSize: 12,
           fontWeight: FontWeight.w700,

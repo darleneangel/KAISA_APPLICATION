@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-
 import '../../features/lgu_admin/shared/lgu_admin_session_guard.dart';
 
 import '../../features/lgu_admin/operations/event_monitoring_page.dart';
@@ -28,8 +27,10 @@ import '../../features/lgu_admin/community_affairs/community_reports_page.dart';
 import '../../features/lgu_admin/community_affairs/community_settings_page.dart';
 import '../../features/lgu_admin/community_affairs/community_audit_logs_page.dart';
 import '../../features/lgu_admin/community_affairs/resident_directory_page.dart';
-import '../../features/lgu_admin/community_affairs/admin_assignments_page.dart' show CommunityAdminAssignmentsPage;
-import '../../features/lgu_admin/community_affairs/organization_registry_page.dart' show CommunityOrganizationRegistryPage;
+import '../../features/lgu_admin/community_affairs/admin_assignments_page.dart'
+    show CommunityAdminAssignmentsPage;
+import '../../features/lgu_admin/community_affairs/organization_registry_page.dart'
+    show CommunityOrganizationRegistryPage;
 
 import '../../features/resident/widgets/kaisa_responsive_shell.dart';
 import '../../features/lgu_admin/shared/lgu_admin_shell.dart';
@@ -45,6 +46,9 @@ import '../../features/organization_admin/shell/organization_admin_shell.dart'
     show OrganizationModulePlaceholder;
 import '../../features/organization_admin/invitations/kaisa_org_admin_gate.dart';
 import '../../features/organization_admin/invitations/kaisa_invite_staff_page.dart';
+import '../../features/organization_admin/invitations/kaisa_officer_workspace_page.dart';
+import '../../shared/organization/kaisa_my_staff_invitations_page.dart';
+import '../../shared/organization/kaisa_organization_access.dart';
 import '../../features/organization_admin/certificates/ecertificate_studio_page.dart';
 import '../../features/organization_admin/announcements/kaisa_org_announcements_page.dart';
 import '../../features/organization_admin/profile/kaisa_org_profile_page.dart';
@@ -136,6 +140,12 @@ Uri? _residentLink(Uri? uri) {
       uri.queryParameters['tab'] == 'certificates') {
     return Uri(path: uri.path, queryParameters: {'tab': 'certificates'});
   }
+  if (uri.path == KaisaStaffInvitationLink.path) {
+    final id = KaisaStaffInvitationLink.invitationId(uri);
+    return id == null
+        ? null
+        : Uri(path: uri.path, queryParameters: {'invitation': id});
+  }
   final key = switch (uri.path) {
     '/resident/event-details' => 'event',
     '/resident/organization-details' => 'organization',
@@ -198,15 +208,27 @@ final appRouter = GoRouter(
       }
     }
 
-    if (path == '/login' && user.appMetadata['is_super_admin'] != true) {
-      final next = _residentLink(
-        Uri.tryParse(state.uri.queryParameters['next'] ?? ''),
-      );
+    if (user.appMetadata['is_super_admin'] != true &&
+        const {'/login', '/welcome', '/resident/home', '/'}.contains(path)) {
+      final explicit = path == '/login'
+          ? _residentLink(Uri.tryParse(state.uri.queryParameters['next'] ?? ''))
+          : null;
+      final next =
+          explicit ??
+          await KaisaStaffInvitationLink.pendingSignInDestination().onError(
+            (_, _) => null,
+          );
       if (next != null) {
         try {
           final destination = await KaisaResidentProfileGate.destinationFor(
             user,
           );
+          if (destination == '/resident/home' &&
+              next.path == KaisaStaffInvitationLink.path) {
+            await KaisaStaffInvitationLink.rememberForSignIn(
+              null,
+            ).catchError((_) {});
+          }
           return destination == '/resident/home'
               ? next.toString()
               : destination;
@@ -408,6 +430,12 @@ final appRouter = GoRouter(
           ),
         ),
         GoRoute(
+          path: KaisaStaffInvitationLink.path,
+          builder: (context, state) => KaisaMyStaffInvitationsPage(
+            invitationId: KaisaStaffInvitationLink.invitationId(state.uri),
+          ),
+        ),
+        GoRoute(
           path: '/resident/notifications',
           builder: (context, state) => const NotificationsPage(),
         ),
@@ -509,10 +537,10 @@ final appRouter = GoRouter(
         ),
 
         GoRoute(
-  path: '/lgu-admin/verification/organizations',
-  builder: (context, state) =>
-      const CommunityOrganizationRegistryPage(),
-),
+          path: '/lgu-admin/verification/organizations',
+          builder: (context, state) =>
+              const CommunityOrganizationRegistryPage(),
+        ),
 
         GoRoute(
           path: '/lgu-admin/verification/assignments',
@@ -520,10 +548,9 @@ final appRouter = GoRouter(
         ),
 
         GoRoute(
-  path: '/lgu-admin/operations/organization-monitoring',
-  builder: (context, state) =>
-      const OrganizationMonitoringPage(),
-),
+          path: '/lgu-admin/operations/organization-monitoring',
+          builder: (context, state) => const OrganizationMonitoringPage(),
+        ),
 
         GoRoute(
           path: '/lgu-admin/operations/moderation',
@@ -633,6 +660,7 @@ final appRouter = GoRouter(
             path == '/organization-admin/ecertificate-studio' ||
             path == '/organization-admin/certificates';
         return KaisaOrgAdminGate(
+          uri: state.uri,
           child: studio ? child : KaisaOrgAdminShell(child: child),
         );
       },
@@ -644,6 +672,10 @@ final appRouter = GoRouter(
           ),
         ),
         GoRoute(
+          path: KaisaOrgStaffRoutes.officer,
+          builder: (_, _) => const KaisaOfficerWorkspacePage(),
+        ),
+        GoRoute(
           path: '/organization-admin/reports',
           builder: (context, state) => const KaisaOrgReportsPage(),
         ),
@@ -653,7 +685,9 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/organization-admin/attendance',
-          builder: (context, state) => const KaisaAttendanceScannerPage(),
+          builder: (context, state) => KaisaAttendanceScannerPage(
+            initialEventId: state.uri.queryParameters['eventId'],
+          ),
         ),
         // Preserve existing E-Certificate Studio URL used by your project.
         GoRoute(

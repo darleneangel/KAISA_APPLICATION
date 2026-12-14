@@ -1,0 +1,623 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>KAISA Organization Portal — Events Management</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#e7eefe",
+            "surface-variant": "#dce2f3",
+            "on-primary-fixed-variant": "#0e5133",
+            "surface-container-low": "#f0f3ff",
+            "on-secondary-container": "#6c4d00",
+            "on-error": "#ffffff",
+            "on-error-container": "#93000a",
+            "secondary-container": "#fdbc19",
+            "error": "#ba1a1a",
+            "background": "#f9f9ff",
+            "on-background": "#151c27",
+            "outline": "#707972",
+            "surface": "#f9f9ff",
+            "tertiary-fixed": "#d9e3f6",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "surface-container-highest": "#dce2f3",
+            "primary": "#00301b",
+            "tertiary": "#202a38",
+            "secondary-fixed": "#ffdea4",
+            "surface-container-lowest": "#ffffff",
+            "secondary": "#7b5900",
+            "on-surface-variant": "#404942",
+            "on-secondary": "#ffffff",
+            "on-surface": "#151c27",
+            "primary-fixed-dim": "#95d4ad",
+            "secondary-fixed-dim": "#fdbc19",
+            "surface-container-high": "#e2e8f8",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#5d4200",
+            "inverse-surface": "#2a313d",
+            "on-primary-fixed": "#002111",
+            "error-container": "#ffdad6",
+            "inverse-primary": "#95d4ad",
+            "outline-variant": "#c0c9c0",
+            "on-tertiary-container": "#a1abbd",
+            "surface-bright": "#f9f9ff",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "surface-dim": "#d3daea",
+            "on-secondary-fixed": "#261900",
+            "tertiary-container": "#36404f",
+            "on-primary-container": "#79b892",
+            "primary-container": "#00492c",
+            "inverse-on-surface": "#ebf1ff",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed": "#121c2a",
+            "primary-fixed": "#b0f1c8",
+            "surface-tint": "#2c6a4a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "gutter-sm": "1rem",
+            "margin-lg": "4rem",
+            "margin-sm": "1rem"
+          },
+          "fontFamily": {
+            "body-lg": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "headline-md": ["Outfit"],
+            "label-sm": ["Inter"],
+            "display-lg": ["Outfit"],
+            "body-sm": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Outfit"]
+          },
+          "fontSize": {
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .donut-ring {
+      background: conic-gradient(
+        #00492c 0deg 180deg,
+        #fdbc19 180deg 288deg,
+        #2c6a4a 288deg 324deg,
+        #dce2f3 324deg 360deg
+      );
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased">
+<div class="flex min-h-screen">
+<!-- Left Dark Green Sidebar -->
+<aside class="hidden lg:flex flex-col justify-between w-64 shrink-0 bg-primary-container text-on-primary sticky top-0 h-screen px-4 py-6">
+<div class="space-y-6">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2">
+<div class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-primary leading-tight">KAISA Portal</div>
+<div class="font-label-sm text-label-sm text-on-primary-container">Cavite City Civic Services</div>
+</div>
+</div>
+<!-- Primary Nav -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">badge</span>
+<span>Digital Resident ID</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+<span>Civic Services</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+<span>Permits &amp; Taxes</span>
+</a>
+</nav>
+<!-- Community Operations Section -->
+<div class="pt-2">
+<div class="px-3 mb-2 font-label-sm text-label-sm text-on-primary-container tracking-wider">COMMUNITY OPERATIONS</div>
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-primary text-on-primary border-l-4 border-secondary-container font-label-md text-label-md font-semibold" href="#">
+<span class="material-symbols-outlined text-[20px] text-secondary-container" style="font-variation-settings: 'FILL' 1;">event</span>
+<span>Events Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">campaign</span>
+<span>Community Notices</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+<span>Barangay Volunteers</span>
+</a>
+</nav>
+</div>
+</div>
+<!-- Footer Nav -->
+<div class="space-y-1 pt-4 border-t border-on-primary-fixed-variant">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Sign Out</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Shell -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- Top Header -->
+<header class="bg-surface-container-lowest sticky top-0 z-20 px-8 py-3.5 flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-4">
+<span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">KAISA CAVITE CITY</span>
+<span class="h-5 w-px bg-outline-variant"></span>
+<button class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-primary hover:bg-surface-container transition-colors font-label-sm text-label-sm" type="button" fdprocessedid="mqjtnc">
+<span class="material-symbols-outlined text-[16px]">swap_horiz</span>
+<span>Resident Portal</span>
+</button>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors relative" type="button" fdprocessedid="s4p9jh">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="w-2 h-2 rounded-full bg-secondary-container absolute top-2 right-2"></span>
+</button>
+<button aria-label="Help" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" type="button" fdprocessedid="cr7h9v">
+<span class="material-symbols-outlined text-[22px]">help</span>
+</button>
+<div class="h-6 w-px bg-outline-variant mx-1"></div>
+<div class="flex items-center gap-2.5">
+<img class="w-9 h-9 rounded-full object-cover border border-outline-variant" data-alt="Portrait of a Filipino civic operations coordinator in her thirties wearing a crisp forest green polo shirt inside a bright, modern Cavite City government office. Soft natural daylight illuminates her confident, welcoming expression against a clean white architectural background, matching an institutional civic portal aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsitkG4rSUH97bTx3Uw-5u4zYfxccqALtM0KEtFRgHxwt4mjwD6ISxffvjaK_ToG18qU8q1pFgwrguQI_LJPi4mbqHq1wl3p9iEPp2qEA0sJRJda5H2DHryLrdXKEdoATX0pBOP0G80Mg3aLfo8w8qw1lEyhyJkP6JUhFfYu5n6fYV0koUkR0C2UNaRlfsb9MwnrWTSU5YqtaogpH-4gP_ILCdbNxq3eBLJTcxGAk">
+<div class="hidden xl:block text-left">
+<div class="font-label-md text-label-md text-on-surface leading-tight">Maria Santos</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Civic Coordinator</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 px-8 py-6 max-w-[1280px] w-full mx-auto space-y-6">
+<!-- 1. Page Header -->
+<section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<div class="font-label-sm text-label-sm text-primary-container tracking-wider mb-1">COMMUNITY OPERATIONS</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Events Management</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Plan, publish, and manage community activities across Cavite City.</p>
+</div>
+<div class="flex flex-wrap items-center gap-3">
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-primary-container text-primary-container bg-surface-container-lowest hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold" type="button" fdprocessedid="9avnoe">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Export Schedule</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-primary-container text-primary-container bg-surface-container-lowest hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold" type="button" fdprocessedid="p0uuvo">
+<span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+<span>QR Attendance</span>
+</button>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md font-semibold" type="button" fdprocessedid="q2cvh4a">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Create Event</span>
+</button>
+</div>
+</section>
+<!-- 2. Search & Filter Toolbar -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+<div class="flex flex-col md:flex-row md:items-center gap-3 flex-1">
+<div class="relative w-full md:w-72">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-11 pl-10 pr-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:border-primary-container focus:ring-0" placeholder="Search events, venue, or coordinator..." type="text" fdprocessedid="v5dg8m">
+</div>
+<div class="relative" id="status-filter-group"><button class="h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md inline-flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-[18px] text-on-surface-variant">tune</span><span>Filter: All (10)</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span></button><div class="absolute left-0 top-full mt-2 z-30 w-52 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl py-1.5"><button class="w-full px-3.5 py-2 text-left flex items-center justify-between bg-surface-container-low text-primary-container font-label-md text-label-md font-semibold" data-filter="all" type="button"><span>All (10)</span><span class="material-symbols-outlined text-[18px] text-primary-container">check</span></button><button class="w-full px-3.5 py-2 text-left flex items-center justify-between text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" data-filter="upcoming" type="button"><span>Upcoming (3)</span></button><button class="w-full px-3.5 py-2 text-left flex items-center justify-between text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" data-filter="ongoing" type="button"><span>Ongoing (1)</span></button><button class="w-full px-3.5 py-2 text-left flex items-center justify-between text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" data-filter="completed" type="button"><span>Completed (5)</span></button><button class="w-full px-3.5 py-2 text-left flex items-center justify-between text-on-surface hover:bg-surface-container-low font-label-md text-label-md transition-colors" data-filter="draft" type="button"><span>Draft (1)</span></button></div></div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<select class="h-10 px-3 pr-8 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:border-primary-container focus:ring-0" fdprocessedid="lccfvr">
+<option>Sort: Upcoming First</option>
+<option>Sort: Highest Registration</option>
+<option>Sort: Recently Created</option>
+</select>
+<div class="inline-flex rounded-lg border border-outline-variant p-0.5 bg-surface-container-low">
+<button class="px-3 py-1.5 rounded-md bg-surface-container-lowest text-primary font-label-sm text-label-sm shadow-sm" type="button" fdprocessedid="8t91m">Grid</button>
+<button class="px-3 py-1.5 rounded-md text-on-surface-variant hover:text-primary font-label-sm text-label-sm" type="button" fdprocessedid="8bxb2k">Calendar</button>
+</div>
+</div>
+</section>
+<!-- 3. 4-Column KPI Summary Row -->
+<section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant border-l-4 border-l-primary-container rounded-xl p-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Total Events</span>
+<span class="material-symbols-outlined text-[20px] text-primary-container">event_note</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">10</div>
+<div class="font-label-sm text-label-sm text-primary-container mt-1">+2 this month</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant border-l-4 border-l-secondary-container rounded-xl p-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Upcoming &amp; Active</span>
+<span class="material-symbols-outlined text-[20px] text-secondary">schedule</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">4</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-1">3 upcoming, 1 ongoing</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant border-l-4 border-l-primary-container rounded-xl p-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Total Registrations</span>
+<span class="material-symbols-outlined text-[20px] text-primary-container">how_to_reg</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">184</div>
+<div class="font-label-sm text-label-sm text-primary-container mt-1">82% avg capacity filled</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant border-l-4 border-l-primary-container rounded-xl p-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Attendance Turnout</span>
+<span class="material-symbols-outlined text-[20px] text-primary-container">verified</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">88%</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-1">142 verified check-ins</div>
+</div>
+</section>
+<!-- 4. Two-Column Analytics & Calendar Row -->
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+<!-- Left: Event Calendar -->
+<div class="xl:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+<div class="flex items-center justify-between mb-5">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Event Calendar — December 2026</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Scheduled barangay and city-wide civic activities</p>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="Previous month" class="w-8 h-8 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" type="button" fdprocessedid="36dzd">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button aria-label="Next month" class="w-8 h-8 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" type="button" fdprocessedid="aiybhg">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- 7-Column Calendar Grid -->
+<div class="grid grid-cols-7 gap-1.5 text-center mb-2">
+<div class="font-label-sm text-label-sm text-on-surface-variant py-1">Sun</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant py-1">Mon</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant py-1">Tue</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant py-1">Wed</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant py-1">Thu</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant py-1">Fri</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant py-1">Sat</div>
+</div>
+<div class="grid grid-cols-7 gap-1.5">
+<!-- Empty leading days (Dec 1, 2026 is Tuesday) -->
+<div class="h-16 rounded-lg bg-surface-container-low/50 p-1.5"></div>
+<div class="h-16 rounded-lg bg-surface-container-low/50 p-1.5"></div>
+<!-- Dec 1 - 4 -->
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">1</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">2</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">3</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">4</div>
+<!-- Dec 5: Green badge '3 events' -->
+<div class="h-16 rounded-lg border border-primary-container bg-primary-fixed/30 p-1.5 text-left flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-primary font-bold">5</span>
+<span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary text-[10px] font-semibold leading-tight truncate">3 events</span>
+</div>
+<!-- Dec 6 - 11 -->
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">6</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">7</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">8</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">9</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">10</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">11</div>
+<!-- Dec 12: Coastal Cleanup -->
+<div class="relative h-16 rounded-lg border-2 border-primary-container bg-primary-fixed/40 p-1.5 text-left flex flex-col justify-between shadow-sm ring-2 ring-primary-container/20"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-primary font-bold">12</span><span class="w-2 h-2 rounded-full bg-primary-container"></span></div><span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary text-[10px] font-semibold leading-tight truncate">Coastal Cleanup</span><div class="absolute right-0 top-full mt-2 z-30 w-80 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xl p-4 space-y-3.5 text-left"><div class="flex items-start justify-between gap-2"><div><div class="font-headline-sm text-base font-semibold text-on-surface leading-tight">Saturday, December 12, 2026</div><div class="font-body-sm text-xs text-on-surface-variant mt-0.5">1 scheduled event • Brgy. San Roque Shoreline</div></div><button aria-label="Close popover" class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors shrink-0" type="button" fdprocessedid="rt1rpm"><span class="material-symbols-outlined text-[18px]">close</span></button></div><div class="p-2.5 rounded-lg bg-surface-container-low border border-outline-variant/60 flex items-center justify-between gap-2"><div class="min-w-0"><div class="font-label-md text-label-md text-on-surface font-semibold truncate">Coastal Cleanup Drive</div><div class="font-body-sm text-xs text-on-surface-variant mt-0.5">6:30 AM – 10:30 AM • 48/50 registered</div></div><span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary text-[10px] font-semibold shrink-0">Upcoming</span></div><div class="flex items-center gap-2 pt-1"><button class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-primary-container text-primary-container bg-surface-container-lowest hover:bg-surface-container-low transition-colors font-label-sm text-label-sm font-semibold" type="button" fdprocessedid="ogsw0i"><span class="material-symbols-outlined text-[16px]">visibility</span><span>View Events</span></button><button class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-sm text-label-sm font-semibold" type="button" fdprocessedid="onto2l"><span class="material-symbols-outlined text-[16px]">add</span><span>Add Event on Dec 12</span></button></div></div></div>
+<!-- Dec 13 -->
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">13</div>
+<!-- Dec 14: Dot indicator -->
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-on-surface">14</span>
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+</div>
+<!-- Dec 15 - 18 -->
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">15</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">16</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">17</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">18</div>
+<!-- Dec 19: Medical Mission -->
+<div class="h-16 rounded-lg border border-secondary-container bg-secondary-fixed/30 p-1.5 text-left flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-secondary font-bold">19</span>
+<span class="px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-fixed text-[10px] font-semibold leading-tight truncate">Medical Mission</span>
+</div>
+<!-- Dec 20 - 26 -->
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">20</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">21</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">22</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">23</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">24</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">25</div>
+<div class="h-16 rounded-lg border border-outline-variant/60 p-1.5 text-left font-label-sm text-label-sm text-on-surface">26</div>
+</div>
+</div>
+<!-- Right: Event Status & Registration Breakdown -->
+<div class="xl:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between space-y-6">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Event Status &amp; Registration Breakdown</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Distribution across 10 total civic events</p>
+<!-- Donut Chart + Legend -->
+<div class="flex items-center gap-6 mt-5">
+<div class="relative w-32 h-32 rounded-full donut-ring flex items-center justify-center shrink-0">
+<div class="w-20 h-20 rounded-full bg-surface-container-lowest flex flex-col items-center justify-center">
+<span class="font-headline-md text-headline-md text-on-surface leading-none">10</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Events</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-x-6 gap-y-2.5 flex-1">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-primary-container shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Completed (5)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-secondary-container shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Upcoming (3)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-surface-tint shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Ongoing (1)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-surface-variant shrink-0"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Draft (1)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Top Events by Registration -->
+<div class="pt-4 border-t border-outline-variant space-y-3.5">
+<div class="font-label-md text-label-md text-on-surface font-semibold">Top Events by Registration</div>
+<div>
+<div class="flex justify-between font-body-sm text-body-sm mb-1">
+<span class="text-on-surface">Coastal Cleanup Drive</span>
+<span class="font-semibold text-primary-container">48/50</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 96%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-body-sm text-body-sm mb-1">
+<span class="text-on-surface">Youth Bayanihan Summit</span>
+<span class="font-semibold text-primary-container">45/50</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 90%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-body-sm text-body-sm mb-1">
+<span class="text-on-surface">Barangay Health Mission</span>
+<span class="font-semibold text-primary-container">38/40</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-secondary-container rounded-full" style="width: 95%;"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Events (10) Card Grid (2 columns) -->
+<section class="space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Events (10)</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 4 featured community events</span>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- Event Card 1 -->
+<article class="event-card bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden hover:border-primary-container transition-colors" data-status="upcoming">
+<div class="h-44 w-full relative">
+<img class="w-full h-full object-cover" data-alt="Filipino community volunteers in forest green shirts participating in a coastal cleanup drive along Manila Bay in Cavite City during a bright morning. Clear blue skies, neat shoreline, and organized waste-sorting bags create an uplifting, civic-minded atmosphere with crisp natural lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_tbwmgTMRGa-CE2_iT_tdUIDhJsVpUEZcLD7_Uks44qIDet_ELyvvXNOtzaBYSI9n_T3Egfj9giG3YI2xoJ7q1nGdCbKET2mIs7LQz6OqwMXyhQRLtIDR1vPAoAS7_bI9hfVvJuNu4e6VpXHrE8E8ZbqnGX78ErRMf3qUA4toE5P8grRc8s73Pt6wMLvYDEuBQ5BF-j0MKS4EL0xXVkqcG2utkk2i9RWXmnKLt1U">
+<span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm">Upcoming • Environment</span>
+</div>
+<div class="p-5 space-y-4">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Coastal Cleanup Drive</h3>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 font-body-sm text-body-sm text-on-surface-variant">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                      Dec 12, 2026 • 6:30 AM – 10:30 AM
+                    </span>
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">location_on</span>
+                      Brgy. San Roque Shoreline
+                    </span>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-sm text-label-sm mb-1.5">
+<span class="text-on-surface">48 / 50 registered • 96%</span>
+<span class="text-primary-container">42 verified check-ins</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 96%;"></div>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant">
+<button class="px-3.5 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-sm text-label-sm" type="button" fdprocessedid="jflkp">Manage Roster</button>
+<button class="px-3.5 py-2 rounded-lg border border-primary-container text-primary-container hover:bg-surface-container-low transition-colors font-label-sm text-label-sm" type="button" fdprocessedid="8ihljp">QR Pass</button>
+<button class="px-3.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors font-label-sm text-label-sm ml-auto" type="button" fdprocessedid="ty7cwi">Details</button>
+</div>
+</div>
+</article>
+<!-- Event Card 2 -->
+<article class="event-card bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden hover:border-primary-container transition-colors" data-status="ongoing">
+<div class="h-44 w-full relative">
+<img class="w-full h-full object-cover" data-alt="A bright, well-organized barangay health mission inside a Cavite City covered court with Filipino medical staff consulting residents at clean white tables. Forest green civic banners and soft daylight emphasize trust, public service, and institutional clarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJy1RHm5-hoKa5p1M3LM7vGv-zi0kd0jCLe-wCQJXCuQO9WHoprQJLVYKOt8Sb3rDh5AT49Iy_E8wPYJz_8MxiQMHYau7Fshw6I33WZpOx1BYr_wJgTscXSltXRGoFDQ1vfw2TdOFYgyE0MmzwVnr8qShvlrwQyeG3_Er95R-_5Ta4H6vcl8HiwAWtNZgjofga-7og9aNeG2qE56HmKWPXdBH60fNMhkMXbVo8QH8">
+<span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-fixed font-label-sm text-label-sm">Ongoing • Health</span>
+</div>
+<div class="p-5 space-y-4">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Barangay Health Mission</h3>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 font-body-sm text-body-sm text-on-surface-variant">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                      Dec 19, 2026 • 8:00 AM – 3:00 PM
+                    </span>
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">location_on</span>
+                      Brgy. Caridad Covered Court
+                    </span>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-sm text-label-sm mb-1.5">
+<span class="text-on-surface">38 / 40 registered • 95%</span>
+<span class="text-primary-container">34 verified check-ins</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-secondary-container rounded-full" style="width: 95%;"></div>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant">
+<button class="px-3.5 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-sm text-label-sm" type="button" fdprocessedid="nx61u">Manage Roster</button>
+<button class="px-3.5 py-2 rounded-lg border border-primary-container text-primary-container hover:bg-surface-container-low transition-colors font-label-sm text-label-sm" type="button" fdprocessedid="z2jgwk">QR Pass</button>
+<button class="px-3.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors font-label-sm text-label-sm ml-auto" type="button" fdprocessedid="234a6">Details</button>
+</div>
+</div>
+</article>
+<!-- Event Card 3 -->
+<article class="event-card bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden hover:border-primary-container transition-colors" data-status="completed">
+<div class="h-44 w-full relative">
+<img class="w-full h-full object-cover" data-alt="Young Filipino civic leaders gathered in a modern Cavite City auditorium for a Youth Bayanihan Summit. Crisp architectural lines, warm stage lighting, and deep green event signage reflect a structured, inspiring public leadership conference." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDukaPt_aGKDcQg0vo6664G1RTRxAG08qp98w4c3M-Ts8tsSbMRTBsCVEqraARZlGyDQHSBA98wQ4eX31auTBelpmw-LkK77Op0JJzOoEFPhrP7Yg2kvD4rAc2V7YDShcEXGbF0PYg26xiM-83XZOama09GK056BMDgPdrsMqisRt8jeRMG5jZAL48K-YaKWKXxRtYR4SC8DPltI3ALq7W2vR0_Ke_O2FrHAzrhfiA">
+<span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm">Completed • Youth</span>
+</div>
+<div class="p-5 space-y-4">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Youth Bayanihan Summit</h3>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 font-body-sm text-body-sm text-on-surface-variant">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                      Dec 5, 2026 • 9:00 AM – 4:00 PM
+                    </span>
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">location_on</span>
+                      Cavite City Civic Auditorium
+                    </span>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-sm text-label-sm mb-1.5">
+<span class="text-on-surface">45 / 50 registered • 90%</span>
+<span class="text-primary-container">41 verified check-ins</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 90%;"></div>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant">
+<button class="px-3.5 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-sm text-label-sm" type="button" fdprocessedid="phhkv6">Manage Roster</button>
+<button class="px-3.5 py-2 rounded-lg border border-primary-container text-primary-container hover:bg-surface-container-low transition-colors font-label-sm text-label-sm" type="button" fdprocessedid="z1c1bc">QR Pass</button>
+<button class="px-3.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors font-label-sm text-label-sm ml-auto" type="button" fdprocessedid="ijc1z">Details</button>
+</div>
+</div>
+</article>
+<!-- Event Card 4 -->
+<article class="event-card bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden hover:border-primary-container transition-colors" data-status="upcoming">
+<div class="h-44 w-full relative">
+<img class="w-full h-full object-cover" data-alt="An orderly digital literacy and senior citizen ID assistance workshop inside a clean Cavite City public library. Friendly staff in green polos guide residents at modern white desks under bright, even indoor lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCRCemzKozUuonjCCy4J6ckyJZWZW1hFOQFJ_rDM9QHjLcs-ju4-tJdWbsJ1l6GqXFpTGAsEQlZqFx5HN0IFe5hDS-eI9FSrSrGDJZzZ8KjvTSKObmtFmtva7BEz5rzTuRcuOFrMaTjYCCzy61YctqUGKWNr6TL5nG1-EC8gZq5En-Lo6fYPavRxPO-Z8hc3_Tqfa4V-WvS8xV9BshgED6MYu0c3qfj4Sv6JvsDDOg">
+<span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-primary-container text-on-primary font-label-sm text-label-sm">Upcoming • Civic</span>
+</div>
+<div class="p-5 space-y-4">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Digital ID &amp; Senior Assistance Day</h3>
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 font-body-sm text-body-sm text-on-surface-variant">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                      Dec 14, 2026 • 8:30 AM – 2:00 PM
+                    </span>
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">location_on</span>
+                      City Hall Annex, Brgy. 42
+                    </span>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-label-sm text-label-sm mb-1.5">
+<span class="text-on-surface">32 / 40 registered • 80%</span>
+<span class="text-primary-container">25 verified check-ins</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 80%;"></div>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant">
+<button class="px-3.5 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-sm text-label-sm" type="button" fdprocessedid="23o44g">Manage Roster</button>
+<button class="px-3.5 py-2 rounded-lg border border-primary-container text-primary-container hover:bg-surface-container-low transition-colors font-label-sm text-label-sm" type="button" fdprocessedid="w2lipq">QR Pass</button>
+<button class="px-3.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors font-label-sm text-label-sm ml-auto" type="button" fdprocessedid="0ka5wn">Details</button>
+</div>
+</div>
+</article>
+</div>
+</section>
+</main>
+</div>
+</div>
+<script>
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(p => {
+          p.classList.remove('bg-primary-container', 'text-on-primary');
+          p.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+        });
+        pill.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+        pill.classList.add('bg-primary-container', 'text-on-primary');
+
+        const filter = pill.getAttribute('data-filter');
+        document.querySelectorAll('.event-card').forEach(card => {
+          if (filter === 'all' || card.getAttribute('data-status') === filter) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+  </script>
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span><span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span></body></html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Create event — Step 3 of 5: Registration form | KAISA Organization Portal</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#5d4200",
+            "on-primary-fixed": "#002111",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#c0c9c0",
+            "background": "#f9f9ff",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#95d4ad",
+            "secondary-fixed-dim": "#fdbc19",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#a1abbd",
+            "surface-container-high": "#e2e8f8",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#ffdea4",
+            "on-secondary-container": "#6c4d00",
+            "inverse-surface": "#2a313d",
+            "primary-fixed": "#b0f1c8",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#261900",
+            "inverse-primary": "#95d4ad",
+            "surface-container": "#e7eefe",
+            "on-surface": "#151c27",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "on-primary": "#ffffff",
+            "primary-container": "#00492c",
+            "tertiary-fixed": "#d9e3f6",
+            "surface-container-low": "#f0f3ff",
+            "surface-dim": "#d3daea",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "on-background": "#151c27",
+            "on-tertiary-fixed": "#121c2a",
+            "inverse-on-surface": "#ebf1ff",
+            "on-primary-container": "#79b892",
+            "on-surface-variant": "#404942",
+            "surface-bright": "#f9f9ff",
+            "tertiary": "#202a38",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "tertiary-container": "#36404f",
+            "primary": "#00301b",
+            "outline": "#707972",
+            "surface": "#f9f9ff",
+            "on-primary-fixed-variant": "#0e5133",
+            "surface-container-highest": "#dce2f3",
+            "secondary-container": "#fdbc19",
+            "surface-tint": "#2c6a4a",
+            "surface-variant": "#dce2f3",
+            "secondary": "#7b5900"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "margin-lg": "4rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "label-md": ["Inter"],
+            "headline-md": ["Outfit"],
+            "body-lg": ["Inter"],
+            "display-lg": ["Outfit"],
+            "body-md": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-hidden">
+<!-- Background: Dimmed KAISA Org Admin Events Management -->
+<div aria-hidden="true" class="flex h-screen w-screen overflow-hidden select-none pointer-events-none">
+<!-- Left Sidebar -->
+<aside class="w-64 bg-primary text-on-primary flex flex-col justify-between shrink-0">
+<div>
+<div class="px-5 py-4 flex items-center justify-between border-b border-on-primary-fixed-variant/40">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-headline-sm text-headline-sm font-bold">
+              K
+            </div>
+<div>
+<div class="font-headline-sm text-headline-sm leading-tight tracking-tight text-on-primary">KAISA</div>
+<div class="font-label-sm text-label-sm text-on-primary-container tracking-wider">ORGANIZATION PORTAL</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-primary-container text-xl">menu</span>
+</div>
+<nav class="px-3 py-4 space-y-5">
+<div>
+<div class="px-3 mb-2 flex items-center justify-between font-label-sm text-label-sm text-on-primary-container">
+<span>OVERVIEW</span>
+<span class="material-symbols-outlined text-base">expand_less</span>
+</div>
+<div class="px-3 py-2 rounded-lg flex items-center gap-3 text-primary-fixed-dim font-label-md text-label-md">
+<span class="material-symbols-outlined text-xl">dashboard</span>
+<span>Dashboard &amp; Analytics</span>
+</div>
+</div>
+<div>
+<div class="px-3 mb-2 flex items-center justify-between font-label-sm text-label-sm text-on-primary-container">
+<span>PEOPLE MANAGEMENT</span>
+<span class="material-symbols-outlined text-base">expand_less</span>
+</div>
+<div class="space-y-1">
+<div class="px-3 py-2 rounded-lg flex items-center gap-3 text-primary-fixed-dim font-label-md text-label-md">
+<span class="material-symbols-outlined text-xl">group</span>
+<span>Members &amp; Requests</span>
+</div>
+<div class="px-3 py-2 rounded-lg flex items-center gap-3 text-primary-fixed-dim font-label-md text-label-md">
+<span class="material-symbols-outlined text-xl">manage_accounts</span>
+<span>Staff &amp; Permissions</span>
+</div>
+</div>
+</div>
+<div>
+<div class="px-3 mb-2 flex items-center justify-between font-label-sm text-label-sm text-on-primary-container">
+<span>COMMUNITY OPERATIONS</span>
+<span class="material-symbols-outlined text-base">expand_less</span>
+</div>
+<div class="space-y-1">
+<div class="px-3 py-2.5 rounded-lg bg-primary-container border border-on-primary-container/30 flex items-center justify-between text-on-primary font-label-md text-label-md">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-xl text-secondary-container">event</span>
+<span>Events Management</span>
+</div>
+<span class="material-symbols-outlined text-base text-secondary-container">chevron_right</span>
+</div>
+<div class="px-3 py-2 rounded-lg flex items-center gap-3 text-primary-fixed-dim font-label-md text-label-md">
+<span class="material-symbols-outlined text-xl">qr_code_scanner</span>
+<span>Attendance</span>
+</div>
+<div class="px-3 py-2 rounded-lg flex items-center gap-3 text-primary-fixed-dim font-label-md text-label-md">
+<span class="material-symbols-outlined text-xl">workspace_premium</span>
+<span>E-Certificate Studio</span>
+</div>
+</div>
+</div>
+<div>
+<div class="px-3 mb-2 flex items-center justify-between font-label-sm text-label-sm text-on-primary-container">
+<span>INSIGHTS &amp; GOVERNANCE</span>
+<span class="material-symbols-outlined text-base">expand_less</span>
+</div>
+<div class="space-y-1">
+<div class="px-3 py-2 rounded-lg flex items-center gap-3 text-primary-fixed-dim font-label-md text-label-md">
+<span class="material-symbols-outlined text-xl">bar_chart</span>
+<span>Reports &amp; Exports</span>
+</div>
+<div class="px-3 py-2 rounded-lg flex items-center gap-3 text-primary-fixed-dim font-label-md text-label-md">
+<span class="material-symbols-outlined text-xl">history</span>
+<span>Audit Logs</span>
+</div>
+</div>
+</div>
+</nav>
+</div>
+<div class="px-4 py-3 border-t border-on-primary-fixed-variant/40 flex items-center gap-3 text-primary-fixed font-label-md text-label-md">
+<span class="material-symbols-outlined text-xl text-secondary-container">swap_horiz</span>
+<span>Resident Portal</span>
+</div>
+</aside>
+<!-- Main Background Content -->
+<div class="flex-1 flex flex-col bg-background">
+<header class="h-14 bg-surface-container-lowest border-b border-outline-variant px-6 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-sm text-label-sm font-bold">K</div>
+<span class="font-headline-sm text-headline-sm text-primary">KAISA</span>
+</div>
+<div class="flex items-center gap-4 text-primary-container font-label-md text-label-md">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-lg">swap_horiz</span>
+<span>Resident Portal</span>
+</div>
+<span class="material-symbols-outlined text-xl text-on-surface-variant">more_vert</span>
+</div>
+</header>
+<main class="p-8 space-y-6">
+<div class="flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-primary-container">COMMUNITY OPERATIONS</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface mt-0.5">Events Management</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Plan, publish, and track civic events for Cavite City residents.</p>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant">refresh</span>
+<div class="px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">add</span>
+<span>Create event</span>
+</div>
+</div>
+</div>
+<div class="h-11 rounded-lg bg-surface-container-lowest border border-outline-variant px-4 flex items-center gap-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-xl">search</span>
+<span class="font-body-sm text-body-sm">Search events by title, venue, or status...</span>
+</div>
+<div class="grid grid-cols-2 gap-6">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="h-28 bg-primary-container"></div>
+<div class="p-5 space-y-3">
+<div class="font-headline-sm text-headline-sm text-on-surface">Digital Literacy Workshop</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Barangay 34 • Mon, Dec 14, 2026</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="h-28 bg-primary-container"></div>
+<div class="p-5 space-y-3">
+<div class="font-headline-sm text-headline-sm text-on-surface">Coastal Clean-up Drive</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Cavite City Baywalk • Sat, Dec 19, 2026</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Modal Backdrop -->
+<div class="fixed inset-0 z-40 bg-tertiary/60 backdrop-blur-[2px] flex items-center justify-center p-6">
+<!-- Centered White Modal Card -->
+<div aria-labelledby="modal-title" aria-modal="true" class="w-full max-w-[620px] bg-surface-container-lowest rounded-xl border border-outline-variant shadow-2xl flex flex-col max-h-[942px] overflow-hidden" role="dialog">
+<!-- Modal Header & Progress -->
+<div class="px-7 pt-6 pb-4">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="modal-title">Create event</h2>
+<div class="mt-3">
+<div class="font-label-sm text-label-sm text-primary-container tracking-wide">STEP 3 OF 5</div>
+<div class="mt-2 h-1 w-full bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full w-[60%] bg-primary-container rounded-full transition-all duration-300"></div>
+</div>
+</div>
+</div>
+<!-- Modal Body -->
+<div class="px-7 pb-6 overflow-y-auto space-y-4">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Registration form</h3>
+<!-- Who can participate? -->
+<div class="relative">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="who-participate">Who can participate?</label>
+<div class="relative">
+<select class="w-full h-11 pl-3.5 pr-10 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0 appearance-none cursor-pointer" id="who-participate">
+<option selected="">Open to all verified Cavite City residents (Tier 1 &amp; 2)</option>
+<option>Open to the public</option>
+<option>Barangay-specific residents only</option>
+<option>Organization members only</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl">arrow_drop_down</span>
+</div>
+</div>
+<!-- Registration -->
+<div class="relative">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="registration-type">Registration</label>
+<div class="relative">
+<select class="w-full h-11 pl-3.5 pr-10 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0 appearance-none cursor-pointer" id="registration-type">
+<option selected="">Online registration via KAISA Portal</option>
+<option>Walk-in / On-site registration</option>
+<option>No registration required</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl">arrow_drop_down</span>
+</div>
+</div>
+<!-- Registration capacity (Numeric-only) -->
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="registration-capacity">Registration capacity</label>
+<input class="w-full h-11 px-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="registration-capacity" inputmode="numeric" min="1" oninput="this.value = this.value.replace(/[^0-9]/g, '');" onkeydown="if(['e','E','+','-','.'].includes(event.key)) event.preventDefault();" pattern="[0-9]*" placeholder="Enter maximum slots" step="1" type="number" value="50"/>
+<p class="mt-1 font-label-sm text-label-sm text-on-surface-variant">Numbers only • Maximum participant slots</p>
+</div>
+<!-- Registration opens & closes pickers -->
+<div class="space-y-2.5 pt-0.5">
+<button class="w-full h-11 px-4 rounded-lg border border-primary-container bg-surface-container-lowest hover:bg-surface-container-low transition-colors flex items-center justify-center gap-2 font-label-md text-label-md text-primary-container" type="button">
+<span class="material-symbols-outlined text-lg">calendar_today</span>
+<span>Registration opens: Mon, Dec 7, 2026 • 8:00 AM</span>
+</button>
+<button class="w-full h-11 px-4 rounded-lg border border-primary-container bg-surface-container-lowest hover:bg-surface-container-low transition-colors flex items-center justify-center gap-2 font-label-md text-label-md text-primary-container" type="button">
+<span class="material-symbols-outlined text-lg">calendar_today</span>
+<span>Registration closes: Fri, Dec 11, 2026 • 5:00 PM</span>
+</button>
+</div>
+<!-- Custom registration questions -->
+<div class="pt-1 space-y-3">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Add the information residents must submit when registering. Responses are visible only to this organization's admins.
+          </p>
+<!-- 2 Added Question Chips/Rows -->
+<div class="space-y-2">
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-lg text-primary-container">list_alt</span>
+<span class="font-label-md text-label-md text-on-surface">1. T-shirt / Vest Size (Dropdown)</span>
+</div>
+<button aria-label="Remove question 1" class="text-on-surface-variant hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-lg">close</span>
+</button>
+</div>
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-lg text-primary-container">pin</span>
+<span class="font-label-md text-label-md text-on-surface">2. Emergency Contact Number (Numeric only)</span>
+</div>
+<button aria-label="Remove question 2" class="text-on-surface-variant hover:text-error transition-colors flex items-center" type="button">
+<span class="material-symbols-outlined text-lg">close</span>
+</button>
+</div>
+</div>
+<button class="h-10 px-4 rounded-lg border border-primary-container bg-surface-container-lowest hover:bg-surface-container-low transition-colors inline-flex items-center gap-2 font-label-md text-label-md text-primary-container" type="button">
+<span class="material-symbols-outlined text-lg">add</span>
+<span>Add form question</span>
+</button>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="px-7 py-4 border-t border-outline-variant/60 bg-surface-container-lowest flex items-center justify-end gap-3">
+<button class="px-4 py-2 rounded-lg font-label-md text-label-md text-primary-container hover:bg-surface-container-low transition-colors" type="button">
+          Close
+        </button>
+<button class="px-4 py-2 rounded-lg font-label-md text-label-md text-primary-container hover:bg-surface-container-low transition-colors" type="button">
+          Back
+        </button>
+<button class="px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md transition-colors focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2" type="button">
+          Continue
+        </button>
+</div>
+</div>
+</div>
+<div aria-labelledby="add-question-modal-title" aria-modal="true" class="fixed inset-0 z-50 bg-tertiary/50 backdrop-blur-[1px] flex items-center justify-center p-6" role="dialog"><div class="w-full max-w-[520px] bg-surface-container-lowest rounded-xl border border-outline-variant shadow-2xl flex flex-col overflow-hidden"><div class="px-6 py-4 border-b border-outline-variant/60 flex items-center justify-between"><h3 class="font-headline-sm text-headline-sm text-on-surface" id="add-question-modal-title">Add form question</h3><button aria-label="Close modal" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-xl">close</span></button></div><div class="px-6 py-5 space-y-4 overflow-y-auto max-h-[75vh]"><div><label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="question-label-input">Question label</label><input class="w-full h-11 px-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="question-label-input" placeholder="Enter question label" type="text" value="Dietary Restrictions or Allergies"/></div><div><label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="answer-type-select">Answer type</label><div class="relative"><select class="w-full h-11 pl-3.5 pr-10 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0 appearance-none cursor-pointer" id="answer-type-select"><option>Short Text</option><option>Paragraph</option><option selected="">Dropdown (Single Select)</option><option>Numeric Only</option><option>Yes/No</option></select><span class="material-symbols-outlined text-on-surface-variant pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl">arrow_drop_down</span></div></div><div class="space-y-2.5"><label class="block font-label-sm text-label-sm text-on-surface-variant">Dropdown options</label><div class="space-y-2"><div class="flex items-center gap-2"><input class="flex-1 h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-low font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" type="text" value="None"/><button aria-label="Remove option" class="text-on-surface-variant hover:text-error transition-colors p-1" type="button"><span class="material-symbols-outlined text-lg">close</span></button></div><div class="flex items-center gap-2"><input class="flex-1 h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-low font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" type="text" value="Vegetarian / Vegan"/><button aria-label="Remove option" class="text-on-surface-variant hover:text-error transition-colors p-1" type="button"><span class="material-symbols-outlined text-lg">close</span></button></div><div class="flex items-center gap-2"><input class="flex-1 h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-low font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" type="text" value="Halal"/><button aria-label="Remove option" class="text-on-surface-variant hover:text-error transition-colors p-1" type="button"><span class="material-symbols-outlined text-lg">close</span></button></div><div class="flex items-center gap-2"><input class="flex-1 h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-low font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" type="text" value="Seafood / Nut Allergy"/><button aria-label="Remove option" class="text-on-surface-variant hover:text-error transition-colors p-1" type="button"><span class="material-symbols-outlined text-lg">close</span></button></div></div><button class="h-9 px-3 rounded-lg border border-primary-container bg-surface-container-lowest hover:bg-surface-container-low transition-colors inline-flex items-center gap-1.5 font-label-md text-label-md text-primary-container" type="button"><span class="material-symbols-outlined text-base">add</span><span>Add option</span></button></div><div class="pt-2 flex items-center justify-between border-t border-outline-variant/60"><span class="font-label-md text-label-md text-on-surface">Required question</span><button aria-checked="true" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2" role="switch" type="button"><span class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-surface-container-lowest shadow-sm transition duration-200"></span></button></div></div><div class="px-6 py-4 border-t border-outline-variant/60 bg-surface-container-lowest flex items-center justify-end gap-3"><button class="px-4 py-2 rounded-lg font-label-md text-label-md text-primary-container hover:bg-surface-container-low transition-colors" type="button">Cancel</button><button class="px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md transition-colors focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2" type="button">Add Question</button></div></div></div></body></html>

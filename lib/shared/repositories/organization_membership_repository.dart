@@ -41,6 +41,7 @@ class OrganizationMembershipRepository {
     required String membershipId,
     required String organizationId,
     required MembershipStatus decision,
+    String? intakeId,
   }) async {
     if (decision != MembershipStatus.approved &&
         decision != MembershipStatus.rejected) {
@@ -57,6 +58,7 @@ class OrganizationMembershipRepository {
         'p_membership_id': membershipId,
         'p_organization_id': organizationId,
         'p_decision': decision.name,
+        if (intakeId != null) 'p_intake_id': intakeId,
       },
     );
   }

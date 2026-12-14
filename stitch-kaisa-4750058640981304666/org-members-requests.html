@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KAISA Organization Portal — Members &amp; Requests</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#f9f9ff",
+            "surface-bright": "#f9f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-tint": "#2c6a4a",
+            "on-error-container": "#93000a",
+            "outline": "#707972",
+            "secondary-fixed-dim": "#fdbc19",
+            "secondary": "#7b5900",
+            "error": "#ba1a1a",
+            "on-surface-variant": "#404942",
+            "on-secondary": "#ffffff",
+            "primary": "#00301b",
+            "secondary-container": "#fdbc19",
+            "on-primary-fixed-variant": "#0e5133",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#c0c9c0",
+            "secondary-fixed": "#ffdea4",
+            "primary-fixed": "#b0f1c8",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "inverse-surface": "#2a313d",
+            "inverse-primary": "#95d4ad",
+            "on-secondary-container": "#6c4d00",
+            "surface-variant": "#dce2f3",
+            "on-primary-fixed": "#002111",
+            "primary-fixed-dim": "#95d4ad",
+            "tertiary": "#202a38",
+            "on-surface": "#151c27",
+            "surface-container": "#e7eefe",
+            "on-tertiary-container": "#a1abbd",
+            "on-primary-container": "#79b892",
+            "on-tertiary-fixed": "#121c2a",
+            "on-background": "#151c27",
+            "on-secondary-fixed": "#261900",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#36404f",
+            "surface-dim": "#d3daea",
+            "surface-container-highest": "#dce2f3",
+            "surface-container-low": "#f0f3ff",
+            "tertiary-fixed": "#d9e3f6",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "inverse-on-surface": "#ebf1ff",
+            "background": "#f9f9ff",
+            "primary-container": "#00492c",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#5d4200",
+            "surface-container-high": "#e2e8f8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin-lg": "4rem",
+            "space-lg": "1.5rem",
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "body-sm": [
+              "Inter"
+            ],
+            "display-lg-mobile": [
+              "Outfit"
+            ],
+            "headline-lg": [
+              "Outfit"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Outfit"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "display-lg": [
+              "Outfit"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Outfit"
+            ],
+            "body-lg": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "display-lg-mobile": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg": [
+              "32px",
+              {
+                "lineHeight": "40px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-sm": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "500"
+              }
+            ],
+            "display-lg": [
+              "48px",
+              {
+                "lineHeight": "56px",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-md": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-lg": [
+              "18px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-sm text-body-sm antialiased">
+<div class="flex min-h-screen w-full">
+<aside class="w-64 shrink-0 bg-primary-container text-on-primary flex flex-col justify-between sticky top-0 h-screen select-none">
+<div class="flex flex-col overflow-y-auto">
+<div class="flex items-center justify-between px-4 py-4 border-b border-on-primary-fixed-variant">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-primary leading-none">KAISA</span>
+<span class="font-label-sm text-label-sm text-primary-fixed-dim tracking-wider mt-0.5">ORGANIZATION PORTAL</span>
+</div>
+</div>
+<button class="p-1.5 rounded-lg text-primary-fixed-dim hover:bg-on-primary-fixed-variant hover:text-on-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">menu</span>
+</button>
+</div>
+<nav class="px-3 py-4 space-y-5">
+<div>
+<button class="w-full flex items-center justify-between px-2 py-1.5 font-label-sm text-label-sm text-primary-fixed-dim tracking-wider" type="button">
+<span>OVERVIEW</span>
+<span class="material-symbols-outlined text-base">expand_less</span>
+</button>
+<div class="mt-1 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/90 hover:bg-on-primary-fixed-variant/60 hover:text-on-primary transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg">dashboard</span>
+<span>Dashboard &amp; Analytics</span>
+</a>
+</div>
+</div>
+<div>
+<button class="w-full flex items-center justify-between px-2 py-1.5 font-label-sm text-label-sm text-primary-fixed-dim tracking-wider" type="button">
+<span>PEOPLE MANAGEMENT</span>
+<span class="material-symbols-outlined text-base">expand_less</span>
+</button>
+<div class="mt-1 space-y-1">
+<a class="flex items-center justify-between px-3 py-2 rounded-lg bg-on-primary-fixed-variant text-on-primary font-label-md text-label-md font-semibold" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-lg text-secondary-container">groups</span>
+<span>Members &amp; Requests</span>
+</span>
+<span class="material-symbols-outlined text-base text-secondary-container">chevron_right</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/90 hover:bg-on-primary-fixed-variant/60 hover:text-on-primary transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg">manage_accounts</span>
+<span>Staff &amp; Permissions</span>
+</a>
+</div>
+</div>
+<div>
+<button class="w-full flex items-center justify-between px-2 py-1.5 font-label-sm text-label-sm text-primary-fixed-dim tracking-wider" type="button">
+<span>COMMUNITY OPERATIONS</span>
+<span class="material-symbols-outlined text-base">expand_less</span>
+</button>
+<div class="mt-1 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/90 hover:bg-on-primary-fixed-variant/60 hover:text-on-primary transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg">event</span>
+<span>Events Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/90 hover:bg-on-primary-fixed-variant/60 hover:text-on-primary transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg">qr_code_scanner</span>
+<span>Attendance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/90 hover:bg-on-primary-fixed-variant/60 hover:text-on-primary transition-colors font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-lg">workspace_premium</span>
+<span>E-Certificate Studio</span>
+</a>
+</div>
+</div>
+<div>
+<button class="w-full flex items-center justify-between px-2 py-1.5 font-label-sm text-label-sm text-primary-fixed-dim tracking-wider hover:text-on-primary transition-colors" type="button">
+<span>INSIGHTS &amp; GOVERNANCE</span>
+<span class="material-symbols-outlined text-base">expand_more</span>
+</button>
+</div>
+<div>
+<button class="w-full flex items-center justify-between px-2 py-1.5 font-label-sm text-label-sm text-primary-fixed-dim tracking-wider hover:text-on-primary transition-colors" type="button">
+<span>ORGANIZATION</span>
+<span class="material-symbols-outlined text-base">expand_more</span>
+</button>
+</div>
+</nav>
+</div>
+<div class="p-3 border-t border-on-primary-fixed-variant">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-primary hover:bg-on-primary-fixed-variant transition-colors font-label-md text-label-md font-semibold" href="#">
+<span class="material-symbols-outlined text-lg text-secondary-container">swap_horiz</span>
+<span>Resident Portal</span>
+</a>
+</div>
+</aside>
+<div class="flex-1 flex flex-col min-w-0">
+<header class="bg-surface-container-lowest border-b border-outline-variant px-8 h-16 flex items-center justify-between sticky top-0 z-20">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container text-lg" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-bold text-primary-container leading-none">KAISA</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant tracking-wider">CAVITE CITY</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<a class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-primary-container hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold" href="#">
+<span class="material-symbols-outlined text-lg">swap_horiz</span>
+<span>Resident Portal</span>
+</a>
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary-container transition-colors" type="button">
+<span class="material-symbols-outlined text-xl">more_vert</span>
+</button>
+</div>
+</header>
+<main class="flex-1 px-8 py-6 max-w-7xl w-full mx-auto space-y-6">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<p class="font-label-sm text-label-sm text-primary-container tracking-wider mb-1">KAISA / PEOPLE MANAGEMENT</p>
+<h1 class="font-headline-lg text-headline-lg text-on-surface font-bold">Members &amp; Requests</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Manage membership applications and the internal organization roster.</p>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary-container text-primary-container bg-surface-container-lowest hover:bg-primary-container/5 transition-colors font-label-md text-label-md font-semibold" type="button">
+<span class="material-symbols-outlined text-lg">add</span>
+<span>Request Requirements / GForm</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md font-semibold" type="button">
+<span class="material-symbols-outlined text-lg">download</span>
+<span>Export Roster</span>
+</button>
+</div>
+</div>
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Pending requests</span>
+<span class="material-symbols-outlined text-secondary text-xl">inbox</span>
+</div>
+<div class="my-3 font-headline-lg text-headline-lg font-bold text-on-surface">4</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Awaiting membership review</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Approved members</span>
+<span class="material-symbols-outlined text-primary-container text-xl">group</span>
+</div>
+<div class="my-3 font-headline-lg text-headline-lg font-bold text-on-surface">7</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Current approved roster</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Rejected applications</span>
+<span class="material-symbols-outlined text-error text-xl">person_off</span>
+</div>
+<div class="my-3 font-headline-lg text-headline-lg font-bold text-on-surface">0</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Previous rejection decisions</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Withdrawn requests</span>
+<span class="material-symbols-outlined text-on-surface-variant text-xl">undo</span>
+</div>
+<div class="my-3 font-headline-lg text-headline-lg font-bold text-on-surface">0</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Applications withdrawn by residents</p>
+</div>
+</section>
+<div class="flex flex-wrap items-center gap-2">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold" type="button">
+<span class="material-symbols-outlined text-lg">inbox</span>
+<span>Requests (4)</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-primary-container transition-colors font-label-md text-label-md font-medium" type="button">
+<span class="material-symbols-outlined text-lg">groups</span>
+<span>Members directory</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-primary-container transition-colors font-label-md text-label-md font-medium" type="button">
+<span class="material-symbols-outlined text-lg">history</span>
+<span>Application history</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-primary-container transition-colors font-label-md text-label-md font-medium" type="button">
+<span class="material-symbols-outlined text-lg">fact_check</span>
+<span>Requirements</span>
+</button>
+</div>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="p-6 border-b border-outline-variant space-y-4">
+<div>
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Membership requests</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Review pending applications to join this organization.</p>
+</div>
+<div class="flex flex-col sm:flex-row gap-3">
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-on-surface-variant text-lg absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:border-primary-container focus:ring-0" id="searchInput" placeholder="Search name, email or resident ID" type="text"/>
+</div>
+<div class="flex items-center gap-3">
+<select class="h-11 px-3 pr-8 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:border-primary-container focus:ring-0" id="sortSelect">
+<option value="recent">Most recent</option>
+<option value="oldest">Oldest first</option>
+<option value="name">Name (A-Z)</option>
+</select>
+<select class="h-11 px-3 pr-8 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:border-primary-container focus:ring-0" id="barangaySelect">
+<option value="all">All Barangays</option>
+<option value="Barangay 10-M">Barangay 10-M</option>
+<option value="Barangay 24">Barangay 24</option>
+<option value="Barangay 42-C">Barangay 42-C</option>
+<option value="Barangay 58-A">Barangay 58-A</option>
+</select>
+</div>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant">
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">APPLICANT</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">RESIDENT ID</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">SUBMITTED</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">ATTACHMENTS</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">STATUS</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right">ACTION</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant" id="requestsTableBody">
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-barangay="Barangay 10-M">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center font-label-md text-label-md font-bold text-primary shrink-0">MV</div>
+<div>
+<div class="font-label-md text-label-md font-semibold text-on-surface">Marco Villanueva</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">m.villanueva@cavite.ph · Barangay 10-M</div>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant font-mono">CAV-2026-8412</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface">Nov 2, 2026</td>
+<td class="px-6 py-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">attach_file</span>
+                        2 Files
+                      </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">description</span>
+                        GForm Linked
+                      </span>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">schedule</span>
+                      Pending review
+                    </span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md font-semibold" type="button">Review request</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-barangay="Barangay 24">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center font-label-md text-label-md font-bold text-primary shrink-0">CM</div>
+<div>
+<div class="font-label-md text-label-md font-semibold text-on-surface">Clarisse Mendoza</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">clarisse.m@cavite.ph · Barangay 24</div>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant font-mono">CAV-2026-3905</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface">Nov 2, 2026</td>
+<td class="px-6 py-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">attach_file</span>
+                        2 Files
+                      </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">description</span>
+                        GForm Linked
+                      </span>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">schedule</span>
+                      Pending review
+                    </span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md font-semibold" type="button">Review request</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-barangay="Barangay 42-C">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center font-label-md text-label-md font-bold text-primary shrink-0">RS</div>
+<div>
+<div class="font-label-md text-label-md font-semibold text-on-surface">Rafael Santos</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">rafael.santos@cavite.ph · Barangay 42-C</div>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant font-mono">CAV-2026-5178</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface">Nov 2, 2026</td>
+<td class="px-6 py-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">attach_file</span>
+                        2 Files
+                      </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">description</span>
+                        GForm Linked
+                      </span>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">schedule</span>
+                      Pending review
+                    </span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md font-semibold" type="button">Review request</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-barangay="Barangay 58-A">
+<td class="px-6 py-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center font-label-md text-label-md font-bold text-primary shrink-0">BT</div>
+<div>
+<div class="font-label-md text-label-md font-semibold text-on-surface">Bea Tolentino</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">bea.tolentino@cavite.ph · Barangay 58-A</div>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant font-mono">CAV-2026-7294</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface">Nov 2, 2026</td>
+<td class="px-6 py-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">attach_file</span>
+                        2 Files
+                      </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">description</span>
+                        GForm Linked
+                      </span>
+</div>
+</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">schedule</span>
+                      Pending review
+                    </span>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md font-semibold" type="button">Review request</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="px-6 py-4 bg-surface-container-low border-t border-outline-variant flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant" id="paginationCount">Showing 1–4 of 4</span>
+<div class="flex items-center gap-2">
+<button class="p-1.5 rounded-lg text-on-surface-variant/50 cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-lg">chevron_left</span>
+</button>
+<span class="font-label-md text-label-md text-on-surface">1 / 1</span>
+<button class="p-1.5 rounded-lg text-on-surface-variant/50 cursor-not-allowed" disabled="" type="button">
+<span class="material-symbols-outlined text-lg">chevron_right</span>
+</button>
+</div>
+</div>
+</section>
+<div class="bg-surface-container-lowest border border-outline-variant border-l-4 border-l-primary-container rounded-xl px-5 py-4 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary-container text-xl shrink-0">info</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Membership records are loaded from the organization database. Approval grants membership only; staff invitations and permissions are managed separately.</p>
+</div>
+</main>
+</div>
+</div>
+<script>
+    const searchInput = document.getElementById('searchInput');
+    const barangaySelect = document.getElementById('barangaySelect');
+    const tableRows = Array.from(document.querySelectorAll('#requestsTableBody tr'));
+    const paginationCount = document.getElementById('paginationCount');
+
+    function filterTable() {
+      const query = searchInput.value.trim().toLowerCase();
+      const barangay = barangaySelect.value;
+      let visibleCount = 0;
+
+      tableRows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        const rowBarangay = row.getAttribute('data-barangay');
+        const matchesSearch = text.includes(query);
+        const matchesBarangay = barangay === 'all' || rowBarangay === barangay;
+
+        if (matchesSearch && matchesBarangay) {
+          row.style.display = '';
+          visibleCount++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      paginationCount.textContent = visibleCount === 0
+        ? 'Showing 0 of 4'
+        : `Showing 1–${visibleCount} of ${visibleCount}`;
+    }
+
+    searchInput.addEventListener('input', filterTable);
+    barangaySelect.addEventListener('change', filterTable);
+  </script>
+</body></html>

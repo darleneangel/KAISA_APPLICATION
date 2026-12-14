@@ -29,7 +29,8 @@ class KaisaOrgAdminAccessScope extends InheritedWidget {
 }
 
 class KaisaOrgAdminGate extends StatefulWidget {
-  const KaisaOrgAdminGate({super.key, required this.child});
+  const KaisaOrgAdminGate({super.key, required this.uri, required this.child});
+  final Uri uri;
   final Widget child;
 
   @override
@@ -37,55 +38,62 @@ class KaisaOrgAdminGate extends StatefulWidget {
 }
 
 class _KaisaOrgAdminGateState extends State<KaisaOrgAdminGate> {
-  late Future<KaisaOrgStaffAccessContext?> access;
-  String? _organizationId;
-  String? _path;
-  bool _started = false;
+  late Future<KaisaOrgStaffAccessContext?> _access;
+  String? get _organizationId => widget.uri.queryParameters['organizationId'];
+  String get _path => widget.uri.path;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final uri = GoRouterState.of(context).uri;
-    final organizationId = uri.queryParameters['organizationId'];
-    if (_started && organizationId == _organizationId && uri.path == _path) {
-      return;
-    }
-    _started = true;
-    _organizationId = organizationId;
-    _path = uri.path;
-    access = _check(organizationId, uri.path);
+  void initState() {
+    super.initState();
+    _access = _check();
   }
 
-  List<String> _requiredPermissions(String path) => switch (path) {
-    '/organization-admin/events' => [KaisaOrgPermissionKeys.eventsView],
-    '/organization-admin/attendance' => [KaisaOrgPermissionKeys.attendanceScan],
-    '/organization-admin/reports' => [KaisaOrgPermissionKeys.reportsView],
-    '/organization-admin/profile' || '/organization-admin/settings' => [
-      KaisaOrgPermissionKeys.organizationEditProfile,
-    ],
-    _ => const [],
-  };
+  @override
+  void didUpdateWidget(KaisaOrgAdminGate oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uri.path != _path ||
+        oldWidget.uri.queryParameters['organizationId'] != _organizationId) {
+      _access = _check();
+    }
+  }
 
-  Future<KaisaOrgStaffAccessContext?> _check(
-    String? organizationId,
-    String path,
-  ) async {
+  List<String> _requiredPermissions(String path) {
+    if (path == KaisaOrgStaffRoutes.officer) {
+      return KaisaOrgStaffRoutes.modules.values.toList();
+    }
+    const prefix = '/organization-admin/';
+    if (!path.startsWith(prefix)) return const [];
+    final module = path.substring(prefix.length);
+    final permission = KaisaOrgStaffRoutes.modules[module];
+    return permission == null ? const [] : [permission];
+  }
+
+  Future<KaisaOrgStaffAccessContext?> _check() async {
+    final organizationId = _organizationId;
     if (Supabase.instance.client.auth.currentUser == null ||
         organizationId == null ||
         organizationId.isEmpty) {
       return null;
     }
-    return KaisaOrganizationAccess.instance.staffAccessContext(
-      organizationId: organizationId,
-      requiredPermissions: _requiredPermissions(path),
-    );
+    try {
+      return await KaisaOrganizationAccess.instance.staffAccessContext(
+        organizationId: organizationId,
+        requiredPermissions: _requiredPermissions(_path),
+      );
+    } on PostgrestException catch (error) {
+      if (error.message == 'KAISA_ORG_ADMIN_NOT_AUTHORIZED' ||
+          error.message == 'KAISA_LOGIN_REQUIRED') {
+        return null;
+      }
+      rethrow;
+    }
   }
 
   @override
   Widget build(
     BuildContext context,
   ) => FutureBuilder<KaisaOrgStaffAccessContext?>(
-    future: access,
+    future: _access,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -98,14 +106,12 @@ class _KaisaOrgAdminGateState extends State<KaisaOrgAdminGate> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'Unable to validate organization access: ${snapshot.error}',
+                  const Text(
+                    'Unable to validate organization access.',
                     textAlign: TextAlign.center,
                   ),
                   TextButton(
-                    onPressed: () => setState(
-                      () => access = _check(_organizationId, _path ?? ''),
-                    ),
+                    onPressed: () => setState(() => _access = _check()),
                     child: const Text('Retry'),
                   ),
                 ],
@@ -116,13 +122,28 @@ class _KaisaOrgAdminGateState extends State<KaisaOrgAdminGate> {
       }
 
       final current = snapshot.data;
-      if (current == null || !current.canAccess) {
+      // The entry page can explain that no modules have been assigned.
+      final isOfficerEntry =
+          _path == KaisaOrgStaffRoutes.officer && current?.role == 'Officer';
+      if (current == null || (!current.canAccess && !isOfficerEntry)) {
         return Scaffold(
           body: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Organization Admin access required.'),
+                const Text(
+                  'You do not have access to this organization module.',
+                ),
+                if (current?.role == 'Officer' && _organizationId != null)
+                  TextButton(
+                    onPressed: () => context.go(
+                      KaisaOrgStaffRoutes.forOrganization(
+                        KaisaOrgStaffRoutes.officer,
+                        _organizationId!,
+                      ).toString(),
+                    ),
+                    child: const Text('Open officer workspace'),
+                  ),
                 TextButton(
                   onPressed: () => context.go('/resident/home'),
                   child: const Text('Back to Resident Portal'),

@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:file_saver/file_saver.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -10,7 +12,13 @@ import 'package:uuid/uuid.dart';
 
 import '../../resident/events/kaisa_events_repository.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
+import '../../../shared/organization/kaisa_organization_access.dart';
+import '../invitations/kaisa_org_admin_gate.dart';
 import '../widgets/kaisa_org_admin_page_style.dart';
+
+enum _EventAction { details, roster, scan, edit, publish, cancel }
+
+enum _DayAction { schedule, create }
 
 class KaisaOrgEventsManagementPage extends StatefulWidget {
   const KaisaOrgEventsManagementPage({super.key});
@@ -35,6 +43,19 @@ class _KaisaOrgEventsManagementPageState
   String _search = '';
   String _status = 'All';
   String _sort = 'date';
+  bool _exporting = false;
+  DateTime? _popoverDay;
+
+  KaisaOrgAdminAccessScope? get _access =>
+      KaisaOrgAdminAccessScope.maybeOf(context);
+  bool get _canScan =>
+      _canManage ||
+      (_access?.permissions.contains(KaisaOrgPermissionKeys.attendanceScan) ??
+          false);
+  bool get _canExport =>
+      _canManage ||
+      (_access?.permissions.contains(KaisaOrgPermissionKeys.reportsExport) ??
+          false);
   DateTime _month = DateTime.now();
   int _request = 0;
 
@@ -82,6 +103,7 @@ class _KaisaOrgEventsManagementPageState
       _initialized = true;
       _organizationId = organizationId;
       _events = [];
+      _canManage = false;
       _load();
     }
   }
@@ -128,9 +150,13 @@ class _KaisaOrgEventsManagementPageState
   bool _onDay(Map<String, dynamic> event, DateTime day) {
     final start = _date(event['starts_at']);
     if (start == null) return false;
-    final end = _date(event['ends_at']) ?? start;
+    final end = _date(event['ends_at']);
     final first = DateUtils.dateOnly(start);
-    final last = DateUtils.dateOnly(end);
+    final last = DateUtils.dateOnly(
+      end != null && end.isAfter(start)
+          ? end.subtract(const Duration(microseconds: 1))
+          : start,
+    );
     return !day.isBefore(first) &&
         !day.isAfter(last.isBefore(first) ? first : last);
   }
@@ -146,7 +172,21 @@ class _KaisaOrgEventsManagementPageState
         '${TimeOfDay.fromDateTime(date).format(context)}';
   }
 
-  List<Map<String, dynamic>> get _visibleEvents {
+  String _scheduleLabel(Map<String, dynamic> event) {
+    final start = _date(event['starts_at']);
+    final end = _date(event['ends_at']);
+    if (start == null || end == null || !end.isAfter(start)) {
+      return _stamp(event['starts_at']);
+    }
+    if (DateUtils.isSameDay(start, end)) {
+      return '${_stamp(start)} \u2013 ${TimeOfDay.fromDateTime(end).format(context)}';
+    }
+    return '${_stamp(start)} \u2013 ${_stamp(end)}';
+  }
+
+  List<Map<String, dynamic>> get _visibleEvents => _filteredEvents();
+
+  List<Map<String, dynamic>> _filteredEvents({bool applyRouteFilter = true}) {
     final selectedDate = DateTime.tryParse(_filterDate ?? '');
     final results = _events.where((event) {
       final id = '${event['event_id'] ?? ''}';
@@ -155,8 +195,10 @@ class _KaisaOrgEventsManagementPageState
                   '${event['assembly_venue'] ?? ''} ${event['category'] ?? ''}'
               .toLowerCase()
               .contains(_search.toLowerCase());
-      return (_eventId == null || id == _eventId) &&
-          (selectedDate == null || _onDay(event, selectedDate)) &&
+      return (!applyRouteFilter || _eventId == null || id == _eventId) &&
+          (!applyRouteFilter ||
+              selectedDate == null ||
+              _onDay(event, selectedDate)) &&
           (_status == 'All' || _phase(event) == _status) &&
           matchesText;
     }).toList();
@@ -170,9 +212,7 @@ class _KaisaOrgEventsManagementPageState
       }
       final startA = _date(a['starts_at']) ?? DateTime(9999);
       final startB = _date(b['starts_at']) ?? DateTime(9999);
-      return _sort == 'date'
-          ? startA.compareTo(startB)
-          : startB.compareTo(startA);
+      return startA.compareTo(startB);
     });
     return results;
   }
@@ -183,641 +223,938 @@ class _KaisaOrgEventsManagementPageState
         child: child,
       );
 
-  Widget _metricCard(String title, String value, IconData icon, Color accent) =>
-      _surface(
-        Row(
+  Widget _metricCard(
+    String title,
+    String value,
+    IconData icon,
+    Color accent,
+    String? detail,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      foregroundDecoration: BoxDecoration(
+        border: Border(left: BorderSide(width: 4, color: accent)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: _surface(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(icon, color: accent),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
                     title,
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: colors.onSurfaceVariant,
                       fontSize: 12,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    value,
-                    style: KaisaTypography.data(
-                      TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontSize: 23,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+                Icon(icon, size: 17, color: colors.onSurfaceVariant),
+              ],
+            ),
+            const SizedBox(height: 9),
+            Text(
+              value,
+              style: KaisaTypography.data(
+                TextStyle(
+                  color: colors.onSurface,
+                  fontSize: 27,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
+            if (detail != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                detail,
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11),
+              ),
+            ],
           ],
         ),
-      );
+      ),
+    );
+  }
 
-  Widget _analytics() {
+  int _count(Map<String, dynamic> event, String field) =>
+      int.tryParse('${event[field]}') ?? 0;
+
+  Widget _summary() {
     final colors = Theme.of(context).colorScheme;
     final upcoming = _events
         .where((event) => _phase(event) == 'Upcoming')
         .length;
-    final registrations = _events.fold<int>(
+    final registered = _events.fold(
       0,
-      (total, event) =>
-          total + (int.tryParse('${event['registered'] ?? 0}') ?? 0),
+      (total, event) => total + _count(event, 'registered'),
     );
-    final attendance = _events.fold<int>(
+    final attended = _events.fold(
       0,
-      (total, event) => total + (int.tryParse('${event['present'] ?? 0}') ?? 0),
+      (total, event) => total + _count(event, 'present'),
+    );
+    final ongoing = _events.where((event) => _phase(event) == 'Ongoing').length;
+    final completedWithTracking = _events.where(
+      (event) =>
+          event['attendance_tracking'] == true && _phase(event) == 'Completed',
+    );
+    final expected = completedWithTracking.fold(
+      0,
+      (total, event) => total + _count(event, 'registered'),
+    );
+    final checkIns = completedWithTracking.fold(
+      0,
+      (total, event) => total + _count(event, 'present'),
     );
     final metrics = [
       (
-        'Events',
+        'Total events',
         '${_events.length}',
-        Icons.event_note_outlined,
+        Icons.event_outlined,
         colors.primary,
-      ),
-      ('Upcoming', '$upcoming', Icons.upcoming_outlined, colors.tertiary),
-      (
-        'Registrations',
-        '$registrations',
-        Icons.people_alt_outlined,
-        colors.secondary,
+        null,
       ),
       (
-        'Attendance recorded',
-        '$attendance',
+        'Upcoming & ongoing',
+        '${upcoming + ongoing}',
+        Icons.upcoming_outlined,
+        const Color(0xFFFDBC19),
+        '$upcoming upcoming \u00b7 $ongoing ongoing',
+      ),
+      (
+        'Total registrations',
+        '$registered',
+        Icons.people_outline,
+        colors.primary,
+        null,
+      ),
+      (
+        'Attendance turnout',
+        expected == 0 ? '\u2014' : '${(checkIns * 100 / expected).round()}%',
         Icons.fact_check_outlined,
-        colors.error,
+        colors.primary,
+        '$attended verified check-ins',
       ),
     ];
-    final statuses = ['Upcoming', 'Ongoing', 'Completed', 'Draft', 'Cancelled'];
-    final statusColors = [
-      colors.primary,
-      colors.tertiary,
-      colors.secondary,
-      colors.outline,
-      colors.error,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 760 ? 4 : 2;
+        const gap = 12.0;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final (label, value, icon, accent, detail) in metrics)
+              SizedBox(
+                width: (constraints.maxWidth - gap * (columns - 1)) / columns,
+                child: _metricCard(label, value, icon, accent, detail),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _registrationBreakdown() {
+    final colors = Theme.of(context).colorScheme;
+    final phases = [
+      ('Completed', colors.primary),
+      ('Upcoming', const Color(0xFFFDBC19)),
+      ('Ongoing', colors.tertiary),
+      ('Draft', colors.outlineVariant),
+      ('Cancelled', colors.error),
+      ('Unscheduled', colors.secondary),
+      ('Schedule incomplete', colors.secondary),
     ];
     final counts = [
-      for (final status in statuses)
-        _events.where((event) => _phase(event) == status).length,
+      for (final (phase, color) in phases)
+        (phase, color, _events.where((event) => _phase(event) == phase).length),
     ];
-    final chartEvents = [..._events]
-      ..sort(
-        (a, b) => (int.tryParse('${b['registered'] ?? 0}') ?? 0).compareTo(
-          int.tryParse('${a['registered'] ?? 0}') ?? 0,
-        ),
-      );
-    final topEvents = chartEvents.take(5).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 900
-                ? 4
-                : constraints.maxWidth >= 560
-                ? 2
-                : 1;
-            const gap = 12.0;
-            final cardWidth =
-                (constraints.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (var index = 0; index < metrics.length; index++)
-                  SizedBox(
-                    width: cardWidth,
-                    child: _metricCard(
-                      metrics[index].$1,
-                      metrics[index].$2,
-                      metrics[index].$3,
-                      metrics[index].$4,
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 14),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final chartWidth = constraints.maxWidth >= 900
-                ? (constraints.maxWidth - 14) / 2
-                : constraints.maxWidth;
-            return Wrap(
-              spacing: 14,
-              runSpacing: 14,
+    final top =
+        _events
+            .where(
+              (event) =>
+                  event['registration_mode'] != 'none' &&
+                  _count(event, 'registered') > 0 &&
+                  _count(event, 'capacity') > 0,
+            )
+            .toList()
+          ..sort(
+            (a, b) =>
+                _count(b, 'registered').compareTo(_count(a, 'registered')),
+          );
+    return _surface(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Event status & registration breakdown',
+            style: KaisaTypography.heading(
+              Theme.of(context).textTheme.titleMedium!,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            '${_events.length} organization events',
+            style: TextStyle(color: colors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          if (_events.isNotEmpty) ...[
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SizedBox(
-                  width: chartWidth,
-                  child: _surface(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Event status',
-                          style: KaisaTypography.heading(
-                            TextStyle(
-                              color: colors.onSurface,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                  width: 112,
+                  height: 112,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PieChart(
+                        PieChartData(
+                          sectionsSpace: 2,
+                          centerSpaceRadius: 30,
+                          pieTouchData: PieTouchData(enabled: false),
+                          sections: [
+                            for (final (_, color, count) in counts)
+                              if (count > 0)
+                                PieChartSectionData(
+                                  value: count.toDouble(),
+                                  color: color,
+                                  radius: 22,
+                                  showTitle: false,
+                                ),
+                          ],
                         ),
-                        const SizedBox(height: 8),
-                        if (_events.isEmpty)
-                          const SizedBox(
-                            height: 168,
-                            child: Center(child: Text('No event data yet.')),
-                          )
-                        else
-                          SizedBox(
-                            height: 168,
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: PieChart(
-                                    PieChartData(
-                                      centerSpaceRadius: 38,
-                                      sectionsSpace: 2,
-                                      sections: [
-                                        for (
-                                          var index = 0;
-                                          index < statuses.length;
-                                          index++
-                                        )
-                                          if (counts[index] > 0)
-                                            PieChartSectionData(
-                                              value: counts[index].toDouble(),
-                                              color: statusColors[index],
-                                              radius: 25,
-                                              showTitle: false,
-                                            ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      for (
-                                        var index = 0;
-                                        index < statuses.length;
-                                        index++
-                                      )
-                                        if (counts[index] > 0)
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              vertical: 3,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Container(
-                                                  width: 9,
-                                                  height: 9,
-                                                  decoration: BoxDecoration(
-                                                    color: statusColors[index],
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 7),
-                                                Expanded(
-                                                  child: Text(
-                                                    statuses[index],
-                                                    style: const TextStyle(
-                                                      fontSize: 12,
-                                                    ),
-                                                  ),
-                                                ),
-                                                Text(
-                                                  '${counts[index]}',
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
+                      ),
+                      Text(
+                        '${_events.length}',
+                        style: KaisaTypography.data(
+                          Theme.of(context).textTheme.titleLarge!,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                SizedBox(
-                  width: chartWidth,
-                  child: _surface(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Most registrations',
-                          style: KaisaTypography.heading(
-                            TextStyle(
-                              color: colors.onSurface,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (phase, color, count) in counts)
+                      if (count > 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.circle, size: 9, color: color),
+                              const SizedBox(width: 8),
+                              Text('$phase ($count)'),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        if (topEvents.isEmpty)
-                          const SizedBox(
-                            height: 168,
-                            child: Center(child: Text('No event data yet.')),
-                          )
-                        else
-                          SizedBox(
-                            height: 168,
-                            child: BarChart(
-                              BarChartData(
-                                maxY: math.max(
-                                  1,
-                                  topEvents.fold<int>(
-                                        0,
-                                        (maximum, event) => math.max(
-                                          maximum,
-                                          int.tryParse(
-                                                '${event['registered'] ?? 0}',
-                                              ) ??
-                                              0,
-                                        ),
-                                      ) *
-                                      1.25,
-                                ),
-                                alignment: BarChartAlignment.spaceAround,
-                                gridData: FlGridData(
-                                  show: true,
-                                  drawVerticalLine: false,
-                                  getDrawingHorizontalLine: (_) => FlLine(
-                                    color: colors.outlineVariant,
-                                    strokeWidth: 1,
-                                  ),
-                                ),
-                                borderData: FlBorderData(show: false),
-                                titlesData: FlTitlesData(
-                                  topTitles: const AxisTitles(
-                                    sideTitles: SideTitles(showTitles: false),
-                                  ),
-                                  rightTitles: const AxisTitles(
-                                    sideTitles: SideTitles(showTitles: false),
-                                  ),
-                                  leftTitles: const AxisTitles(
-                                    sideTitles: SideTitles(showTitles: false),
-                                  ),
-                                  bottomTitles: AxisTitles(
-                                    sideTitles: SideTitles(
-                                      showTitles: true,
-                                      reservedSize: 36,
-                                      getTitlesWidget: (value, meta) {
-                                        final index = value.toInt();
-                                        if (index < 0 ||
-                                            index >= topEvents.length) {
-                                          return const SizedBox.shrink();
-                                        }
-                                        final title =
-                                            '${topEvents[index]['title'] ?? 'Event'}';
-                                        return Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: 7,
-                                          ),
-                                          child: Text(
-                                            title.length > 10
-                                                ? '${title.substring(0, 9)}…'
-                                                : title,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontSize: 9),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ),
-                                barGroups: [
-                                  for (
-                                    var index = 0;
-                                    index < topEvents.length;
-                                    index++
-                                  )
-                                    BarChartGroupData(
-                                      x: index,
-                                      barRods: [
-                                        BarChartRodData(
-                                          toY:
-                                              (int.tryParse(
-                                                        '${topEvents[index]['registered'] ?? 0}',
-                                                      ) ??
-                                                      0)
-                                                  .toDouble(),
-                                          width: 22,
-                                          color: colors.primary,
-                                          borderRadius: BorderRadius.circular(
-                                            5,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
               ],
-            );
-          },
-        ),
-      ],
+            ),
+            const Divider(height: 24),
+          ],
+          Text(
+            'Top events by registration',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          if (top.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('No online registrations yet.'),
+            ),
+          for (final event in top.take(3)) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${event['title']}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${_count(event, 'registered')} / ${_count(event, 'capacity')}',
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            LinearProgressIndicator(
+              value: (_count(event, 'registered') / _count(event, 'capacity'))
+                  .clamp(0, 1)
+                  .toDouble(),
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
   Widget _calendarPanel() {
     final colors = Theme.of(context).colorScheme;
     final first = DateTime(_month.year, _month.month);
+    final monthLabel = MaterialLocalizations.of(context).formatMonthYear(first);
     final daysInMonth = DateUtils.getDaysInMonth(_month.year, _month.month);
-    final leadingDays = first.weekday - 1;
+    final leadingDays = first.weekday % 7;
     final weeks = (leadingDays + daysInMonth + 6) ~/ 7;
     final today = DateUtils.dateOnly(DateTime.now());
+    final events = _filteredEvents(applyRouteFilter: false);
     return _surface(
       Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(Icons.calendar_month_outlined, color: colors.primary),
-              const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'Event calendar',
-                  style: KaisaTypography.heading(
-                    TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Event calendar \u2014 $monthLabel',
+                      style: KaisaTypography.heading(
+                        TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface,
+                        ),
+                      ),
                     ),
-                  ),
+                    Text(
+                      'Scheduled barangay and city-wide civic activities',
+                      style: KaisaTypography.body(
+                        TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              IconButton(
-                tooltip: 'Previous month',
-                onPressed: () => _moveMonth(-1),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Text(
-                MaterialLocalizations.of(context).formatMonthYear(first),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              IconButton(
-                tooltip: 'Next month',
-                onPressed: () => _moveMonth(1),
-                icon: const Icon(Icons.chevron_right),
-              ),
+              const SizedBox(width: 8),
+              for (final (step, label, icon) in const [
+                (-1, 'Previous month', Icons.chevron_left),
+                (1, 'Next month', Icons.chevron_right),
+              ]) ...[
+                IconButton.outlined(
+                  tooltip: label,
+                  onPressed: () => _moveMonth(step),
+                  visualDensity: VisualDensity.compact,
+                  style: IconButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    side: BorderSide(color: colors.outlineVariant),
+                  ),
+                  icon: Icon(icon, size: 18),
+                ),
+                if (step == -1) const SizedBox(width: 4),
+              ],
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 16),
           Row(
             children: [
-              for (final day in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+              for (final weekday in const [
+                'Sun',
+                'Mon',
+                'Tue',
+                'Wed',
+                'Thu',
+                'Fri',
+                'Sat',
+              ])
                 Expanded(
                   child: Center(
                     child: Text(
-                      day,
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                      weekday,
+                      style: KaisaTypography.body(
+                        TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 5),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: weeks * 7,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              childAspectRatio: 1.48,
-              crossAxisSpacing: 5,
-              mainAxisSpacing: 5,
-            ),
-            itemBuilder: (context, index) {
-              final dayNumber = index - leadingDays + 1;
-              if (dayNumber < 1 || dayNumber > daysInMonth) {
-                return const SizedBox.shrink();
-              }
-              final day = DateTime(_month.year, _month.month, dayNumber);
-              final matches = _events
-                  .where((event) => _onDay(event, day))
-                  .toList();
-              final isToday = DateUtils.isSameDay(today, day);
-              return Material(
-                color: matches.isEmpty
-                    ? colors.surfaceContainerLow
-                    : colors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(9),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(9),
-                  onTap: () => _showDayEvents(day, matches),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 3,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+          const SizedBox(height: 6),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 392;
+              return Column(
+                children: [
+                  for (var week = 0; week < weeks; week++)
+                    Row(
                       children: [
-                        if (isToday)
-                          Container(
-                            width: 5,
-                            height: 5,
-                            margin: const EdgeInsets.only(right: 4),
-                            decoration: BoxDecoration(
-                              color: colors.primary,
-                              shape: BoxShape.circle,
+                        for (var weekday = 0; weekday < 7; weekday++)
+                          Expanded(
+                            child: _calendarDay(
+                              week * 7 + weekday - leadingDays + 1,
+                              daysInMonth,
+                              today,
+                              events,
+                              compact: compact,
                             ),
                           ),
-                        Text(
-                          '$dayNumber',
-                          style: TextStyle(
-                            color: colors.onSurface,
-                            fontSize: 12,
-                            fontWeight: matches.isNotEmpty || isToday
-                                ? FontWeight.w800
-                                : FontWeight.w400,
-                          ),
-                        ),
-                        if (matches.isNotEmpty) ...[
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.primary,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                '${matches.length}',
-                                style: TextStyle(
-                                  color: colors.onPrimary,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
-                  ),
-                ),
+                ],
               );
             },
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Select a date to view its scheduled events.',
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _showDayEvents(
+  Widget _calendarDay(
+    int dayNumber,
+    int daysInMonth,
+    DateTime today,
+    List<Map<String, dynamic>> events, {
+    required bool compact,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final height = compact ? 44.0 : 63.0;
+    final radius = BorderRadius.circular(6);
+    const margin = EdgeInsets.all(2);
+    if (dayNumber < 1 || dayNumber > daysInMonth) {
+      return Padding(
+        padding: margin,
+        child: SizedBox(
+          height: height,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: radius,
+            ),
+          ),
+        ),
+      );
+    }
+    final day = DateTime(_month.year, _month.month, dayNumber);
+    final matches = events.where((event) => _onDay(event, day)).toList();
+    final hasEvents = matches.isNotEmpty;
+    final isToday = DateUtils.isSameDay(today, day);
+    final selected = day == _popoverDay;
+    final isOngoing =
+        hasEvents && matches.any((event) => _phase(event) == 'Ongoing');
+    final accent = isOngoing ? const Color(0xFFFDBC19) : colors.primary;
+    final badgeTextColor = isOngoing
+        ? const Color(0xFF362600)
+        : colors.onPrimary;
+    final label = MaterialLocalizations.of(context).formatFullDate(day);
+
+    return Padding(
+      padding: margin,
+      child: Builder(
+        builder: (cellContext) => Tooltip(
+          message: '$label, ${matches.length} scheduled',
+          child: Material(
+            key: ValueKey(day),
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(
+                color: selected || isToday
+                    ? colors.primary
+                    : hasEvents
+                    ? accent
+                    : colors.outlineVariant,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            color: hasEvents
+                ? Color.alphaBlend(
+                    accent.withValues(alpha: .10),
+                    colors.surface,
+                  )
+                : colors.surface,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _showDateActions(cellContext, day, matches),
+              child: SizedBox(
+                height: height,
+                child: Padding(
+                  padding: EdgeInsets.all(compact ? 4 : 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '$dayNumber',
+                              style: KaisaTypography.data(
+                                TextStyle(
+                                  fontSize: compact ? 10 : 11,
+                                  height: 1.15,
+                                  color: colors.onSurface,
+                                  fontWeight: hasEvents || isToday
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (selected)
+                            Icon(Icons.circle, size: 6, color: colors.primary),
+                        ],
+                      ),
+                      if (hasEvents)
+                        if (compact)
+                          Icon(Icons.circle, size: 5, color: accent)
+                        else
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: accent,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                matches.length == 1
+                                    ? '${matches.first['title']}'
+                                    : '${matches.length} events',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: KaisaTypography.body(
+                                  TextStyle(
+                                    fontSize: 10,
+                                    height: 1.15,
+                                    fontWeight: FontWeight.w700,
+                                    color: badgeTextColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showDateActions(
+    BuildContext cellContext,
     DateTime day,
     List<Map<String, dynamic>> matches,
   ) async {
-    if (matches.length == 1) {
-      await _showEventDetails(matches.single);
-      return;
-    }
-    final selected = await showDialog<Map<String, dynamic>>(
+    final overlay =
+        Overlay.of(context, rootOverlay: true).context.findRenderObject()!
+            as RenderBox;
+    final cell = cellContext.findRenderObject()! as RenderBox;
+    final origin = cell.localToGlobal(Offset.zero, ancestor: overlay);
+    final title = MaterialLocalizations.of(context).formatFullDate(day);
+    final shortDate = MaterialLocalizations.of(
+      context,
+    ).formatShortMonthDay(day);
+    final colors = Theme.of(context).colorScheme;
+    final secondaryStyle = KaisaTypography.body(
+      TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+    );
+    setState(() => _popoverDay = day);
+    final action = await showGeneralDialog<_DayAction>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(MaterialLocalizations.of(context).formatFullDate(day)),
-        content: SizedBox(
-          width: 500,
-          child: matches.isEmpty
-              ? const Text('No events are scheduled for this date.')
-              : ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final event in matches)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.event_outlined),
-                        title: Text('${event['title'] ?? 'Event'}'),
-                        subtitle: Text(
-                          '${_stamp(event['starts_at'])}\n'
-                          '${event['location'] ?? 'Venue to be announced'}',
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 140),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) => SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = math.min(350.0, constraints.maxWidth - 24);
+            final left = (origin.dx + cell.size.width - width)
+                .clamp(12.0, constraints.maxWidth - width - 12)
+                .toDouble();
+            final top = (origin.dy + cell.size.height + 6)
+                .clamp(
+                  12.0,
+                  math.max(
+                    12.0,
+                    constraints.maxHeight - (150 + matches.length * 62),
+                  ),
+                )
+                .toDouble();
+            return Stack(
+              children: [
+                Positioned(
+                  left: left,
+                  top: top,
+                  width: width,
+                  child: Material(
+                    color: colors.surface,
+                    elevation: 5,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: colors.outlineVariant),
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: math.max(
+                          60.0,
+                          constraints.maxHeight - top - 12,
                         ),
-                        isThreeLine: true,
-                        onTap: () => Navigator.pop(dialogContext, event),
                       ),
-                  ],
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(15),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    title,
+                                    style: KaisaTypography.heading(
+                                      const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Close date actions',
+                                  onPressed: () => Navigator.pop(dialogContext),
+                                  icon: const Icon(Icons.close, size: 18),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              matches.isEmpty
+                                  ? 'No scheduled events'
+                                  : '${matches.length} scheduled ${matches.length == 1 ? 'event' : 'events'}',
+                              style: secondaryStyle,
+                            ),
+                            for (final event in matches) ...[
+                              const SizedBox(height: 8),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${event['title'] ?? 'Event'}',
+                                        style: KaisaTypography.heading(
+                                          const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        _scheduleLabel(event),
+                                        style: secondaryStyle,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                if (matches.isNotEmpty)
+                                  OutlinedButton.icon(
+                                    onPressed: () => Navigator.pop(
+                                      dialogContext,
+                                      _DayAction.schedule,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.visibility_outlined,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      'View day schedule',
+                                      style: KaisaTypography.body(
+                                        const TextStyle(),
+                                      ),
+                                    ),
+                                  ),
+                                if (_canManage && !_busy)
+                                  FilledButton.icon(
+                                    onPressed: () => Navigator.pop(
+                                      dialogContext,
+                                      _DayAction.create,
+                                    ),
+                                    icon: const Icon(Icons.add, size: 16),
+                                    label: Text(
+                                      'Add event on $shortDate',
+                                      style: KaisaTypography.body(
+                                        const TextStyle(),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _popoverDay = null);
+    if (action == _DayAction.create) {
+      await _editEvent(onDay: day);
+    } else if (action == _DayAction.schedule) {
+      await _showDaySchedule(day, matches);
+    }
+  }
+
+  Future<void> _showDaySchedule(
+    DateTime day,
+    List<Map<String, dynamic>> matches,
+  ) async {
+    final result = await showDialog<(_EventAction, Map<String, dynamic>)>(
+      context: context,
+      builder: (dialogContext) => _EventDialog(
+        title: MaterialLocalizations.of(context).formatFullDate(day),
+        subtitle:
+            '${matches.length} scheduled ${matches.length == 1 ? 'event' : 'events'}',
+        width: 760,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final event in matches)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _eventCard(
+                  event,
+                  compact: true,
+                  onAction: (action) {
+                    Navigator.pop(dialogContext, (action, event));
+                  },
+                ),
+              ),
+          ],
         ),
         actions: [
-          TextButton(
+          if (_canManage && !_busy)
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, (
+                _EventAction.edit,
+                const <String, dynamic>{},
+              )),
+              icon: const Icon(Icons.add),
+              label: const Text('Add event'),
+            ),
+          if (_canExport)
+            OutlinedButton.icon(
+              onPressed: () => _exportSchedule(
+                matches,
+                'KAISA_day_schedule_${day.toIso8601String().split('T').first}',
+              ),
+              icon: const Icon(Icons.file_download_outlined),
+              label: const Text('Export day sheet'),
+            ),
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
           ),
         ],
       ),
     );
-    if (selected != null && mounted) await _showEventDetails(selected);
+    if (result == null || !mounted) return;
+    final (action, event) = result;
+    if (event.isEmpty) {
+      await _editEvent(onDay: day);
+    } else {
+      await _runEventAction(action, event);
+    }
   }
 
-  Widget _eventCard(Map<String, dynamic> event) {
+  bool _eventCanScan(Map<String, dynamic> event) =>
+      _canScan &&
+      event['attendance_tracking'] == true &&
+      event['status'] == 'published';
+
+  void _openScanner([Map<String, dynamic>? event]) {
+    final organizationId = _organizationId;
+    if (!_canScan || organizationId == null) return;
+    final eventId = event?['event_id']?.toString();
+    context.go(
+      Uri(
+        path: '/organization-admin/attendance',
+        queryParameters: {
+          'organizationId': organizationId,
+          'eventId': ?eventId,
+        },
+      ).toString(),
+    );
+  }
+
+  bool _canPublish(Map<String, dynamic> event) =>
+      _canManage &&
+      event['status'] == 'draft' &&
+      (_date(event['starts_at'])?.isAfter(DateTime.now()) ?? false);
+
+  Future<void> _runEventAction(
+    _EventAction action,
+    Map<String, dynamic> event,
+  ) async {
+    switch (action) {
+      case _EventAction.details:
+        await _showEventDetails(event);
+      case _EventAction.roster:
+        await _showRoster(event);
+      case _EventAction.scan:
+        if (_eventCanScan(event)) _openScanner(event);
+      case _EventAction.edit:
+        await _editEvent(original: event);
+      case _EventAction.publish:
+        await _confirmPublish(event);
+      case _EventAction.cancel:
+        await _cancelEvent(event);
+    }
+  }
+
+  Future<void> _exportSchedule(
+    List<Map<String, dynamic>> events,
+    String filename,
+  ) async {
+    if (!_canExport || _exporting || events.isEmpty) return;
+    setState(() => _exporting = true);
+    try {
+      String csvCell(Object? value) {
+        final text = value?.toString() ?? '';
+        final safe = RegExp(r'^[\s]*[=+\-@]').hasMatch(text) ? "'$text" : text;
+        return '"${safe.replaceAll('"', '""')}"';
+      }
+
+      final csv = [
+        [
+          'Event',
+          'Status',
+          'Starts (UTC)',
+          'Ends (UTC)',
+          'Venue',
+          'Registered',
+          'Check-ins',
+        ],
+        for (final event in events)
+          [
+            event['title'],
+            _phase(event),
+            event['starts_at'],
+            event['ends_at'],
+            event['location'],
+            _count(event, 'registered'),
+            _count(event, 'present'),
+          ],
+      ].map((row) => row.map(csvCell).join(',')).join('\r\n');
+      await FileSaver.instance.saveFile(
+        name: filename,
+        bytes: utf8.encode('\uFEFF$csv'),
+        fileExtension: 'csv',
+        mimeType: MimeType.csv,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Schedule exported.')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not export the schedule.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Widget _eventCard(
+    Map<String, dynamic> event, {
+    bool compact = false,
+    ValueChanged<_EventAction>? onAction,
+  }) {
     final colors = Theme.of(context).colorScheme;
     final phase = _phase(event);
-    final coverPath = event['cover_image_path']?.toString();
-    final coverUrl = KaisaEventsRepository.instance.coverImageUrl(coverPath);
-    final registrationCount = int.tryParse('${event['registered'] ?? 0}') ?? 0;
-    final capacity = int.tryParse('${event['capacity'] ?? 0}') ?? 0;
-    final isDraft = event['status'] == 'draft';
+    final registered = _count(event, 'registered');
+    final capacity = _count(event, 'capacity');
+    final acceptsRegistration =
+        event['registration_mode'] != 'none' && capacity > 0;
+    final draft = event['status'] == 'draft';
+    void act(_EventAction action) {
+      if (onAction != null) {
+        onAction(action);
+      } else {
+        _runEventAction(action, event);
+      }
+    }
 
     return _surface(
       Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              height: 145,
-              width: double.infinity,
-              child: coverUrl == null
-                  ? DecoratedBox(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            KaisaResidentDesign.forest,
-                            Color(0xFF2C8053),
-                          ],
-                        ),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.event_available_outlined,
-                          color: Colors.white,
-                          size: 44,
-                        ),
-                      ),
-                    )
-                  : Image.network(
-                      coverUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const Center(
-                        child: Icon(Icons.broken_image_outlined, size: 38),
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Chip(visualDensity: VisualDensity.compact, label: Text(phase)),
-              if (event['category'] != null)
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text('${event['category']}'),
+          if (!compact) ...[
+            Stack(
+              children: [
+                _EventCover(
+                  path: event['cover_image_path']?.toString(),
+                  height: 155,
                 ),
-            ],
-          ),
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  right: 10,
+                  child: Align(
+                    alignment: AlignmentDirectional.topStart,
+                    child: _EventStatusBadge(
+                      phase: phase,
+                      category: event['category']?.toString(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
+          if (compact) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _EventStatusBadge(
+                phase: phase,
+                category: event['category']?.toString(),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           Text(
             '${event['title'] ?? 'Event'}',
             maxLines: 2,
@@ -825,68 +1162,78 @@ class _KaisaOrgEventsManagementPageState
             style: KaisaTypography.heading(
               TextStyle(
                 color: colors.onSurface,
-                fontSize: 18,
+                fontSize: 19,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
-          const SizedBox(height: 5),
-          Text(
-            '${event['description'] ?? ''}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
-          ),
           const SizedBox(height: 10),
-          _eventMetadata(Icons.schedule_outlined, _stamp(event['starts_at'])),
-          const SizedBox(height: 5),
+          _eventMetadata(Icons.schedule_outlined, _scheduleLabel(event)),
+          const SizedBox(height: 6),
           _eventMetadata(
             Icons.place_outlined,
-            '${event['assembly_venue'] ?? ''}'.trim().isEmpty
-                ? '${event['location'] ?? 'Venue to be announced'}'
-                : '${event['assembly_venue']}',
+            '${event['location'] ?? 'Venue to be announced'}',
           ),
-          const Divider(height: 20),
+          if (compact &&
+              '${event['contact_name'] ?? ''}'.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            _eventMetadata(Icons.person_outline, '${event['contact_name']}'),
+          ],
+          const SizedBox(height: 12),
           Wrap(
-            spacing: 16,
-            runSpacing: 8,
+            spacing: 14,
+            runSpacing: 5,
             children: [
-              _eventStatistic(
-                Icons.people_outline_rounded,
-                '$registrationCount registered',
-              ),
-              _eventStatistic(
-                Icons.event_seat_outlined,
-                event['registration_mode'] == 'none'
-                    ? 'Open participation'
-                    : '$capacity capacity',
+              Text(
+                acceptsRegistration
+                    ? '$registered / $capacity registered'
+                    : 'No online registration',
               ),
               if (event['attendance_tracking'] == true)
-                _eventStatistic(
-                  Icons.fact_check_outlined,
-                  '${event['present'] ?? 0} attended',
+                Text(
+                  '${_count(event, 'present')} checked in',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          if (acceptsRegistration) ...[
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: (registered / capacity).clamp(0, 1).toDouble(),
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ],
+          const Divider(height: 22),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              OutlinedButton.icon(
-                onPressed: () => _showEventDetails(event),
-                icon: const Icon(Icons.info_outline),
-                label: const Text('Details'),
+              OutlinedButton(
+                onPressed: () => act(_EventAction.details),
+                child: const Text('Details'),
               ),
-              if (_canManage && isDraft)
-                FilledButton.tonalIcon(
-                  onPressed: _busy ? null : () => _editEvent(event),
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit draft'),
-                ),
-              if (_canManage && isDraft && phase == 'Upcoming')
+              if (_canManage && !draft && event['registration_mode'] != 'none')
                 TextButton(
-                  onPressed: _busy ? null : () => _publishDraft(event),
+                  onPressed: () => act(_EventAction.roster),
+                  child: const Text('View roster'),
+                ),
+              if (_eventCanScan(event))
+                TextButton.icon(
+                  onPressed: () => act(_EventAction.scan),
+                  icon: const Icon(Icons.qr_code_scanner, size: 16),
+                  label: const Text('QR scanner'),
+                ),
+              if (_canManage && draft)
+                TextButton(
+                  onPressed: _busy ? null : () => act(_EventAction.edit),
+                  child: const Text('Edit draft'),
+                ),
+              if (_canPublish(event))
+                FilledButton.tonal(
+                  onPressed: _busy ? null : () => act(_EventAction.publish),
                   child: const Text('Publish'),
                 ),
             ],
@@ -898,42 +1245,30 @@ class _KaisaOrgEventsManagementPageState
 
   Widget _eventMetadata(IconData icon, String text) => Row(
     children: [
-      Icon(
-        icon,
-        size: 16,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
       const SizedBox(width: 7),
       Expanded(
         child: Text(
           text,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
-          ),
+          style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
     ],
   );
 
-  Widget _eventStatistic(IconData icon, String label) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 15, color: Theme.of(context).colorScheme.primary),
-      const SizedBox(width: 5),
-      Text(label, style: const TextStyle(fontSize: 12)),
-    ],
-  );
-
-  Future<void> _editEvent([Map<String, dynamic>? original]) async {
+  Future<void> _editEvent({
+    Map<String, dynamic>? original,
+    DateTime? onDay,
+  }) async {
     if (!_canManage || _busy) return;
     final organizationId = _organizationId;
     if (organizationId == null) return;
     final draft = await showDialog<_EventDraft>(
       context: context,
-      builder: (_) => _EventComposer(original: original),
+      barrierDismissible: false,
+      builder: (_) => _EventComposer(original: original, onDay: onDay),
     );
     if (!mounted || draft == null || organizationId != _organizationId) return;
 
@@ -1037,7 +1372,10 @@ class _KaisaOrgEventsManagementPageState
   Future<void> _publishDraft(Map<String, dynamic> event) async {
     final organizationId = _organizationId;
     final eventId = event['event_id']?.toString();
-    if (!_canManage || _busy || organizationId == null || eventId == null) {
+    if (!_canPublish(event) ||
+        _busy ||
+        organizationId == null ||
+        eventId == null) {
       return;
     }
     setState(() => _busy = true);
@@ -1062,41 +1400,69 @@ class _KaisaOrgEventsManagementPageState
     }
   }
 
+  Future<void> _confirmPublish(Map<String, dynamic> event) async {
+    if (!_canPublish(event) || _busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => _EventDialog(
+        title: 'Publish event?',
+        body: Text('"${event['title']}" will appear in the Resident Portal.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Back'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Publish event'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && confirmed == true) await _publishDraft(event);
+  }
+
   Future<void> _showEventDetails(Map<String, dynamic> event) async {
-    final organizationId = _organizationId;
-    final eventId = event['event_id']?.toString();
-    List<Map<String, dynamic>> registrations = [];
-    String? registrationsError;
-    if (_canManage && organizationId != null && eventId != null) {
-      try {
-        final result = await _client.rpc(
-          'kaisa_admin_event_registrations',
-          params: {'p_organization_id': organizationId, 'p_event_id': eventId},
-        );
-        registrations = (result as List)
-            .map((row) => Map<String, dynamic>.from(row as Map))
-            .toList();
-      } catch (error) {
-        registrationsError = error.toString();
-      }
-    }
-    if (!mounted) return;
-    final action = await showDialog<String>(
+    final action = await showDialog<_EventAction>(
       context: context,
       builder: (_) => _EventDetails(
         event: event,
         phase: _phase(event),
+        starts: _stamp(event['starts_at']),
+        ends: _stamp(event['ends_at']),
+        registrationOpens: _stamp(event['registration_opens_at']),
+        registrationCloses: _stamp(event['registration_closes_at']),
         canManage: _canManage,
-        registrations: registrations,
-        registrationsError: registrationsError,
+        canPublish: _canPublish(event),
+        canScan: _eventCanScan(event),
       ),
     );
-    if (!mounted || action == null || !_canManage) return;
-    if (action == 'edit') {
-      await _editEvent(event);
-    } else if (action == 'cancel') {
-      await _cancelEvent(event);
-    }
+    if (mounted && action != null) await _runEventAction(action, event);
+  }
+
+  Future<void> _showRoster(Map<String, dynamic> event) async {
+    final organizationId = _organizationId;
+    final eventId = event['event_id']?.toString();
+    if (!_canManage || organizationId == null || eventId == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _EventRoster(
+        event: event,
+        formatDate: _stamp,
+        load: () async {
+          final rows = await _client.rpc(
+            'kaisa_admin_event_registrations',
+            params: {
+              'p_organization_id': organizationId,
+              'p_event_id': eventId,
+            },
+          );
+          return (rows as List)
+              .map((row) => Map<String, dynamic>.from(row as Map))
+              .toList();
+        },
+      ),
+    );
   }
 
   Future<void> _cancelEvent(Map<String, dynamic> event) async {
@@ -1136,9 +1502,8 @@ class _KaisaOrgEventsManagementPageState
     }
   }
 
-  Widget _fixedFilters(double maxWidth) {
-    final colors = Theme.of(context).colorScheme;
-    final statuses = [
+  Widget _fixedFilters() {
+    const statuses = [
       'All',
       'Upcoming',
       'Ongoing',
@@ -1146,63 +1511,60 @@ class _KaisaOrgEventsManagementPageState
       'Draft',
       'Cancelled',
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _searchController,
-          onChanged: (value) => setState(() => _search = value.trim()),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: 'Search events or venue',
-            suffixIcon: _search.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Clear search',
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => _search = '');
-                    },
-                    icon: const Icon(Icons.close),
+    return _surface(
+      LayoutBuilder(
+        builder: (context, constraints) {
+          return Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: constraints.maxWidth < 680 ? constraints.maxWidth : 280,
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _search = value.trim()),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: 'Search events or venues',
+                    suffixIcon: _search.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _search = '');
+                            },
+                            icon: const Icon(Icons.close),
+                          ),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
                   ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Icon(Icons.filter_list, size: 18, color: colors.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final status in statuses)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 7),
-                        child: ChoiceChip(
-                          label: Text(status),
-                          selected: _status == status,
-                          onSelected: (_) => setState(() => _status = status),
-                        ),
-                      ),
-                  ],
                 ),
               ),
-            ),
-            if (maxWidth >= 520) ...[
-              const SizedBox(width: 10),
-              const Icon(Icons.sort, size: 18),
-              const SizedBox(width: 5),
+              DropdownButton<String>(
+                value: _status,
+                icon: const Icon(Icons.expand_more),
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final status in statuses)
+                    DropdownMenuItem(
+                      value: status,
+                      child: Text(status == 'All' ? 'All statuses' : status),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _status = value);
+                },
+              ),
               DropdownButton<String>(
                 value: _sort,
                 underline: const SizedBox.shrink(),
                 items: const [
-                  DropdownMenuItem(value: 'date', child: Text('Date')),
+                  DropdownMenuItem(value: 'date', child: Text('Soonest first')),
                   DropdownMenuItem(
                     value: 'registrations',
-                    child: Text('Registrations'),
+                    child: Text('Most registered'),
                   ),
                 ],
                 onChanged: (value) {
@@ -1210,27 +1572,10 @@ class _KaisaOrgEventsManagementPageState
                 },
               ),
             ],
-          ],
-        ),
-        if (maxWidth < 520)
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: DropdownButton<String>(
-              value: _sort,
-              underline: const SizedBox.shrink(),
-              items: const [
-                DropdownMenuItem(value: 'date', child: Text('Sort by date')),
-                DropdownMenuItem(
-                  value: 'registrations',
-                  child: Text('Sort by registrations'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _sort = value);
-              },
-            ),
-          ),
-      ],
+          );
+        },
+      ),
+      padding: const EdgeInsets.all(12),
     );
   }
 
@@ -1256,10 +1601,29 @@ class _KaisaOrgEventsManagementPageState
     return ListView(
       padding: const EdgeInsets.only(top: 4, bottom: 32),
       children: [
-        _analytics(),
-        const SizedBox(height: 14),
-        _calendarPanel(),
-        const SizedBox(height: 20),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final desktop = constraints.maxWidth >= 750;
+            return Column(
+              children: [
+                _summary(),
+                const SizedBox(height: 16),
+                if (desktop)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 6, child: _calendarPanel()),
+                      const SizedBox(width: 16),
+                      Expanded(flex: 4, child: _registrationBreakdown()),
+                    ],
+                  )
+                else
+                  _calendarPanel(),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
@@ -1302,11 +1666,7 @@ class _KaisaOrgEventsManagementPageState
         else
           LayoutBuilder(
             builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 1080
-                  ? 3
-                  : constraints.maxWidth >= 680
-                  ? 2
-                  : 1;
+              final columns = constraints.maxWidth >= 680 ? 2 : 1;
               const gap = 14.0;
               final cardWidth =
                   (constraints.maxWidth - gap * (columns - 1)) / columns;
@@ -1351,25 +1711,54 @@ class _KaisaOrgEventsManagementPageState
                           section: 'Community Operations',
                           title: 'Events Management',
                           subtitle:
-                              'Plan, publish and manage community activities.',
-                          trailing: Wrap(
-                            spacing: 8,
-                            children: [
-                              IconButton(
-                                tooltip: 'Refresh events',
-                                onPressed: _loading ? null : _load,
-                                icon: const Icon(Icons.refresh),
-                              ),
-                              if (_canManage)
-                                FilledButton.icon(
-                                  onPressed: _busy ? null : () => _editEvent(),
-                                  icon: const Icon(Icons.add),
-                                  label: const Text('Create event'),
+                              'Plan, publish, and manage community activities across Cavite City.',
+                          trailing: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 360),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              alignment: WrapAlignment.end,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Refresh events',
+                                  onPressed: _loading ? null : _load,
+                                  icon: const Icon(Icons.refresh),
                                 ),
-                            ],
+                                if (_canExport)
+                                  OutlinedButton.icon(
+                                    onPressed:
+                                        _loading ||
+                                            _exporting ||
+                                            _visibleEvents.isEmpty
+                                        ? null
+                                        : () => _exportSchedule(
+                                            _visibleEvents,
+                                            'KAISA_event_schedule',
+                                          ),
+                                    icon: const Icon(
+                                      Icons.file_download_outlined,
+                                    ),
+                                    label: const Text('Export schedule'),
+                                  ),
+                                if (_canScan)
+                                  OutlinedButton.icon(
+                                    onPressed: () => _openScanner(),
+                                    icon: const Icon(Icons.qr_code_scanner),
+                                    label: const Text('QR attendance'),
+                                  ),
+                                if (_canManage)
+                                  FilledButton.icon(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _editEvent(),
+                                    icon: const Icon(Icons.add),
+                                    label: const Text('Create event'),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                        _fixedFilters(constraints.maxWidth),
+                        _fixedFilters(),
                         const SizedBox(height: 8),
                         Expanded(child: _content()),
                       ],
@@ -1414,29 +1803,28 @@ class _RegistrationFieldDraft {
   factory _RegistrationFieldDraft.fromJson(Map<String, dynamic> json) =>
       _RegistrationFieldDraft(
         id: '${json['id']}',
-        label: TextEditingController(text: '${json['label'] ?? ''}'),
+        label: '${json['label'] ?? ''}',
         type: '${json['type'] ?? 'short_text'}',
         required: json['required'] == true,
       );
 
   final String id;
-  final TextEditingController label;
-  String type;
-  bool required;
+  final String label;
+  final String type;
+  final bool required;
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'label': label.text.trim(),
+    'label': label,
     'type': type,
     'required': required,
   };
-
-  void dispose() => label.dispose();
 }
 
 class _EventComposer extends StatefulWidget {
-  const _EventComposer({this.original});
+  const _EventComposer({this.original, this.onDay});
   final Map<String, dynamic>? original;
+  final DateTime? onDay;
 
   @override
   State<_EventComposer> createState() => _EventComposerState();
@@ -1478,6 +1866,10 @@ class _EventComposerState extends State<_EventComposer> {
     super.initState();
     final event = widget.original ?? <String, dynamic>{};
     final now = DateTime.now();
+    final day = widget.onDay;
+    final selectedStart = day == null
+        ? now.add(const Duration(days: 1))
+        : DateTime(day.year, day.month, day.day, 9);
     for (final key in [
       'title',
       'description',
@@ -1491,15 +1883,25 @@ class _EventComposerState extends State<_EventComposer> {
     ]) {
       _fields[key] = TextEditingController(text: event[key]?.toString() ?? '');
     }
+    final previousInstructions = _value('instructions');
+    _fields['instructions']!.text = previousInstructions
+        .replaceFirst(
+          RegExp(
+            r'(?:^|\n\n)Attendance requirements: QR attendance is (?:not )?enabled for this event\.$',
+          ),
+          '',
+        )
+        .replaceFirst(RegExp(r'^Important instructions:\s*'), '');
     _startsAt =
-        DateTime.tryParse('${event['starts_at']}')?.toLocal() ??
-        now.add(const Duration(days: 1));
+        DateTime.tryParse('${event['starts_at']}')?.toLocal() ?? selectedStart;
     _endsAt =
         DateTime.tryParse('${event['ends_at']}')?.toLocal() ??
         _startsAt.add(const Duration(hours: 2));
     _registrationOpensAt =
         DateTime.tryParse('${event['registration_opens_at']}')?.toLocal() ??
-        now;
+        (now.isBefore(_startsAt)
+            ? now
+            : _startsAt.subtract(const Duration(days: 1)));
     _registrationClosesAt =
         DateTime.tryParse('${event['registration_closes_at']}')?.toLocal() ??
         _startsAt;
@@ -1521,9 +1923,6 @@ class _EventComposerState extends State<_EventComposer> {
   void dispose() {
     for (final controller in _fields.values) {
       controller.dispose();
-    }
-    for (final field in _registrationFields) {
-      field.dispose();
     }
     super.dispose();
   }
@@ -1642,8 +2041,7 @@ class _EventComposerState extends State<_EventComposer> {
     if (_value('title').length < 3 ||
         _value('description').isEmpty ||
         _value('objectives').isEmpty ||
-        _value('location').isEmpty ||
-        _value('assembly_venue').isEmpty) {
+        _value('location').isEmpty) {
       return 'Complete the event title, description, objectives, and venue details.';
     }
     if (!_endsAt.isAfter(_startsAt)) {
@@ -1661,9 +2059,6 @@ class _EventComposerState extends State<_EventComposer> {
       if (_registrationFields.length > 12) {
         return 'A registration form can have up to 12 questions.';
       }
-      if (_registrationFields.any((field) => field.label.text.trim().isEmpty)) {
-        return 'Enter a label for each registration question.';
-      }
     }
     if (_value('contact_name').length > 120 ||
         _value('contact_email').length > 254 ||
@@ -1675,6 +2070,12 @@ class _EventComposerState extends State<_EventComposer> {
 
   bool _continueStep() {
     if (!(_formKey.currentState?.validate() ?? true)) return false;
+    if (_step == 1 && !_endsAt.isAfter(_startsAt)) {
+      setState(
+        () => _warning = 'The event end time must be after its start time.',
+      );
+      return false;
+    }
     if (_step == 2 && _registrationMode == 'instant') {
       if (int.tryParse(_value('capacity')) == null ||
           int.parse(_value('capacity')) < 1) {
@@ -1684,12 +2085,6 @@ class _EventComposerState extends State<_EventComposer> {
       if (!_registrationClosesAt.isAfter(_registrationOpensAt) ||
           _registrationClosesAt.isAfter(_startsAt)) {
         setState(() => _warning = 'Choose a valid registration window.');
-        return false;
-      }
-      if (_registrationFields.any((field) => field.label.text.trim().isEmpty)) {
-        setState(
-          () => _warning = 'Add a label to every registration question.',
-        );
         return false;
       }
     }
@@ -1737,122 +2132,81 @@ class _EventComposerState extends State<_EventComposer> {
     }
   }
 
-  void _addRegistrationField() {
-    if (_registrationFields.length >= 12) return;
+  Future<void> _editQuestion([int? index]) async {
+    if (index == null && _registrationFields.length >= 12) return;
+    final question = await showDialog<_RegistrationFieldDraft>(
+      context: context,
+      builder: (_) => _RegistrationQuestionDialog(
+        original: index == null ? null : _registrationFields[index],
+      ),
+    );
+    if (question == null || !mounted) return;
     setState(() {
-      _registrationFields.add(
-        _RegistrationFieldDraft(
-          id: 'field_${Uuid().v4().replaceAll('-', '')}',
-          label: TextEditingController(),
-          type: 'short_text',
-          required: true,
-        ),
-      );
+      if (index == null) {
+        _registrationFields.add(question);
+      } else {
+        _registrationFields[index] = question;
+      }
     });
   }
 
-  void _removeRegistrationField(_RegistrationFieldDraft field) {
-    setState(() => _registrationFields.remove(field));
-    field.dispose();
-  }
-
-  List<Widget> _registrationBuilder() {
-    final colors = Theme.of(context).colorScheme;
-    if (_registrationMode == 'none') {
-      return [
-        const Text(
-          'Online registration is turned off. Residents can still view event details.',
-        ),
-      ];
-    }
-    return [
-      const Text(
-        'Add the information residents must submit when registering. Responses are visible only to this organization’s admins.',
-      ),
-      const SizedBox(height: 10),
-      for (var index = 0; index < _registrationFields.length; index++)
-        Card(
-          color: colors.surfaceContainerLow,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                TextFormField(
-                  controller: _registrationFields[index].label,
-                  decoration: InputDecoration(
-                    labelText: 'Question ${index + 1}',
-                    hintText: 'e.g. Full name or reason for joining',
-                    border: const OutlineInputBorder(),
-                  ),
-                  validator: (value) =>
-                      (value?.trim().isEmpty ?? true) ? 'Required' : null,
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _registrationFields[index].type,
-                        decoration: const InputDecoration(
-                          labelText: 'Answer type',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'short_text',
-                            child: Text('Short answer'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'long_text',
-                            child: Text('Long answer'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'yes_no',
-                            child: Text('Yes / No'),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(
-                              () => _registrationFields[index].type = value,
-                            );
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: 'Remove question',
-                      onPressed: () =>
-                          _removeRegistrationField(_registrationFields[index]),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  ],
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Required'),
-                  value: _registrationFields[index].required,
-                  onChanged: (value) => setState(
-                    () => _registrationFields[index].required = value,
-                  ),
-                ),
-              ],
-            ),
+  List<Widget> _registrationBuilder() => [
+    const Divider(height: 28),
+    Text(
+      'Registration questions',
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+    if (_registrationFields.isEmpty) const Text('No additional questions.'),
+    for (var index = 0; index < _registrationFields.length; index++) ...[
+      const SizedBox(height: 6),
+      Material(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(8),
+        child: ListTile(
+          leading: const Icon(Icons.notes_outlined),
+          title: Text(_registrationFields[index].label),
+          subtitle: Text(
+            '${_registrationTypes[_registrationFields[index].type] ?? 'Answer'} \u2022 '
+            '${_registrationFields[index].required ? 'Required' : 'Optional'}',
+          ),
+          onTap: () => _editQuestion(index),
+          trailing: IconButton(
+            tooltip: 'Remove question ${index + 1}',
+            onPressed: () =>
+                setState(() => _registrationFields.removeAt(index)),
+            icon: const Icon(Icons.close),
           ),
         ),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: OutlinedButton.icon(
-          onPressed: _registrationFields.length >= 12
-              ? null
-              : _addRegistrationField,
-          icon: const Icon(Icons.add),
-          label: const Text('Add form question'),
-        ),
       ),
-    ];
-  }
+    ],
+    const SizedBox(height: 10),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: OutlinedButton.icon(
+        onPressed: _registrationFields.length >= 12
+            ? null
+            : () => _editQuestion(),
+        icon: const Icon(Icons.add),
+        label: const Text('Add form question'),
+      ),
+    ),
+  ];
+
+  Widget _twoColumns(Widget first, Widget second) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth < 490
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [first, second],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: first),
+              const SizedBox(width: 12),
+              Expanded(child: second),
+            ],
+          ),
+  );
 
   List<Widget> _stepContent() {
     switch (_step) {
@@ -1873,20 +2227,32 @@ class _EventComposerState extends State<_EventComposer> {
             'Bayanihan objectives and community benefit',
             lines: 3,
           ),
-          _input('contact_name', 'Organizer contact name', required: false),
-          _input(
-            'contact_email',
-            'Organizer contact email',
-            required: false,
-            keyboardType: TextInputType.emailAddress,
+          _twoColumns(
+            _input(
+              'contact_name',
+              'Organizer name (optional)',
+              required: false,
+            ),
+            _input(
+              'contact_email',
+              'Organizer email (optional)',
+              required: false,
+              keyboardType: TextInputType.emailAddress,
+            ),
           ),
         ];
       case 1:
         return [
-          _dateField('Event starts', _startsAt, (value) => _startsAt = value),
-          _dateField('Event ends', _endsAt, (value) => _endsAt = value),
+          _twoColumns(
+            _dateField('Event starts', _startsAt, (value) => _startsAt = value),
+            _dateField('Event ends', _endsAt, (value) => _endsAt = value),
+          ),
           _input('location', 'Venue / meeting location'),
-          _input('assembly_venue', 'Assembly venue', lines: 2),
+          _input(
+            'assembly_venue',
+            'Assembly point (optional)',
+            required: false,
+          ),
         ];
       case 2:
         return [
@@ -1916,8 +2282,7 @@ class _EventComposerState extends State<_EventComposer> {
             ),
             const SizedBox(height: 5),
             ..._registrationBuilder(),
-          ] else
-            ..._registrationBuilder(),
+          ],
         ];
       case 3:
         final imageUrl = KaisaEventsRepository.instance.coverImageUrl(
@@ -2005,47 +2370,41 @@ class _EventComposerState extends State<_EventComposer> {
           ),
         ];
       default:
+        final online = _registrationMode == 'instant';
         return [
           Text(
             _value('title'),
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            style: KaisaTypography.heading(
+              Theme.of(context).textTheme.headlineSmall!,
+            ),
           ),
           const SizedBox(height: 8),
           Text(_value('description')),
-          const Divider(height: 24),
-          Text('Bayanihan objectives: ${_value('objectives')}'),
-          const SizedBox(height: 8),
-          Text('Schedule: ${_stamp(_startsAt)} – ${_stamp(_endsAt)}'),
-          Text('Venue: ${_value('location')}'),
-          Text('Assembly venue: ${_value('assembly_venue')}'),
-          Text('Audience: $_audience'),
-          Text(
-            _registrationMode == 'none'
-                ? 'Registration: Not required'
-                : 'Registration capacity: ${_value('capacity')}',
-          ),
-          if (_registrationMode == 'instant') ...[
+          const SizedBox(height: 14),
+          _reviewSection('Schedule & venue', Icons.event_outlined, [
+            Text('${_stamp(_startsAt)} \u2013 ${_stamp(_endsAt)}'),
+            Text(_value('location')),
+            if (_value('assembly_venue').isNotEmpty)
+              Text(_value('assembly_venue')),
+          ]),
+          const SizedBox(height: 10),
+          _reviewSection('Registration & attendance', Icons.how_to_reg_outlined, [
+            Text(_audience),
             Text(
-              'Registration window: ${_stamp(_registrationOpensAt)} – '
-              '${_stamp(_registrationClosesAt)}',
+              online
+                  ? '${_value('capacity')} places available'
+                  : 'No online registration',
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Resident form questions',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-            if (_registrationFields.isEmpty)
-              const Text('No additional questions.')
-            else
+            if (online)
+              Text(
+                '${_stamp(_registrationOpensAt)} \u2013 ${_stamp(_registrationClosesAt)}',
+              ),
+            if (online && _registrationFields.isNotEmpty)
               for (final field in _registrationFields)
-                Text(
-                  '• ${field.label.text.trim().isEmpty ? 'Untitled question' : field.label.text.trim()}'
-                  '${field.required ? ' (required)' : ''}',
-                ),
-          ],
-          const SizedBox(height: 8),
-          Text('QR attendance: ${_trackAttendance ? 'Enabled' : 'Disabled'}'),
-          const Divider(height: 24),
+                Text('${field.label}${field.required ? ' (required)' : ''}'),
+            Text('QR attendance ${_trackAttendance ? 'enabled' : 'disabled'}'),
+          ]),
+          const SizedBox(height: 10),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: _agreed,
@@ -2057,6 +2416,29 @@ class _EventComposerState extends State<_EventComposer> {
         ];
     }
   }
+
+  Widget _reviewSection(
+    String title,
+    IconData icon,
+    List<Widget> details,
+  ) => KaisaOrgAdminPageSurface(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(title, style: Theme.of(context).textTheme.titleSmall),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ...details,
+      ],
+    ),
+  );
 
   void _save(bool publish) {
     if (!(_formKey.currentState?.validate() ?? true)) return;
@@ -2071,9 +2453,9 @@ class _EventComposerState extends State<_EventComposer> {
       );
       return;
     }
-    if (publish && !_endsAt.isAfter(DateTime.now())) {
+    if (publish && !_startsAt.isAfter(DateTime.now())) {
       setState(
-        () => _warning = 'Only an event that has not ended can be published.',
+        () => _warning = 'Choose a future start time before publishing.',
       );
       return;
     }
@@ -2126,15 +2508,13 @@ class _EventComposerState extends State<_EventComposer> {
 
   @override
   Widget build(BuildContext context) {
-    final screen = MediaQuery.sizeOf(context);
     final colors = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: Text(
-        widget.original == null ? 'Create event' : 'Edit event draft',
-      ),
-      content: SizedBox(
-        width: math.min(720, screen.width - 48),
-        height: math.min(600, screen.height * .68),
+    return _EventDialog(
+      title: widget.original == null ? 'Create event' : 'Edit event draft',
+      width: 680,
+      scrollKey: ValueKey(_step),
+      body: Form(
+        key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -2142,35 +2522,27 @@ class _EventComposerState extends State<_EventComposer> {
               'STEP ${_step + 1} OF ${_steps.length}',
               style: TextStyle(
                 color: colors.primary,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 7),
-            LinearProgressIndicator(value: (_step + 1) / _steps.length),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: (_step + 1) / _steps.length,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            const SizedBox(height: 18),
             Text(
               _steps[_step],
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ..._stepContent(),
-                      if (_warning != null) ...[
-                        const SizedBox(height: 10),
-                        Text(_warning!, style: TextStyle(color: colors.error)),
-                      ],
-                    ],
-                  ),
-                ),
+              style: KaisaTypography.heading(
+                Theme.of(context).textTheme.titleLarge!,
               ),
             ),
+            const SizedBox(height: 14),
+            if (_warning != null) ...[
+              Text(_warning!, style: TextStyle(color: colors.error)),
+              const SizedBox(height: 12),
+            ],
+            ..._stepContent(),
           ],
         ),
       ),
@@ -2194,12 +2566,298 @@ class _EventComposerState extends State<_EventComposer> {
             onPressed: () => _save(false),
             child: const Text('Save draft'),
           ),
-          FilledButton(
+          FilledButton.icon(
             onPressed: () => _save(true),
-            child: const Text('Publish event'),
+            icon: const Icon(Icons.publish_outlined),
+            label: const Text('Publish event'),
           ),
         ],
       ],
+    );
+  }
+}
+
+class _RegistrationQuestionDialog extends StatefulWidget {
+  const _RegistrationQuestionDialog({this.original});
+
+  final _RegistrationFieldDraft? original;
+
+  @override
+  State<_RegistrationQuestionDialog> createState() =>
+      _RegistrationQuestionDialogState();
+}
+
+class _RegistrationQuestionDialogState
+    extends State<_RegistrationQuestionDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _label = TextEditingController(text: widget.original?.label);
+  late String _type = widget.original?.type ?? 'short_text';
+  late bool _required = widget.original?.required ?? true;
+
+  @override
+  void dispose() {
+    _label.dispose();
+    super.dispose();
+  }
+
+  void _saveQuestion() {
+    if (!_form.currentState!.validate()) return;
+    Navigator.pop(
+      context,
+      _RegistrationFieldDraft(
+        id:
+            widget.original?.id ??
+            'field_${const Uuid().v4().replaceAll('-', '')}',
+        label: _label.text.trim(),
+        type: _type,
+        required: _required,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _EventDialog(
+    title: widget.original == null ? 'Add form question' : 'Edit form question',
+    width: 460,
+    body: Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            controller: _label,
+            autofocus: true,
+            maxLength: 120,
+            decoration: const InputDecoration(
+              labelText: 'Question label',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) => value == null || value.trim().isEmpty
+                ? 'Enter a question.'
+                : null,
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            initialValue: _type,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Answer type',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              for (final entry in _registrationTypes.entries)
+                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _type = value);
+            },
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Require an answer'),
+            value: _required,
+            onChanged: (value) => setState(() => _required = value),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _saveQuestion,
+        child: Text(widget.original == null ? 'Add question' : 'Save question'),
+      ),
+    ],
+  );
+}
+
+const _registrationTypes = {
+  'short_text': 'Short answer',
+  'long_text': 'Long answer',
+  'yes_no': 'Yes / No',
+};
+
+List<Map<String, dynamic>> _registrationForm(Map<String, dynamic> event) {
+  final form = event['registration_form'];
+  return form is List
+      ? form
+            .whereType<Map>()
+            .map((field) => Map<String, dynamic>.from(field))
+            .toList()
+      : [];
+}
+
+class _EventDialog extends StatelessWidget {
+  const _EventDialog({
+    required this.title,
+    required this.body,
+    required this.actions,
+    this.subtitle,
+    this.width = 560,
+    this.scrollKey,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget body;
+  final List<Widget> actions;
+  final double width;
+  final Key? scrollKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Theme(
+      data: KaisaTypography.homeTheme(context),
+      child: Dialog(
+        insetPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+        backgroundColor: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: width,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 10, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: KaisaTypography.heading(
+                              Theme.of(context).textTheme.headlineSmall!,
+                            ),
+                          ),
+                          if (subtitle != null)
+                            Text(
+                              subtitle!,
+                              style: TextStyle(color: colors.onSurfaceVariant),
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close dialog',
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Flexible(
+                child: SingleChildScrollView(
+                  key: scrollKey,
+                  padding: const EdgeInsets.all(20),
+                  child: body,
+                ),
+              ),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: 8,
+                  overflowSpacing: 6,
+                  children: actions,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EventCover extends StatelessWidget {
+  const _EventCover({this.path, required this.height});
+
+  final String? path;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final url = KaisaEventsRepository.instance.coverImageUrl(path);
+    final placeholder = ColoredBox(
+      color: colors.primaryContainer,
+      child: Center(
+        child: Icon(
+          Icons.event_outlined,
+          size: 46,
+          color: colors.onPrimaryContainer,
+        ),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: url == null
+            ? placeholder
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
+      ),
+    );
+  }
+}
+
+class _EventStatusBadge extends StatelessWidget {
+  const _EventStatusBadge({required this.phase, this.category});
+
+  final String phase;
+  final String? category;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final (background, foreground) = switch (phase) {
+      'Upcoming' => (colors.primaryContainer, colors.onPrimaryContainer),
+      'Ongoing' => (const Color(0xFFFFEDB3), const Color(0xFF664600)),
+      'Cancelled' => (colors.errorContainer, colors.onErrorContainer),
+      _ => (colors.surfaceContainerHighest, colors.onSurfaceVariant),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+        child: Text(
+          category == null || category!.isEmpty
+              ? phase
+              : '$phase \u2022 $category',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: foreground,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -2208,157 +2866,320 @@ class _EventDetails extends StatelessWidget {
   const _EventDetails({
     required this.event,
     required this.phase,
+    required this.starts,
+    required this.ends,
+    required this.registrationOpens,
+    required this.registrationCloses,
     required this.canManage,
-    required this.registrations,
-    required this.registrationsError,
+    required this.canPublish,
+    required this.canScan,
   });
 
   final Map<String, dynamic> event;
   final String phase;
+  final String starts;
+  final String ends;
+  final String registrationOpens;
+  final String registrationCloses;
   final bool canManage;
-  final List<Map<String, dynamic>> registrations;
-  final String? registrationsError;
+  final bool canPublish;
+  final bool canScan;
 
-  Widget _detail(String label, Object? value) {
-    final text = value?.toString().trim() ?? '';
-    if (text.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text('$label: $text'),
-    );
-  }
+  String _value(String key) => '${event[key] ?? ''}'.trim();
+
+  Widget _fact(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+  ) => ListTile(
+    dense: true,
+    contentPadding: EdgeInsets.zero,
+    leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+    title: Text(label),
+    subtitle: Text(value),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final form = event['registration_form'] is List
-        ? (event['registration_form'] as List)
-              .whereType<Map>()
-              .map((field) => Map<String, dynamic>.from(field))
-              .toList()
-        : <Map<String, dynamic>>[];
-    final labels = {
-      for (final field in form) '${field['id']}': '${field['label']}',
-    };
+    final form = _registrationForm(event);
     final isDraft = event['status'] == 'draft';
-    final canCancel = canManage && ['Upcoming', 'Draft'].contains(phase);
-
-    return AlertDialog(
-      title: Text('${event['title'] ?? 'Event'}'),
-      content: SizedBox(
-        width: 680,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Chip(label: Text(phase)),
-              const SizedBox(height: 8),
-              _detail('Description', event['description']),
-              _detail('Bayanihan objectives', event['objectives']),
-              _detail('Category', event['category']),
-              _detail('Venue', event['location']),
-              _detail('Assembly venue', event['assembly_venue']),
-              _detail('Starts', event['starts_at']),
-              _detail('Ends', event['ends_at']),
-              _detail('Audience', event['audience']),
-              _detail('Contact', event['contact_name']),
-              _detail('Contact email', event['contact_email']),
-              _detail('Capacity', event['capacity']),
-              _detail('Registered', event['registered']),
-              _detail('Attendance recorded', event['present']),
-              _detail(
-                'Registration',
-                event['registration_mode'] == 'none'
-                    ? 'Not required'
-                    : 'Online registration',
-              ),
-              _detail('Registration opens', event['registration_opens_at']),
-              _detail('Registration closes', event['registration_closes_at']),
-              _detail(
-                'QR attendance',
-                event['attendance_tracking'] == true ? 'Enabled' : 'Disabled',
-              ),
-              _detail('Instructions', event['instructions']),
-              _detail('Cancellation reason', event['cancellation_reason']),
-              if (form.isNotEmpty) ...[
-                const Divider(height: 24),
-                const Text(
-                  'Resident registration form',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+    final online = event['registration_mode'] != 'none';
+    final cover = _EventCover(path: _value('cover_image_path'), height: 205);
+    final logistics = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _EventStatusBadge(phase: phase, category: _value('category')),
+        _fact(context, 'Schedule', '$starts\n$ends', Icons.schedule_outlined),
+        if (_value('location').isNotEmpty)
+          _fact(context, 'Venue', _value('location'), Icons.place_outlined),
+        if (_value('assembly_venue').isNotEmpty &&
+            _value('assembly_venue') != _value('location'))
+          _fact(
+            context,
+            'Assembly point',
+            _value('assembly_venue'),
+            Icons.flag_outlined,
+          ),
+        if (_value('contact_name').isNotEmpty ||
+            _value('contact_email').isNotEmpty)
+          _fact(
+            context,
+            'Organizer contact',
+            [
+              _value('contact_name'),
+              _value('contact_email'),
+            ].where((value) => value.isNotEmpty).join('\n'),
+            Icons.person_outline,
+          ),
+      ],
+    );
+    return _EventDialog(
+      title: _value('title').isEmpty ? 'Event details' : _value('title'),
+      width: 940,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KaisaOrgAdminPageSurface(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 590) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [cover, const SizedBox(height: 12), logistics],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: cover),
+                    const SizedBox(width: 20),
+                    Expanded(child: logistics),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          KaisaOrgAdminPageSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'About & objectives',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-                for (final field in form)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${field['label']}'),
-                    subtitle: Text(
-                      '${field['type']} · ${field['required'] == true ? 'Required' : 'Optional'}',
-                    ),
+                if (_value('description').isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(_value('description')),
+                ],
+                if (_value('objectives').isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(_value('objectives')),
+                ],
+                if (_value('instructions').isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(_value('instructions')),
+                ],
+                if (_value('cancellation_reason').isNotEmpty)
+                  _fact(
+                    context,
+                    'Cancellation reason',
+                    _value('cancellation_reason'),
+                    Icons.cancel_outlined,
                   ),
               ],
-              if (canManage) ...[
-                const Divider(height: 24),
-                const Text(
-                  'Resident responses',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                ),
-                if (registrationsError != null)
-                  Text(
-                    'Could not load registration responses: $registrationsError',
-                  )
-                else if (registrations.isEmpty)
-                  const Text('No registered participants yet.')
-                else
-                  for (final registration in registrations) ...[
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.person_outline),
-                      ),
-                      title: Text(
-                        '${registration['name'] ?? 'KAISA resident'}',
-                      ),
-                      subtitle: Text(
-                        '${registration['status'] ?? 'registered'} · '
-                        '${registration['registered_at'] ?? ''}',
-                      ),
-                    ),
-                    if (registration['answers'] is Map)
-                      for (final answer in Map<String, dynamic>.from(
-                        registration['answers'] as Map,
-                      ).entries)
-                        if ('${answer.value}'.trim().isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 16, bottom: 7),
-                            child: Text(
-                              '${labels[answer.key] ?? answer.key}: ${answer.value}',
-                            ),
-                          ),
-                    const Divider(),
-                  ],
-              ],
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 12),
+          KaisaOrgAdminPageSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Registration & attendance',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                if (_value('audience').isNotEmpty)
+                  _fact(
+                    context,
+                    'Audience',
+                    _value('audience'),
+                    Icons.people_outline,
+                  ),
+                _fact(
+                  context,
+                  'Registration',
+                  online
+                      ? '${event['registered'] ?? 0} / ${event['capacity'] ?? 0} registered'
+                      : 'No online registration',
+                  Icons.how_to_reg_outlined,
+                ),
+                if (online &&
+                    (_value('registration_opens_at').isNotEmpty ||
+                        _value('registration_closes_at').isNotEmpty))
+                  _fact(
+                    context,
+                    'Registration window',
+                    '$registrationOpens\n$registrationCloses',
+                    Icons.date_range_outlined,
+                  ),
+                if (event['attendance_tracking'] == true)
+                  _fact(
+                    context,
+                    'QR attendance',
+                    '${event['present'] ?? 0} checked in',
+                    Icons.qr_code_scanner,
+                  ),
+                if (online && form.isNotEmpty)
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('Registration questions'),
+                    children: [
+                      for (final field in form)
+                        ListTile(
+                          dense: true,
+                          title: Text('${field['label']}'),
+                          subtitle: Text(
+                            '${_registrationTypes[field['type']] ?? 'Answer'} \u2022 ${field['required'] == true ? 'Required' : 'Optional'}',
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Close'),
         ),
+        if (canManage && (phase == 'Draft' || phase == 'Upcoming'))
+          TextButton(
+            onPressed: () => Navigator.pop(context, _EventAction.cancel),
+            child: Text(
+              'Cancel event',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
         if (canManage && isDraft)
           OutlinedButton(
-            onPressed: () => Navigator.pop(context, 'edit'),
+            onPressed: () => Navigator.pop(context, _EventAction.edit),
             child: const Text('Edit draft'),
           ),
-        if (canCancel)
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'cancel'),
-            child: const Text(
-              'Cancel event',
-              style: TextStyle(color: Colors.red),
-            ),
+        if (canManage && !isDraft && online)
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context, _EventAction.roster),
+            child: const Text('View roster'),
+          ),
+        if (canPublish)
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _EventAction.publish),
+            child: const Text('Publish event'),
+          ),
+        if (canScan)
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(context, _EventAction.scan),
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text('Open QR scanner'),
           ),
       ],
     );
+  }
+}
+
+class _EventRoster extends StatefulWidget {
+  const _EventRoster({
+    required this.event,
+    required this.load,
+    required this.formatDate,
+  });
+
+  final Map<String, dynamic> event;
+  final Future<List<Map<String, dynamic>>> Function() load;
+  final String Function(Object?) formatDate;
+
+  @override
+  State<_EventRoster> createState() => _EventRosterState();
+}
+
+class _EventRosterState extends State<_EventRoster> {
+  late Future<List<Map<String, dynamic>>> _registrations = widget.load();
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = {
+      for (final field in _registrationForm(widget.event))
+        '${field['id']}': '${field['label']}',
+    };
+    return _EventDialog(
+      title: 'Event roster',
+      subtitle: '${widget.event['title'] ?? 'Event'}',
+      width: 650,
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _registrations,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Column(
+              children: [
+                const Text('Could not load the roster.'),
+                TextButton(
+                  onPressed: () =>
+                      setState(() => _registrations = widget.load()),
+                  child: const Text('Retry'),
+                ),
+              ],
+            );
+          }
+          final rows = snapshot.data ?? [];
+          if (rows.isEmpty) {
+            return const Text('No registered participants yet.');
+          }
+          return Column(
+            children: [
+              for (final row in rows)
+                ExpansionTile(
+                  leading: const Icon(Icons.person_outline),
+                  tilePadding: EdgeInsets.zero,
+                  title: Text('${row['name'] ?? 'KAISA resident'}'),
+                  subtitle: Text(
+                    '${row['status'] ?? 'Registered'} \u2022 ${widget.formatDate(row['registered_at'])}',
+                  ),
+                  children: _answers(row['answers'], labels),
+                ),
+            ],
+          );
+        },
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _answers(Object? raw, Map<String, String> labels) {
+    final answers = raw is Map
+        ? raw.entries.where((entry) => '${entry.value ?? ''}'.trim().isNotEmpty)
+        : const <MapEntry>[];
+    if (answers.isEmpty) {
+      return const [ListTile(title: Text('No additional answers.'))];
+    }
+    return [
+      for (final answer in answers)
+        ListTile(
+          dense: true,
+          title: Text(labels['${answer.key}'] ?? 'Registration response'),
+          subtitle: Text('${answer.value}'),
+        ),
+    ];
   }
 }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/organization/kaisa_organization_access.dart';
 import '../widgets/kaisa_resident_design.dart';
 import '../widgets/kaisa_notification_card.dart';
 import '../widgets/resident_collection_page.dart';
@@ -89,10 +90,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final message =
         uri != null &&
         RegExp(r'^/resident/messages/[0-9a-fA-F-]{36}$').hasMatch(uri.path);
+    final organization =
+        uri != null &&
+        uri.path == '/resident/organization-details' &&
+        RegExp(
+          r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$',
+        ).hasMatch(uri.queryParameters['organization'] ?? '');
+    final invitation =
+        uri != null && KaisaStaffInvitationLink.invitationId(uri) != null;
     if (uri == null ||
         uri.hasScheme ||
         uri.hasAuthority ||
-        (!allowed.contains(uri.path) && !message)) {
+        (!allowed.contains(uri.path) &&
+            !message &&
+            !organization &&
+            !invitation)) {
       _message('The related page is unavailable.');
       return;
     }

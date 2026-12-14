@@ -15,6 +15,12 @@ const queues = [
     finish: "kaisa_finish_followed_email_job",
     type: "organization",
   },
+  {
+    claim: "kaisa_claim_staff_invitation_mail",
+    recipient: "kaisa_staff_invitation_mail_recipient",
+    finish: "kaisa_finish_staff_invitation_mail",
+    type: "staff_invitation",
+  },
 ] as const;
 
 interface Job {
@@ -28,11 +34,15 @@ interface Recipient {
   organization?: string;
   event_id?: string;
   organization_id?: string;
+  invitation_id?: string;
 }
 
-function portalLink(path: string): string | undefined {
+function portalLink(
+  path: string,
+  setting = "KAISA_PORTAL_URL",
+): string | undefined {
   try {
-    const url = new URL(Deno.env.get("KAISA_PORTAL_URL") ?? "");
+    const url = new URL(Deno.env.get(setting) ?? "");
     if (url.protocol === "https:" && !url.username && !url.password) {
       url.hash = path;
       return url.href;
@@ -40,6 +50,44 @@ function portalLink(path: string): string | undefined {
   } catch {
     // The inbox remains available when a public portal URL is not configured.
   }
+}
+
+function escapeHtml(value: string): string {
+  const entities: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+  return value.replace(/[&<>"']/g, (character) => entities[character]);
+}
+
+function invitationEmail(recipient: Recipient, link?: string) {
+  const announcement =
+    `${recipient.organization} invited you to serve as ${recipient.content_title}.`;
+  const review =
+    "Sign in to KAISA with your resident account, then open Profile → Staff Invitations to review and respond.";
+  const button = link
+    ? `<p style="margin:24px 0"><a href="${
+      escapeHtml(link)
+    }" style="display:inline-block;padding:12px 20px;border-radius:24px;background:#00492c;color:#ffffff;text-decoration:none;font-weight:bold">View invitation</a></p>`
+    : "";
+  return {
+    subject: "You’ve been invited to join organization staff on KAISA",
+    text: [announcement, review, ...(link ? ["View invitation: " + link] : [])]
+      .join("\n\n"),
+    html:
+      `<!doctype html><html lang="en"><body style="margin:0;background:#f9f9ff;color:#151c27;font-family:Arial,sans-serif">
+      <div style="max-width:540px;margin:24px auto;padding:28px;background:white;border:1px solid #d3daea;border-radius:12px">
+        <p style="color:#00492c;font-weight:bold;letter-spacing:1px">KAISA</p>
+        <h1 style="font-size:24px">Organization staff invitation</h1>
+        <p>${escapeHtml(announcement)}</p>
+        <p>${escapeHtml(review)}</p>
+        ${button}
+      </div>
+    </body></html>`,
+  };
 }
 
 Deno.serve(async (request) => {
@@ -103,9 +151,17 @@ Deno.serve(async (request) => {
     // leaves queued notices available after the credential is replaced.
     try {
       await transport.verify();
-    } catch {
+    } catch (error) {
+      const smtp = error as { code?: string; responseCode?: number };
+      const reason = smtp.code === "EAUTH" || smtp.responseCode === 535
+        ? "smtp_authentication"
+        : smtp.code === "ETIMEDOUT" || smtp.code === "ECONNECTION" ||
+            smtp.code === "ECONNREFUSED" || smtp.code === "EDNS"
+        ? "smtp_connection"
+        : "smtp_verification";
       return Response.json({
         error: "Gmail SMTP connection or authentication failed",
+        reason,
       }, { status: 503 });
     }
 
@@ -126,14 +182,24 @@ Deno.serve(async (request) => {
           const [recipient] = await rpc<Recipient[]>(queue.recipient, args);
           if (recipient && /^[^\s@,;<>]+@[^\s@,;<>]+$/.test(recipient.email)) {
             const isCertificate = queue.type === "certificate";
+            const isStaffInvitation = queue.type === "staff_invitation";
             const path = isCertificate
               ? "/resident/profile?tab=certificates"
+              : isStaffInvitation
+              ? "/resident/staff-invitations?invitation=" +
+                encodeURIComponent(recipient.invitation_id ?? "")
               : recipient.event_id
               ? "/resident/event-details?event=" +
                 encodeURIComponent(recipient.event_id)
               : "/resident/organization-details?organization=" +
                 encodeURIComponent(recipient.organization_id ?? "");
             const link = portalLink(path);
+            const staffEmail = isStaffInvitation
+              ? invitationEmail(
+                recipient,
+                portalLink(path, "KAISA_STAFF_INVITATION_PORTAL_URL"),
+              )
+              : undefined;
             const preferences = portalLink("/resident/settings");
             const text = isCertificate
               ? [
@@ -157,12 +223,14 @@ Deno.serve(async (request) => {
               await transport.sendMail({
                 from: { name: "KAISA", address: sender },
                 to: { name: "", address: recipient.email },
-                subject: isCertificate
-                  ? "Your KAISA eCertificate is ready"
-                  : recipient.event_id
-                  ? "New KAISA event"
-                  : "New KAISA announcement",
-                text: text.join("\n\n"),
+                subject: staffEmail?.subject ??
+                  (isCertificate
+                    ? "Your KAISA eCertificate is ready"
+                    : recipient.event_id
+                    ? "New KAISA event"
+                    : "New KAISA announcement"),
+                text: staffEmail?.text ?? text.join("\n\n"),
+                html: staffEmail?.html,
                 messageId: "<" + queue.type + "-" + job.job_id + "@gmail.com>",
               });
               outcome = "sent";

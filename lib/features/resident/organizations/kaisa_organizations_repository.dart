@@ -164,8 +164,19 @@ class KaisaOrganizationsRepository {
   }
 
   Future<bool> isTier2() async => await _db.rpc('kaisa_is_tier2') == true;
-  Future<void> requestMembership(String id) async {
-    await _db.rpc('kaisa_join_organization', params: {'p_organization_id': id});
+  Future<void> requestMembership(
+    String id, {
+    String? statement,
+    String? skills,
+  }) async {
+    await _db.rpc(
+      'kaisa_join_organization',
+      params: {
+        'p_organization_id': id,
+        if (statement != null) 'p_statement': statement,
+        if (skills != null) 'p_skills': skills,
+      },
+    );
   }
 
   Future<void> withdrawRequest(String id) async {

@@ -112,13 +112,9 @@ class KaisaAccountSwitcher extends StatelessWidget {
                               subtitle: Text(org.role),
                               trailing: const Icon(Icons.chevron_right),
                               onTap: () {
+                                final router = GoRouter.of(context);
                                 Navigator.pop(sheetContext);
-                                // The role-aware gate validates this id again server-side.
-                                context.go(
-                                  org.role == 'Admin'
-                                      ? '/organization-admin/dashboard?organizationId=${Uri.encodeComponent(org.id)}'
-                                      : '/organization-admin/officer?organizationId=${Uri.encodeComponent(org.id)}',
-                                );
+                                router.go(org.workspaceUri.toString());
                               },
                             ),
                           );

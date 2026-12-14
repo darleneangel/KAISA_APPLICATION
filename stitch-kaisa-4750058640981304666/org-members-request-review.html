@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KAISA Organization Portal — Review Membership Request</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#f9f9ff",
+            "surface-bright": "#f9f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-tint": "#2c6a4a",
+            "on-error-container": "#93000a",
+            "outline": "#707972",
+            "secondary-fixed-dim": "#fdbc19",
+            "secondary": "#7b5900",
+            "error": "#ba1a1a",
+            "on-surface-variant": "#404942",
+            "on-secondary": "#ffffff",
+            "primary": "#00301b",
+            "secondary-container": "#fdbc19",
+            "on-primary-fixed-variant": "#0e5133",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#c0c9c0",
+            "secondary-fixed": "#ffdea4",
+            "primary-fixed": "#b0f1c8",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "inverse-surface": "#2a313d",
+            "inverse-primary": "#95d4ad",
+            "on-secondary-container": "#6c4d00",
+            "surface-variant": "#dce2f3",
+            "on-primary-fixed": "#002111",
+            "primary-fixed-dim": "#95d4ad",
+            "tertiary": "#202a38",
+            "on-surface": "#151c27",
+            "surface-container": "#e7eefe",
+            "on-tertiary-container": "#a1abbd",
+            "on-primary-container": "#79b892",
+            "on-tertiary-fixed": "#121c2a",
+            "on-background": "#151c27",
+            "on-secondary-fixed": "#261900",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#36404f",
+            "surface-dim": "#d3daea",
+            "surface-container-highest": "#dce2f3",
+            "surface-container-low": "#f0f3ff",
+            "tertiary-fixed": "#d9e3f6",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "inverse-on-surface": "#ebf1ff",
+            "background": "#f9f9ff",
+            "primary-container": "#00492c",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#5d4200",
+            "surface-container-high": "#e2e8f8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin-lg": "4rem",
+            "space-lg": "1.5rem",
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "headline-lg": ["Outfit"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "label-md": ["Inter"],
+            "display-lg": ["Outfit"],
+            "body-md": ["Inter"],
+            "headline-md": ["Outfit"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-sm text-body-sm antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-hidden">
+<!-- Background: Members & Requests Dashboard -->
+<div class="flex h-screen w-full overflow-hidden">
+<!-- SideNavBar (Shared Component) -->
+<aside class="hidden lg:flex flex-col justify-between h-full w-64 px-4 py-6 bg-surface-container-lowest border-r border-outline-variant shrink-0">
+<div class="space-y-6">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2">
+<div class="w-10 h-10 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-bold shrink-0">
+            K
+          </div>
+<div>
+<div class="font-headline-md text-headline-md text-primary font-bold leading-tight">KAISA Portal</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Cavite City Civic Services</div>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">badge</span>
+<span>Digital Resident ID</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary font-bold border-l-4 border-primary pl-3 bg-surface-container-low transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+<span>Civic Services</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+<span>Permits &amp; Taxes</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">campaign</span>
+<span>Community Notices</span>
+</a>
+</nav>
+</div>
+<!-- Footer Tabs -->
+<div class="space-y-1 pt-4 border-t border-outline-variant">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Sign Out</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col h-full overflow-hidden">
+<!-- TopNavBar (Shared Component) -->
+<header class="w-full bg-surface-container-lowest border-b border-outline-variant shrink-0">
+<div class="flex justify-between items-center w-full px-8 max-w-7xl mx-auto h-16">
+<div class="flex items-center gap-8">
+<span class="font-headline-md text-headline-md text-primary font-bold tracking-tight">KAISA Resident Portal</span>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant hover:text-primary transition-colors duration-150 font-label-md text-label-md" href="#">Dashboard</a>
+<a class="text-primary font-bold border-b-2 border-primary pb-1 transition-colors duration-150 font-label-md text-label-md" href="#">Services</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors duration-150 font-label-md text-label-md" href="#">Digital ID</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors duration-150 font-label-md text-label-md" href="#">Announcements</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">help</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-sm text-label-sm font-bold">
+              CC
+            </div>
+</div>
+</div>
+</header>
+<!-- Dashboard Canvas -->
+<main class="flex-1 overflow-y-auto p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+<!-- Breadcrumb & Title -->
+<div>
+<div class="font-label-sm text-label-sm text-primary tracking-wider uppercase mb-1">KAISA / PEOPLE MANAGEMENT</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Members &amp; Requests</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Manage membership applications and the internal organization roster.</p>
+</div>
+<!-- KPI Summary Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5">
+<div class="flex items-center justify-between text-on-surface-variant mb-3">
+<span class="font-body-sm text-body-sm">Pending requests</span>
+<span class="material-symbols-outlined text-secondary text-[20px]">inbox</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface">4</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Awaiting membership review</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5">
+<div class="flex items-center justify-between text-on-surface-variant mb-3">
+<span class="font-body-sm text-body-sm">Approved members</span>
+<span class="material-symbols-outlined text-primary-container text-[20px]">group</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface">7</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Current approved roster</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5">
+<div class="flex items-center justify-between text-on-surface-variant mb-3">
+<span class="font-body-sm text-body-sm">Rejected applications</span>
+<span class="material-symbols-outlined text-error text-[20px]">person_off</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface">0</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Previous rejection decisions</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5">
+<div class="flex items-center justify-between text-on-surface-variant mb-3">
+<span class="font-body-sm text-body-sm">Withdrawn requests</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">undo</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface">0</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Applications withdrawn by residents</div>
+</div>
+</div>
+<!-- Tabs -->
+<div class="flex flex-wrap items-center gap-2">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">inbox</span>
+<span>Requests (4)</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">groups</span>
+<span>Members directory</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">history</span>
+<span>Application history</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">checklist</span>
+<span>Requirements</span>
+</button>
+</div>
+<!-- Table Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="p-6 border-b border-outline-variant space-y-4">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Membership requests</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Review pending applications to join this organization.</p>
+</div>
+<div class="flex flex-col sm:flex-row gap-3">
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 text-[20px]">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary-container" placeholder="Search name, email or resident ID" type="text"/>
+</div>
+<select class="h-11 px-4 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface">
+<option>Most recent</option>
+<option>Oldest first</option>
+</select>
+</div>
+</div>
+<!-- Table Rows -->
+<div class="divide-y divide-outline-variant">
+<div class="grid grid-cols-12 items-center px-6 py-4 bg-surface-container-low/50 font-label-sm text-label-sm text-on-surface-variant">
+<div class="col-span-4">APPLICANT</div>
+<div class="col-span-3">RESIDENT ID</div>
+<div class="col-span-2">SUBMITTED</div>
+<div class="col-span-1">STATUS</div>
+<div class="col-span-2 text-right">ACTION</div>
+</div>
+<div class="grid grid-cols-12 items-center px-6 py-4 hover:bg-surface-container-low/40 transition-colors">
+<div class="col-span-4 flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md text-label-md font-bold">MV</div>
+<span class="font-label-md text-label-md text-on-surface">Marco Villanueva</span>
+</div>
+<div class="col-span-3 font-body-sm text-body-sm text-on-surface-variant">CC-2026-8492</div>
+<div class="col-span-2 font-body-sm text-body-sm text-on-surface-variant">Nov 2, 2026</div>
+<div class="col-span-1">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">Pending review</span>
+</div>
+<div class="col-span-2 text-right">
+<button class="px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary transition-colors" onclick="openDrawer()" type="button">
+                  Review request
+                </button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Dimmed Backdrop + Slide-over Drawer -->
+<div class="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-[2px] flex justify-end transition-opacity duration-200" id="reviewDrawerBackdrop">
+<!-- Slide-over Drawer -->
+<aside aria-labelledby="drawer-title" aria-modal="true" class="w-full max-w-2xl bg-surface-container-lowest h-full shadow-2xl border-l border-outline-variant flex flex-col justify-between overflow-hidden" id="reviewDrawer" role="dialog">
+<!-- Drawer Header -->
+<div class="px-6 py-5 border-b border-outline-variant flex items-center justify-between bg-surface-container-lowest shrink-0">
+<div class="flex flex-wrap items-center gap-3">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="drawer-title">Review Membership Request</h2>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Pending review</span>
+</span>
+</div>
+<button aria-label="Close drawer" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" onclick="closeDrawer()" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Drawer Scrollable Body -->
+<div class="flex-1 overflow-y-auto p-6 space-y-6">
+<!-- Applicant Profile Section -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 space-y-4">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-bold shrink-0">
+                MV
+              </div>
+<div>
+<div class="flex flex-wrap items-center gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Marco Villanueva</h3>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span>Tier 2 • PhilSys Verified</span>
+</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Resident ID: <span class="font-medium text-on-surface">CC-2026-8492</span></p>
+</div>
+</div>
+<div class="text-left sm:text-right">
+<div class="font-label-sm text-label-sm text-on-surface-variant">Submitted on</div>
+<div class="font-label-md text-label-md text-on-surface">Nov 2, 2026</div>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-outline-variant">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">location_on</span>
+<span class="font-body-sm text-body-sm text-on-surface">Barangay 10, Cavite City</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">mail</span>
+<span class="font-body-sm text-body-sm text-on-surface truncate">marco.villanueva@kaisa.ph</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">call</span>
+<span class="font-body-sm text-body-sm text-on-surface">+63 917 555 0142</span>
+</div>
+</div>
+</section>
+<!-- Application Statement & Skills -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5 space-y-4">
+<h4 class="font-label-md text-label-md text-on-surface font-semibold">Application Statement &amp; Skills</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed bg-surface-container-low/60 p-4 rounded-lg border border-outline-variant/60">
+            "I have been an active community volunteer in Barangay 10 for the past three years, assisting with coastal cleanup drives and emergency preparedness drills. I would like to formally join KAISA to contribute my logistics coordination and certified first-aid training to city-wide civic initiatives."
+          </p>
+<div class="flex flex-wrap items-center gap-2">
+<span class="px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label-sm text-label-sm">First Aid</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label-sm text-label-sm">Coastal Cleanup</span>
+<span class="px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label-sm text-label-sm">Logistics</span>
+</div>
+</section>
+<!-- Submitted Files & Google Form Section -->
+<section class="space-y-3">
+<h4 class="font-label-md text-label-md text-on-surface font-semibold">Submitted Files &amp; Google Form</h4>
+<div class="space-y-2.5">
+<!-- File 1 -->
+<div class="flex items-center justify-between p-3.5 bg-surface-container-lowest border border-outline-variant rounded-lg hover:border-primary-container transition-colors">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-lg bg-error-container/50 text-on-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">picture_as_pdf</span>
+</div>
+<div class="min-w-0">
+<div class="font-label-md text-label-md text-on-surface truncate">Barangay_Clearance_2026.pdf</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">245 KB • PDF Document</div>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-sm text-label-sm transition-colors" onclick="showToast('Opening Barangay_Clearance_2026.pdf preview...')" type="button">
+                  View
+                </button>
+<button class="px-3 py-1.5 rounded-lg border border-primary-container text-primary-container hover:bg-primary-fixed/30 font-label-sm text-label-sm transition-colors" onclick="showToast('Downloading Barangay_Clearance_2026.pdf...')" type="button">
+                  Download
+                </button>
+</div>
+</div>
+<!-- File 2 -->
+<div class="flex items-center justify-between p-3.5 bg-surface-container-lowest border border-outline-variant rounded-lg hover:border-primary-container transition-colors">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-lg bg-surface-container text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">image</span>
+</div>
+<div class="min-w-0">
+<div class="font-label-md text-label-md text-on-surface truncate">Valid_ID_PhilSys.jpg</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">1.1 MB • Image File</div>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low font-label-sm text-label-sm transition-colors" onclick="showToast('Opening Valid_ID_PhilSys.jpg preview...')" type="button">
+                  View
+                </button>
+</div>
+</div>
+<!-- Google Form Intake Response Card -->
+<div class="flex items-center justify-between p-3.5 bg-surface-container-lowest border border-outline-variant rounded-lg hover:border-primary-container transition-colors">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed/60 text-on-primary-fixed-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</div>
+<div class="min-w-0">
+<div class="font-label-md text-label-md text-on-surface">Google Form Intake Response</div>
+<div class="font-body-sm text-body-sm text-primary-container truncate">forms.gle/kaisa-intake-2026</div>
+</div>
+</div>
+<div class="shrink-0">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary-container text-primary-container hover:bg-primary-fixed/30 font-label-sm text-label-sm transition-colors" onclick="showToast('Opening Google Form Intake Response...')" type="button">
+<span>Open Response</span>
+<span class="material-symbols-outlined text-[16px]">open_in_new</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Request Additional Requirements Section (Highlighted Card) -->
+<section class="bg-surface-container-low border border-outline-variant border-l-4 border-l-secondary-container rounded-lg p-5 space-y-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">add_task</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Request Additional Files or Form</h4>
+</div>
+<div class="space-y-3">
+<label class="flex items-center gap-3 cursor-pointer">
+<input checked="" class="w-4 h-4 rounded border-outline text-primary-container focus:ring-primary-container" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface">Require File Upload (PDF, JPG, PNG)</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer">
+<input checked="" class="w-4 h-4 rounded border-outline text-primary-container focus:ring-primary-container" id="toggleGoogleForm" onchange="toggleFormInput()" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface">Include Google Forms Link</span>
+</label>
+</div>
+<div class="space-y-1.5" id="googleFormUrlContainer">
+<label class="block font-label-sm text-label-sm text-on-surface" for="googleFormUrl">Google Forms URL</label>
+<input class="w-full h-11 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-0" id="googleFormUrl" placeholder="https://forms.gle/..." type="url" value="https://forms.gle/kaisa-supplemental-2026"/>
+</div>
+<div class="space-y-1.5">
+<label class="block font-label-sm text-label-sm text-on-surface" for="applicantNote">Instructions / Note to Applicant</label>
+<textarea class="w-full p-3 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-0" id="applicantNote" placeholder="Specify what additional documents or form details are needed..." rows="3"></textarea>
+</div>
+<div class="flex justify-end">
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-secondary-container text-on-secondary-fixed font-label-md text-label-md font-semibold hover:bg-secondary-fixed-dim transition-colors" onclick="showToast('Additional requirement request sent to Marco Villanueva.')" type="button">
+<span class="material-symbols-outlined text-[18px]">send</span>
+<span>Send Request to Applicant</span>
+</button>
+</div>
+</section>
+</div>
+<!-- Drawer Footer Actions -->
+<div class="px-6 py-4 border-t border-outline-variant bg-surface-container-lowest flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+<button class="w-full sm:w-auto px-5 py-2.5 rounded-lg border border-error text-error hover:bg-error-container/30 font-label-md text-label-md font-semibold transition-colors" onclick="showToast('Application marked as rejected.', 'error')" type="button">
+          Reject Application
+        </button>
+<button class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md font-semibold transition-colors inline-flex items-center justify-center gap-2" onclick="showToast('Marco Villanueva approved for KAISA membership!')" type="button">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>Approve Membership</span>
+</button>
+</div>
+</aside>
+</div>
+<!-- Toast Notification -->
+<div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden items-center gap-2 px-4 py-3 rounded-lg bg-tertiary text-on-tertiary shadow-lg font-label-md text-label-md" id="toast">
+<span class="material-symbols-outlined text-[18px]">info</span>
+<span id="toastMessage">Action completed</span>
+</div>
+<script>
+    function closeDrawer() {
+      const backdrop = document.getElementById('reviewDrawerBackdrop');
+      backdrop.classList.add('hidden');
+    }
+
+    function openDrawer() {
+      const backdrop = document.getElementById('reviewDrawerBackdrop');
+      backdrop.classList.remove('hidden');
+    }
+
+    function toggleFormInput() {
+      const checkbox = document.getElementById('toggleGoogleForm');
+      const container = document.getElementById('googleFormUrlContainer');
+      if (checkbox.checked) {
+        container.classList.remove('hidden');
+      } else {
+        container.classList.add('hidden');
+      }
+    }
+
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+      toastMessage.textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+  </script>
+</body></html>

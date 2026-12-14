@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/kaisa_auth_service.dart';
 import '../../../core/services/kaisa_resident_profile_gate.dart';
+import '../../../shared/organization/kaisa_organization_access.dart';
 import '../widgets/auth_photo_backdrop.dart';
 import '../widgets/kaisa_auth_brand.dart';
 
@@ -203,12 +204,17 @@ class _LoginPageState extends State<LoginPage> {
     FocusScope.of(context).unfocus();
     setState(() => _socialLoading = true);
     try {
+      await KaisaStaffInvitationLink.rememberForSignIn(
+        widget.residentDestination,
+      ).catchError((_) {});
       await KaisaAuthService.instance.socialSignIn(provider);
       // OAuth completes via redirect; the existing app auth-state listener
       // and router handle the callback and social OTP flow.
     } on AuthException catch (error) {
+      await KaisaStaffInvitationLink.rememberForSignIn(null).catchError((_) {});
       if (mounted) _showError(_messageForAuthError(error));
     } catch (_) {
+      await KaisaStaffInvitationLink.rememberForSignIn(null).catchError((_) {});
       if (mounted) _showError('Unable to open social login. Please try again.');
     } finally {
       if (mounted) setState(() => _socialLoading = false);

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Create event — Step 4 of 5 | KAISA Organization Portal</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#5d4200",
+            "on-primary-fixed": "#002111",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#c0c9c0",
+            "background": "#f9f9ff",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#95d4ad",
+            "secondary-fixed-dim": "#fdbc19",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#a1abbd",
+            "surface-container-high": "#e2e8f8",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#ffdea4",
+            "on-secondary-container": "#6c4d00",
+            "inverse-surface": "#2a313d",
+            "primary-fixed": "#b0f1c8",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#261900",
+            "inverse-primary": "#95d4ad",
+            "surface-container": "#e7eefe",
+            "on-surface": "#151c27",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "on-primary": "#ffffff",
+            "primary-container": "#00492c",
+            "tertiary-fixed": "#d9e3f6",
+            "surface-container-low": "#f0f3ff",
+            "surface-dim": "#d3daea",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "on-background": "#151c27",
+            "on-tertiary-fixed": "#121c2a",
+            "inverse-on-surface": "#ebf1ff",
+            "on-primary-container": "#79b892",
+            "on-surface-variant": "#404942",
+            "surface-bright": "#f9f9ff",
+            "tertiary": "#202a38",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "tertiary-container": "#36404f",
+            "primary": "#00301b",
+            "outline": "#707972",
+            "surface": "#f9f9ff",
+            "on-primary-fixed-variant": "#0e5133",
+            "surface-container-highest": "#dce2f3",
+            "secondary-container": "#fdbc19",
+            "surface-tint": "#2c6a4a",
+            "surface-variant": "#dce2f3",
+            "secondary": "#7b5900"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "margin-lg": "4rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "label-md": ["Inter"],
+            "headline-md": ["Outfit"],
+            "body-lg": ["Inter"],
+            "display-lg": ["Outfit"],
+            "body-md": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased overflow-hidden h-screen w-screen relative">
+<div aria-hidden="true" class="flex h-full w-full select-none pointer-events-none">
+<aside class="w-64 bg-primary text-on-primary flex flex-col justify-between h-full shrink-0 border-r border-primary-container">
+<div>
+<div class="px-5 py-5 flex items-center justify-between border-b border-primary-container">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary font-headline-sm text-headline-sm">
+              K
+            </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-primary leading-none">KAISA</div>
+<div class="font-label-sm text-label-sm text-on-primary-container tracking-wider mt-0.5">ORGANIZATION PORTAL</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-primary-container text-xl">menu</span>
+</div>
+<div class="px-4 py-5 space-y-6">
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-on-primary-container tracking-wider">OVERVIEW</div>
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-lg">dashboard</span>
+<span>Dashboard &amp; Analytics</span>
+</div>
+</div>
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-on-primary-container tracking-wider">PEOPLE MANAGEMENT</div>
+<div class="space-y-1">
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-lg">group</span>
+<span>Members &amp; Requests</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-lg">manage_accounts</span>
+<span>Staff &amp; Permissions</span>
+</div>
+</div>
+</div>
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-on-primary-container tracking-wider">COMMUNITY OPERATIONS</div>
+<div class="space-y-1">
+<div class="flex items-center justify-between px-3 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-lg text-secondary-container">event</span>
+<span>Events Management</span>
+</div>
+<span class="material-symbols-outlined text-base">chevron_right</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-lg">qr_code_scanner</span>
+<span>Attendance</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-lg">workspace_premium</span>
+<span>E-Certificate Studio</span>
+</div>
+</div>
+</div>
+<div>
+<div class="px-3 mb-2 font-label-sm text-label-sm text-on-primary-container tracking-wider">INSIGHTS &amp; GOVERNANCE</div>
+<div class="space-y-1">
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-lg">bar_chart</span>
+<span>Reports &amp; Exports</span>
+</div>
+<div class="flex items-center gap-3 px-3 py-2 rounded-lg text-on-primary/80 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-lg">history</span>
+<span>Audit Logs</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="px-4 py-4 border-t border-primary-container">
+<div class="flex items-center gap-3 px-3 py-2 text-secondary-container font-label-md text-label-md">
+<span class="material-symbols-outlined text-lg">swap_horiz</span>
+<span>Resident Portal</span>
+</div>
+</div>
+</aside>
+<div class="flex-1 flex flex-col bg-background">
+<header class="h-16 bg-surface-container-lowest border-b border-outline-variant px-8 flex items-center justify-between">
+<div class="flex items-center gap-2 text-primary font-headline-sm text-headline-sm">
+<span>KAISA</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="font-label-md text-label-md text-primary-container flex items-center gap-1.5">
+<span class="material-symbols-outlined text-lg">swap_horiz</span>
+            Resident Portal
+          </span>
+<span class="material-symbols-outlined text-on-surface-variant">more_vert</span>
+</div>
+</header>
+<main class="p-8 space-y-6">
+<div class="flex items-center justify-between">
+<div>
+<div class="font-label-sm text-label-sm text-primary-container tracking-wider">COMMUNITY OPERATIONS</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Events Management</h1>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md flex items-center gap-2">
+<span class="material-symbols-outlined text-lg">add</span>
+<span>Create event</span>
+</button>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-6">
+<div class="h-64 bg-surface-container-lowest border border-outline-variant rounded-lg p-6"></div>
+<div class="h-64 bg-surface-container-lowest border border-outline-variant rounded-lg p-6"></div>
+</div>
+</main>
+</div>
+</div>
+<div class="fixed inset-0 bg-on-surface/50 backdrop-blur-[1px] z-40 flex items-center justify-center p-4 sm:p-6">
+<div aria-labelledby="modal-title" aria-modal="true" class="bg-surface-container-lowest w-full max-w-2xl rounded-xl border border-outline-variant shadow-2xl flex flex-col max-h-[92vh] overflow-hidden" role="dialog">
+<div class="px-6 pt-6 pb-4">
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-headline-md text-headline-md text-on-surface" id="modal-title">Create event</h2>
+</div>
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-primary-container tracking-wider">STEP 4 OF 5</span>
+</div>
+<div class="w-full h-1 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full transition-all duration-300" style="width: 80%;"></div>
+</div>
+</div>
+</div>
+<div class="px-6 py-2 overflow-y-auto space-y-6 flex-1">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Photo and attendance</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+            Add a cover photo for the resident Feed. JPG, PNG, and WebP images up to 5 MB are supported.
+          </p>
+</div>
+<div class="space-y-3">
+<div class="relative w-full aspect-[16/9] max-h-60 rounded-lg overflow-hidden border border-outline-variant bg-surface-container-low">
+<img alt="Coastal cleanup volunteers" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrCC1JrcyfWAVacAJOCarO8zr7gRQUP0BMeDnNkFe_anbOs_3kp2XK0ZebHdBq3Vb4FOtfCLsiIQUYRj7D89R2_w3iTZFqf3LvCuJhtbV3PE1EYnw_oVp5BdxLgvaqe8PWHkIRfLmfbGGOrVxfdhlZFKjT0KekFMCHeRrijqMOtVzGg9ZAFQIow3EN1lixY2sPXf-Krp9bffDnHbdxYSsH3QMwv79F-UrSK4EHhK3G3Z"/>
+<div class="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-on-surface/75 text-on-primary font-label-sm text-label-sm backdrop-blur-sm">
+<span class="material-symbols-outlined text-sm">image</span>
+<span>coastal-cleanup-cover.jpg • 1.8 MB</span>
+</div>
+</div>
+<div>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary-container text-primary-container font-label-md text-label-md hover:bg-primary-container/5 transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">add_photo_alternate</span>
+<span>Change photo</span>
+</button>
+</div>
+</div>
+<div class="flex items-start justify-between gap-4 pt-2 border-t border-outline-variant/60">
+<div class="space-y-0.5">
+<label class="font-body-md text-body-md font-medium text-on-surface block cursor-pointer" for="qr-attendance-toggle">
+              Enable QR attendance tracking
+            </label>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Organization staff with attendance access can check in registered participants.
+            </p>
+</div>
+<button aria-checked="true" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-primary-container transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2" id="qr-attendance-toggle" role="switch" type="button">
+<span class="pointer-events-none inline-block h-6 w-6 translate-x-5 transform rounded-full bg-surface-container-lowest shadow-sm transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<div class="space-y-1.5">
+<label class="font-label-md text-label-md text-on-surface block" for="participant-instructions">
+            Additional participant instructions
+          </label>
+<textarea class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary-container focus:ring-1 focus:ring-primary-container focus:outline-none resize-none" id="participant-instructions" rows="3">Please bring a reusable water bottle, wear sun protection, and arrive at San Roque Barangay Hall 30 minutes early for QR check-in and glove distribution.</textarea>
+</div>
+</div>
+<div class="px-6 py-4 bg-surface-container-lowest border-t border-outline-variant/60 flex items-center justify-end gap-3">
+<button class="px-4 py-2.5 rounded-lg text-primary-container font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+          Close
+        </button>
+<button class="px-4 py-2.5 rounded-lg text-primary-container font-label-md text-label-md hover:bg-surface-container-low transition-colors" type="button">
+          Back
+        </button>
+<button class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-colors focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2" type="button">
+          Continue
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const toggleBtn = document.getElementById('qr-attendance-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        const isChecked = toggleBtn.getAttribute('aria-checked') === 'true';
+        const knob = toggleBtn.querySelector('span');
+        toggleBtn.setAttribute('aria-checked', String(!isChecked));
+        if (!isChecked) {
+          toggleBtn.classList.remove('bg-outline-variant');
+          toggleBtn.classList.add('bg-primary-container');
+          knob.classList.remove('translate-x-0');
+          knob.classList.add('translate-x-5');
+        } else {
+          toggleBtn.classList.remove('bg-primary-container');
+          toggleBtn.classList.add('bg-outline-variant');
+          knob.classList.remove('translate-x-5');
+          knob.classList.add('translate-x-0');
+        }
+      });
+    }
+  </script>
+</body></html>

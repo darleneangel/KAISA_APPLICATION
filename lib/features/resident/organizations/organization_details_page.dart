@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../shared/repositories/membership_intake_repository.dart';
 import '../events/kaisa_events_repository.dart';
 import '../events/show_resident_event_details.dart';
 import '../feed/feed_event_filters.dart';
 import '../widgets/kaisa_resident_design.dart';
 import 'kaisa_organizations_repository.dart';
 import 'kaisa_organization_widgets.dart';
+import 'membership_application_panel.dart';
 import 'organization_profile_widgets.dart';
 
 class OrganizationDetailsPage extends StatefulWidget {
@@ -113,61 +117,108 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
   Future<void> _request() async {
     final current = org;
     if (current == null || busy) return;
-    if (!tier2) {
+    final withdrawing = current.isPending;
+    if (!tier2 && !withdrawing) {
       final router = GoRouter.of(context);
       if (widget.inDialog) Navigator.of(context).pop();
       router.push('/resident/identity-verification');
       return;
     }
-    final withdrawing = current.isPending;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(
-          withdrawing
-              ? 'Withdraw membership request?'
-              : 'Request to join ${current.name}?',
-        ),
-        content: Text(
-          withdrawing
-              ? 'Your pending application will be withdrawn.'
-              : 'The organization will review your membership request. You will not be a member until approved.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(withdrawing ? 'Withdraw' : 'Submit request'),
-          ),
-        ],
-      ),
-    );
-    if (yes != true || !mounted) return;
     setState(() => busy = true);
     try {
+      final repository = KaisaOrganizationsRepository.instance;
+      const intakeRepository = MembershipIntakeRepository();
+      var documentNeedsRetry = false;
       if (withdrawing) {
-        await KaisaOrganizationsRepository.instance.withdrawRequest(current.id);
+        if (!await _confirmWithdrawal() ||
+            !mounted ||
+            widget.organizationId != current.id)
+          return;
+        await repository.withdrawRequest(current.id);
       } else {
-        await KaisaOrganizationsRepository.instance.requestMembership(
-          current.id,
-        );
+        final requirements = await intakeRepository.requirements(current.id);
+        if (!mounted || widget.organizationId != current.id) return;
+        if (requirements == null || !requirements.hasRequirements) {
+          await repository.requestMembership(current.id);
+        } else {
+          final application = await showMembershipApplication(
+            context,
+            current.name,
+            requirements,
+          );
+          if (application == null ||
+              !mounted ||
+              widget.organizationId != current.id) {
+            return;
+          }
+          await repository.requestMembership(
+            current.id,
+            statement: application.statement,
+            skills: application.skills,
+          );
+          if (application.document case final document?) {
+            try {
+              final saved = await intakeRepository.residentApplication(
+                current.id,
+              );
+              if (saved == null ||
+                  !saved.fileRequired ||
+                  saved.documentLabel != requirements.documentLabel) {
+                documentNeedsRetry = true;
+              } else {
+                await intakeRepository.uploadDocument(saved, document);
+              }
+            } catch (_) {
+              documentNeedsRetry = true;
+            }
+          }
+        }
       }
       _notice(
         withdrawing
             ? 'Membership request withdrawn.'
+            : documentNeedsRetry
+            ? 'Request submitted. Check the current document requirement in your pending application.'
             : 'Request submitted for review.',
       );
+      if (mounted && widget.organizationId == current.id) await _load();
+    } on PostgrestException catch (error) {
+      if (!mounted || widget.organizationId != current.id) return;
+      _notice(switch (error.message) {
+        'KAISA_MEMBERSHIP_EXISTS' =>
+          'A membership or pending request already exists.',
+        'KAISA_NO_PENDING_REQUEST' => 'This request has already changed.',
+        'KAISA_TIER2_REQUIRED' =>
+          'Tier 2 verification is required to submit a request.',
+        _ => 'Unable to update your membership request.',
+      });
       await _load();
-    } catch (e) {
-      debugPrint('KAISA membership action: $e');
-      _notice('Unable to update membership: $e');
+    } catch (_) {
+      _notice('Unable to update your membership request. Try again.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
+
+  Future<bool> _confirmWithdrawal() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Withdraw membership request?'),
+          content: const Text('Your pending application will be withdrawn.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Withdraw'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   void _scrollTo(GlobalKey key) {
     final target = key.currentContext;
@@ -559,7 +610,9 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
                             : current.isPending
                             ? 'Withdraw request'
                             : tier2
-                            ? 'Request to join'
+                            ? (current.myStatus == 'rejected'
+                                  ? 'Apply again'
+                                  : 'Request to join')
                             : 'Get Tier 2 verified',
                       ),
                     ),
@@ -568,6 +621,21 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
             ],
           ),
         ),
+        if (current.isPending)
+          MembershipApplicationPanel(
+            key: ValueKey(current.id),
+            organizationId: current.id,
+            onRefresh: _load,
+          )
+        else if (current.myStatus == 'rejected' ||
+            current.myStatus == 'withdrawn')
+          KaisaResidentCard(
+            child: Text(
+              current.myStatus == 'rejected'
+                  ? 'Your last membership application was declined.'
+                  : 'You withdrew your last membership application.',
+            ),
+          ),
         Wrap(
           spacing: 8,
           children: [

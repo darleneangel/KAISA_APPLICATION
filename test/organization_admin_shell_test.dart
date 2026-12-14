@@ -1,13 +1,80 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:kaisa_application/features/organization_admin/invitations/kaisa_officer_workspace_page.dart';
 import 'package:kaisa_application/features/organization_admin/invitations/kaisa_org_admin_gate.dart';
 import 'package:kaisa_application/features/organization_admin/widgets/kaisa_org_admin_shell.dart';
+import 'package:kaisa_application/shared/organization/kaisa_organization_access.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  final requestedPermissions = <List<String>>[];
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    final claims = base64Url.encode(
+      utf8.encode(
+        jsonEncode({
+          'exp': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600,
+        }),
+      ),
+    );
+    await Supabase.initialize(
+      url: 'https://kaisa-test.invalid',
+      publishableKey: 'test-key',
+      authOptions: const FlutterAuthClientOptions(
+        autoRefreshToken: false,
+        localStorage: EmptyLocalStorage(),
+      ),
+      httpClient: MockClient((request) async {
+        final Object response;
+        if (request.url.path == '/auth/v1/token') {
+          response = {
+            'access_token': 'e30.$claims.test',
+            'token_type': 'bearer',
+            'refresh_token': 'test-refresh',
+            'user': {'id': 'test-officer', 'aud': 'authenticated'},
+          };
+        } else {
+          expect(
+            request.url.path,
+            '/rest/v1/rpc/kaisa_org_staff_access_context',
+          );
+          final params = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(params['p_organization_id'], 'org-1');
+          final permissions = (params['p_required_permissions'] as List)
+              .cast<String>();
+          requestedPermissions.add(permissions);
+          response = {
+            'role': 'Officer',
+            'is_admin': false,
+            'can_access': permissions.contains(
+              KaisaOrgPermissionKeys.eventsView,
+            ),
+            'permissions': [KaisaOrgPermissionKeys.eventsView],
+          };
+        }
+        return http.Response(
+          jsonEncode(response),
+          200,
+          headers: {'content-type': 'application/json'},
+          request: request,
+        );
+      }),
+    );
+    await Supabase.instance.client.auth.signInWithPassword(
+      email: 'officer@example.invalid',
+      password: 'mock-password',
+    );
+  });
+  tearDownAll(() async => Supabase.instance.dispose());
 
   testWidgets(
     'admin shell adapts to screen widths and keeps navigation routes',
@@ -106,24 +173,44 @@ void main() {
     },
   );
 
-  testWidgets('staff navigation only shows granted modules', (tester) async {
+  testWidgets('switching to Officer opens the first granted module', (
+    tester,
+  ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 900);
+    const organization = KaisaManagedOrganization(
+      id: 'org-1',
+      name: 'Test organization',
+      role: 'Officer',
+    );
     final router = GoRouter(
-      initialLocation: '/organization-admin/events?organizationId=org-1',
+      initialLocation: organization.workspaceUri.toString(),
       routes: [
         ShellRoute(
-          builder: (context, state, child) => KaisaOrgAdminAccessScope(
-            organizationId: 'org-1',
-            isAdmin: false,
-            permissions: const {'events.view'},
+          builder: (context, state, child) => KaisaOrgAdminGate(
+            uri: state.uri,
             child: KaisaOrgAdminShell(child: child),
           ),
           routes: [
             GoRoute(
+              path: KaisaOrgStaffRoutes.officer,
+              builder: (_, _) => const KaisaOfficerWorkspacePage(),
+            ),
+            GoRoute(
               path: '/organization-admin/events',
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Events content')),
+              builder: (context, state) => Scaffold(
+                body: Text(
+                  'Events for ${state.uri.queryParameters['organizationId']}',
+                ),
+              ),
+            ),
+            GoRoute(
+              path: '/organization-admin/dashboard',
+              builder: (_, _) => const Text('Restricted dashboard'),
+            ),
+            GoRoute(
+              path: '/organization-admin/reports',
+              builder: (_, _) => const Text('Restricted reports'),
             ),
           ],
         ),
@@ -138,11 +225,62 @@ void main() {
     expect(find.text('Dashboard & Analytics'), findsNothing);
     expect(find.text('Members & Requests'), findsNothing);
     expect(find.text('Staff & Permissions'), findsNothing);
-    expect(find.text('Attendance Management'), findsNothing);
+    expect(find.text('Attendance'), findsNothing);
+    expect(find.text('E-Certificate Studio'), findsNothing);
     expect(find.text('Reports & Exports'), findsNothing);
     expect(find.text('Organization Profile'), findsNothing);
-    expect(find.text('Events content'), findsOneWidget);
+    expect(find.text('Events for org-1'), findsOneWidget);
+
+    router.go('/organization-admin/reports?organizationId=org-1');
+    await tester.pumpAndSettle();
+    expect(find.text('Restricted reports'), findsNothing);
+    expect(find.text('Open officer workspace'), findsOneWidget);
+
+    router.go('/organization-admin/dashboard?organizationId=org-1');
+    await tester.pumpAndSettle();
+    expect(find.text('Restricted dashboard'), findsNothing);
+    expect(find.text('Open officer workspace'), findsOneWidget);
+    expect(requestedPermissions, [
+      KaisaOrgStaffRoutes.modules.values.toList(),
+      [KaisaOrgPermissionKeys.eventsView],
+      [KaisaOrgPermissionKeys.reportsView],
+      [],
+    ]);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
   });
+
+  testWidgets(
+    'officers without module grants can return to the resident portal',
+    (tester) async {
+      final router = GoRouter(
+        initialLocation: '/organization-admin/officer?organizationId=org-1',
+        routes: [
+          GoRoute(
+            path: KaisaOrgStaffRoutes.officer,
+            builder: (_, _) => const Scaffold(
+              body: KaisaOrgAdminAccessScope(
+                organizationId: 'org-1',
+                isAdmin: false,
+                permissions: {},
+                child: KaisaOfficerWorkspacePage(),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/resident/home',
+            builder: (_, _) => const Scaffold(body: Text('Resident home')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No modules assigned'), findsOneWidget);
+      await tester.tap(find.text('Back to Resident Portal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resident home'), findsOneWidget);
+    },
+  );
 }

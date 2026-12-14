@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Coastal Cleanup Drive — KAISA Org Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#121c2a",
+            "secondary": "#7b5900",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "surface-variant": "#dce2f3",
+            "inverse-surface": "#2a313d",
+            "surface": "#f9f9ff",
+            "surface-dim": "#d3daea",
+            "on-secondary-container": "#6c4d00",
+            "on-secondary-fixed-variant": "#5d4200",
+            "secondary-fixed-dim": "#fdbc19",
+            "on-background": "#151c27",
+            "tertiary-fixed": "#d9e3f6",
+            "on-secondary-fixed": "#261900",
+            "surface-container-highest": "#dce2f3",
+            "error": "#ba1a1a",
+            "on-primary-container": "#79b892",
+            "on-primary": "#ffffff",
+            "primary": "#00301b",
+            "on-error": "#ffffff",
+            "on-surface-variant": "#404942",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e2e8f8",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "inverse-on-surface": "#ebf1ff",
+            "outline": "#707972",
+            "on-surface": "#151c27",
+            "surface-container-low": "#f0f3ff",
+            "primary-fixed-dim": "#95d4ad",
+            "surface-container": "#e7eefe",
+            "on-error-container": "#93000a",
+            "background": "#f9f9ff",
+            "tertiary-container": "#36404f",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#a1abbd",
+            "secondary-fixed": "#ffdea4",
+            "on-secondary": "#ffffff",
+            "primary-fixed": "#b0f1c8",
+            "on-primary-fixed-variant": "#0e5133",
+            "tertiary": "#202a38",
+            "secondary-container": "#fdbc19",
+            "outline-variant": "#c0c9c0",
+            "surface-tint": "#2c6a4a",
+            "on-primary-fixed": "#002111",
+            "inverse-primary": "#95d4ad",
+            "primary-container": "#00492c",
+            "surface-bright": "#f9f9ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin-lg": "4rem",
+            "gutter-sm": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "margin-sm": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "headline-md": ["Outfit"],
+            "display-lg": ["Outfit"],
+            "body-sm": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Outfit"]
+          },
+          "fontSize": {
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-body-sm text-body-sm antialiased overflow-hidden">
+<!-- Background Events Management Shell (Dimmed & Blurred behind modal) -->
+<div aria-hidden="true" class="flex min-h-screen filter blur-[2px] opacity-60 pointer-events-none select-none">
+<aside class="w-64 bg-primary-container text-on-primary flex flex-col justify-between shrink-0 sticky top-0 h-screen">
+<div class="p-space-lg">
+<div class="flex items-center gap-3 pb-6 border-b border-on-primary/15">
+<div class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary-fixed flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0">
+            K
+          </div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-primary leading-tight">KAISA Admin</div>
+<div class="font-label-sm text-label-sm text-primary-fixed-dim">Cavite City Civic Org</div>
+</div>
+</div>
+<nav aria-label="Primary Sidebar" class="mt-6 space-y-1.5">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary-fixed font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-on-primary/15 text-on-primary border-l-4 border-secondary-container font-label-md text-label-md font-semibold" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">event</span>
+<span>Events Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary-fixed font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+<span>Volunteers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary-fixed font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">qr_code_scanner</span>
+<span>QR Attendance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary-fixed font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">workspace_premium</span>
+<span>Certificates</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-primary-fixed font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+<span>Impact Reports</span>
+</a>
+</nav>
+</div>
+<div class="p-space-lg border-t border-on-primary/15 space-y-1.5">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-primary-fixed font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Org Settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg text-primary-fixed font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Sign Out</span>
+</a>
+</div>
+</aside>
+<div class="flex-1 flex flex-col min-w-0">
+<header class="bg-surface-container-lowest border-b border-outline-variant/50 sticky top-0 z-10">
+<div class="max-w-7xl mx-auto px-8 h-16 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full border border-outline-variant/40">
+              Bayanihan Civic Portal
+            </span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">Barangay &amp; Citywide Operations</span>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative w-64">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-9 pl-9 pr-3 rounded-lg bg-surface-container-low border border-outline-variant/50 font-body-sm text-body-sm text-on-surface" placeholder="Search events, residents..." type="text"/>
+</div>
+<div class="flex items-center gap-2.5 pl-3 border-l border-outline-variant/50">
+<img class="w-8 h-8 rounded-full object-cover border border-outline-variant" data-alt="Portrait of a Filipino civic organization administrator in smart casual attire inside a bright modern municipal office in Cavite City, natural daylight, clean institutional aesthetic with subtle forest green and white tones, warm and trustworthy expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_DFOtWY5R2L-cZ-MQ0zGEzNrzre18-Zci82Qr_doTEp19IXT42Wn-ANFBuWi9OoiKrI_m9MxpY8XUVxj6mC7Hbc14x6gcvqPGfFtjg-2wvixE6fzP61358skoxYRKzj0LwbM26ic0Y3pZHuacfcWaoZIr7P_Kbi2XJWvuWT6FcIHl90latOuIN-L5QXeSxIcZYuVshEky533fIOd2x0JA3wk6Nn3wrF8I77VZIxU"/>
+<div class="hidden xl:block">
+<div class="font-label-sm text-label-sm text-on-surface leading-none">Bea Tolentino</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Org Admin</div>
+</div>
+</div>
+</div>
+</div>
+</header>
+<main class="flex-1 max-w-7xl w-full mx-auto px-8 py-space-lg space-y-6">
+<div class="flex items-center justify-between">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Events Management</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Manage barangay civic drives, volunteer rosters, and QR attendance.</p>
+</div>
+<div class="px-4 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold">
+            + Create New Event
+          </div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-5 space-y-3">
+<div class="h-32 rounded-lg bg-surface-container"></div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Coastal Cleanup Drive</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Brgy. San Roque Shoreline • Dec 12, 2026</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-5 space-y-3">
+<div class="h-32 rounded-lg bg-surface-container"></div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Urban Gardening Workshop</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Brgy. Caridad Plaza • Dec 19, 2026</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-5 space-y-3">
+<div class="h-32 rounded-lg bg-surface-container"></div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Youth Literacy Caravan</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Brgy. San Antonio Hall • Jan 9, 2027</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<!-- Centered Pop-Up Modal Overlay -->
+<div aria-labelledby="modal-event-title" aria-modal="true" class="fixed inset-0 z-50 bg-on-surface/55 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6" role="dialog">
+<div class="bg-surface-container-lowest w-full max-w-6xl max-h-[90vh] rounded-xl shadow-2xl border border-outline-variant/60 flex flex-col overflow-hidden">
+<!-- Modal Header -->
+<div class="px-6 py-4 border-b border-outline-variant/50 bg-surface-container-lowest flex items-start sm:items-center justify-between gap-4 shrink-0">
+<div class="space-y-1">
+<nav aria-label="Breadcrumb" class="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+<a class="hover:text-primary-container transition-colors" href="#">Events Management</a>
+<span>/</span>
+<span class="text-on-surface font-semibold">Coastal Cleanup Drive</span>
+</nav>
+<div class="flex flex-wrap items-center gap-3">
+<h1 class="font-headline-md text-headline-md text-on-surface" id="modal-event-title">Coastal Cleanup Drive</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                Upcoming • Environment
+              </span>
+</div>
+</div>
+<button aria-label="Close modal" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Scrollable Modal Body -->
+<div class="flex-1 overflow-y-auto p-6 space-y-6 bg-surface">
+<!-- Hero Event Overview -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+<div class="lg:col-span-5 relative min-h-[240px] bg-surface-container">
+<img alt="Coastal Cleanup Drive volunteers in Cavite City" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrCC1JrcyfWAVacAJOCarO8zr7gRQUP0BMeDnNkFe_anbOs_3kp2XK0ZebHdBq3Vb4FOtfCLsiIQUYRj7D89R2_w3iTZFqf3LvCuJhtbV3PE1EYnw_oVp5BdxLgvaqe8PWHkIRfLmfbGGOrVxfdhlZFKjT0KekFMCHeRrijqMOtVzGg9ZAFQIow3EN1lixY2sPXf-Krp9bffDnHbdxYSsH3QMwv79F-UrSK4EHhK3G3Z"/>
+<div class="absolute top-4 left-4">
+<span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-fixed font-label-sm text-label-sm font-semibold">
+                  Featured Civic Drive
+                </span>
+</div>
+</div>
+<div class="lg:col-span-7 p-space-lg flex flex-col justify-between gap-6">
+<div>
+<div class="font-label-sm text-label-sm text-primary-container uppercase tracking-wide mb-2">Event Overview &amp; Logistics</div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Brgy. San Roque Shoreline &amp; Mangrove Restoration</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">
+                  Coordinated coastal rehabilitation initiative mobilizing Cavite City residents, youth volunteers, and barangay eco-wardens to clear marine debris and plant mangrove propagules.
+                </p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-outline-variant/40">
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-low text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Date &amp; Time</div>
+<div class="font-body-sm text-body-sm font-semibold text-on-surface">Saturday, Dec 12, 2026 • 6:30 AM – 10:30 AM</div>
+</div>
+</div>
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-low text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">location_on</span>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Venue</div>
+<div class="font-body-sm text-body-sm font-semibold text-on-surface">Brgy. San Roque Shoreline, Cavite City</div>
+</div>
+</div>
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-low text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Lead Coordinator</div>
+<div class="font-body-sm text-body-sm font-semibold text-on-surface">Bea Tolentino</div>
+</div>
+</div>
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-secondary-container/25 text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">volunteer_activism</span>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Bayanihan Credits</div>
+<div class="font-body-sm text-body-sm font-semibold text-on-surface">4.0 Service Hours</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- KPI Summary Cards -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="bg-surface-container-lowest border border-outline-variant/60 border-l-4 border-l-primary-container rounded-lg p-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Registrations</span>
+<span class="material-symbols-outlined text-[20px] text-primary-container">how_to_reg</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">48 / 50</div>
+<div class="font-body-sm text-body-sm text-primary-container mt-1">96% capacity • 2 slots left</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 border-l-4 border-l-primary-container rounded-lg p-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Verified Check-Ins</span>
+<span class="material-symbols-outlined text-[20px] text-primary-container">verified</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">42</div>
+<div class="font-body-sm text-body-sm text-primary-container mt-1">88% turnout</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 border-l-4 border-l-secondary-container rounded-lg p-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Bayanihan Hours</span>
+<span class="material-symbols-outlined text-[20px] text-secondary">schedule</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">168 hrs</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Projected community impact</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/60 border-l-4 border-l-primary-container rounded-lg p-5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Certificates</span>
+<span class="material-symbols-outlined text-[20px] text-primary-container">workspace_premium</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">42 Ready</div>
+<div class="font-body-sm text-body-sm text-primary-container mt-1">Auto-issuance enabled</div>
+</div>
+</section>
+<!-- Main 2-Column Content Grid -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<div class="lg:col-span-8 space-y-6">
+<!-- About & Objectives -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-lg p-space-lg space-y-4">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">About &amp; Objectives</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+                This quarterly coastal cleanup and mangrove restoration drive targets high-tide debris accumulation along the Brgy. San Roque shoreline. Volunteers will work in designated 10-person teams to collect, segregate, and weigh recyclable plastics while reinforcing the local mangrove buffer zone.
+              </p>
+<div class="pt-2">
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-2.5">Participant Checklist</div>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/50 font-label-md text-label-md text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary-container">check_circle</span>
+                    Work Gloves
+                  </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/50 font-label-md text-label-md text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary-container">check_circle</span>
+                    Reusable Bottle
+                  </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/50 font-label-md text-label-md text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary-container">check_circle</span>
+                    Sun Protection
+                  </span>
+</div>
+</div>
+</div>
+<!-- Program & Schedule -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-lg p-space-lg space-y-5">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Program &amp; Schedule</h3>
+<div class="space-y-0">
+<div class="flex gap-4 pb-5 relative">
+<div class="flex flex-col items-center">
+<div class="w-3 h-3 rounded-full bg-primary-container mt-1.5"></div>
+<div class="w-0.5 flex-1 bg-outline-variant/50 mt-1"></div>
+</div>
+<div class="pb-1">
+<div class="font-label-sm text-label-sm text-primary-container">6:30 AM</div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">Assembly &amp; Briefing</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">QR check-in at San Roque Barangay Hall, safety orientation, and distribution of sacks and gloves.</div>
+</div>
+</div>
+<div class="flex gap-4 pb-5 relative">
+<div class="flex flex-col items-center">
+<div class="w-3 h-3 rounded-full bg-primary-container mt-1.5"></div>
+<div class="w-0.5 flex-1 bg-outline-variant/50 mt-1"></div>
+</div>
+<div class="pb-1">
+<div class="font-label-sm text-label-sm text-primary-container">7:00 AM</div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">Shoreline Cleanup</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Coordinated sweep across Sectors A–D and mangrove propagule planting with DENR-accredited guides.</div>
+</div>
+</div>
+<div class="flex gap-4 pb-5 relative">
+<div class="flex flex-col items-center">
+<div class="w-3 h-3 rounded-full bg-primary-container mt-1.5"></div>
+<div class="w-0.5 flex-1 bg-outline-variant/50 mt-1"></div>
+</div>
+<div class="pb-1">
+<div class="font-label-sm text-label-sm text-primary-container">9:30 AM</div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">Waste Sorting &amp; Weighing</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Segregation of collected plastics, glass, and organic debris for municipal MRF logging.</div>
+</div>
+</div>
+<div class="flex gap-4 relative">
+<div class="flex flex-col items-center">
+<div class="w-3 h-3 rounded-full bg-secondary-container mt-1.5"></div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-secondary">10:00 AM</div>
+<div class="font-body-md text-body-md font-semibold text-on-surface">Wrap-up &amp; Refreshments</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Community merienda, impact announcement, and automatic Bayanihan certificate issuance.</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Registered Participants Preview -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-lg overflow-hidden">
+<div class="p-space-lg pb-4 flex items-center justify-between border-b border-outline-variant/40">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Registered Participants Preview</h3>
+<a class="font-label-md text-label-md font-semibold text-primary-container hover:underline" href="#">
+                  View Full Roster →
+                </a>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/40 bg-surface-container-low/50">
+<th class="py-3 px-space-lg font-label-sm text-label-sm text-on-surface-variant">Name</th>
+<th class="py-3 px-4 font-label-sm text-label-sm text-on-surface-variant">Barangay</th>
+<th class="py-3 px-space-lg font-label-sm text-label-sm text-on-surface-variant text-right">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/40">
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-3.5 px-space-lg font-body-sm text-body-sm font-medium text-on-surface">Marco Villanueva</td>
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant">Brgy. San Roque</td>
+<td class="py-3.5 px-space-lg text-right">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Checked In</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-3.5 px-space-lg font-body-sm text-body-sm font-medium text-on-surface">Clarisse Mendoza</td>
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant">Brgy. Caridad</td>
+<td class="py-3.5 px-space-lg text-right">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Checked In</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-3.5 px-space-lg font-body-sm text-body-sm font-medium text-on-surface">Rafael Santos</td>
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant">Brgy. San Antonio</td>
+<td class="py-3.5 px-space-lg text-right">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container/20 text-secondary font-label-sm text-label-sm">Registered</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="py-3.5 px-space-lg font-body-sm text-body-sm font-medium text-on-surface">Angela Bautista</td>
+<td class="py-3.5 px-4 font-body-sm text-body-sm text-on-surface-variant">Brgy. Santa Cruz</td>
+<td class="py-3.5 px-space-lg text-right">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Checked In</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Right Sidebar Column -->
+<div class="lg:col-span-4 space-y-6">
+<!-- Attendance & Capacity Breakdown -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-lg p-space-lg space-y-5">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Attendance &amp; Capacity Breakdown</h3>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between font-body-sm text-body-sm mb-1.5">
+<span class="font-medium text-on-surface">Checked In</span>
+<span class="font-semibold text-primary-container">42 (84%)</span>
+</div>
+<div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 84%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-body-sm text-body-sm mb-1.5">
+<span class="font-medium text-on-surface">Pending Arrival</span>
+<span class="font-semibold text-secondary">6 (12%)</span>
+</div>
+<div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-secondary-container rounded-full" style="width: 12%;"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-body-sm text-body-sm mb-1.5">
+<span class="font-medium text-on-surface">Waitlist</span>
+<span class="font-semibold text-on-surface-variant">4</span>
+</div>
+<div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
+<div class="h-full bg-outline rounded-full" style="width: 8%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Assigned Staff & Coordinators -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-lg p-space-lg space-y-4">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Assigned Staff &amp; Coordinators</h3>
+<div class="space-y-3.5">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="Headshot of a Filipino female civic coordinator smiling outdoors in morning light, wearing a clean green volunteer polo shirt, crisp institutional portrait style with soft natural background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB8A09N2dz0a_Nm-FQuExqFUhqv25CPkwAGYSBFpB6fLr8HX8IRUOYxduasCJDudqwqAIMxkPxtEuwuRnFjK0nxB9GIeHo1SMIBg-nn_TVx7V3UJPLTpJmQwSgD3fmUgu0O4u4qXn-kN8uL9G9q2O2XStbi3fwNHGMqzfVKjlP2kczVYAVfRvb0QlCxu9INvwN_Nt5FmhPNdtM6tFE2tG0eYO7G3Hwv8dlTrBcXJCE"/>
+<div>
+<div class="font-body-sm text-body-sm font-semibold text-on-surface">Bea Tolentino</div>
+<div class="font-label-sm text-label-sm text-primary-container">Lead Coordinator</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">verified_user</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="Headshot of a young Filipino male community organizer wearing glasses and a lanyard, bright daylight municipal setting, clean modern institutional aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDaPc8HVTtMDHo6dd0PhRD4kN1NRNOxsuGxROY9td7ELlnrPXX4qEqE1IxJPgb6lKawHSsaN9VYEVsU0Z4ISeDwAGyrlKM_MHu-LtNFpbCrVxBBWNTfG3w_NumIammVKJ2zNzY1EGCNPvBono9Gcf44yhQ06CMfizQNEGwjlzgkhnIDamTpWLZCU0MtdX2CMTdTsAxrCZfpjCSUf0plJniSMFCIv1XTntAKRHnJYSE"/>
+<div>
+<div class="font-body-sm text-body-sm font-semibold text-on-surface">Jerome Navarro</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">QR Check-in Officer</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">qr_code_2</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-full object-cover border border-outline-variant" data-alt="Headshot of a Filipino barangay safety officer in a neat civic uniform vest, calm and dependable expression, bright natural daylight, crisp documentary portrait." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAMUZcadVo3MU5QhKyu6KTeezN9FS2Jx09mQmPBjcvBnXRmYWkv6Do1kP-Y-OnEse0GdHgZkQYDgPOJ64Dzoww6Dz-3PC8EuOGg6MMgDzZyMe380DfYgK_4xGOi-WvXedw0WLEfNU64WxOKG_Urib1FnFAnswlYEHMp9pmcMXrgVzxbT5CuDSauwtU05l_UyRPqtMohYoKydiyRPa-LJNLvbjNI2cTaoauEvVUq0LE"/>
+<div>
+<div class="font-body-sm text-body-sm font-semibold text-on-surface">Elena Reyes</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Safety Lead</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">health_and_safety</span>
+</div>
+</div>
+</div>
+<!-- Event Resources & Quick Actions -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-lg p-space-lg space-y-3">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Event Resources &amp; Quick Actions</h3>
+<div class="space-y-2 pt-1">
+<a class="flex items-center justify-between p-3 rounded-lg border border-outline-variant/50 hover:border-primary-container hover:bg-surface-container-low/50 transition-colors" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-primary-container">campaign</span>
+<span class="font-body-sm text-body-sm font-medium text-on-surface">Send Update to Participants</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">chevron_right</span>
+</a>
+<a class="flex items-center justify-between p-3 rounded-lg border border-outline-variant/50 hover:border-primary-container hover:bg-surface-container-low/50 transition-colors" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-primary-container">download</span>
+<span class="font-body-sm text-body-sm font-medium text-on-surface">Download Attendance Sheet (CSV)</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">chevron_right</span>
+</a>
+<a class="flex items-center justify-between p-3 rounded-lg border border-outline-variant/50 hover:border-primary-container hover:bg-surface-container-low/50 transition-colors" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-primary-container">print</span>
+<span class="font-body-sm text-body-sm font-medium text-on-surface">Print Event QR Poster (PDF)</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">chevron_right</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Modal Footer -->
+<div class="px-6 py-4 border-t border-outline-variant/50 bg-surface-container-lowest flex flex-wrap items-center justify-between gap-3 shrink-0">
+<button class="px-4 py-2.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors font-label-md text-label-md font-semibold" type="button">
+          Close
+        </button>
+<div class="flex flex-wrap items-center gap-3">
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-primary-container text-primary-container hover:bg-primary-container/5 transition-colors font-label-md text-label-md font-semibold" type="button">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+<span>Edit Event</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-primary-container text-primary-container hover:bg-primary-container/5 transition-colors font-label-md text-label-md font-semibold" type="button">
+<span class="material-symbols-outlined text-[18px]">group</span>
+<span>Manage Roster</span>
+</button>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md font-semibold" type="button">
+<span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+<span>Open QR Scanner</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</body></html>

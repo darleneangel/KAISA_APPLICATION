@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shared/organization/kaisa_organization_access.dart';
 import '../invitations/kaisa_org_admin_gate.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 
@@ -90,13 +91,8 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
     ];
   }
 
-  bool _canOpen(String path, Set<String> permissions) => switch (path) {
-    'events' => permissions.contains('events.view'),
-    'attendance' => permissions.contains('attendance.scan'),
-    'reports' => permissions.contains('reports.view'),
-    'profile' => permissions.contains('organization.edit_profile'),
-    _ => false,
-  };
+  bool _canOpen(String path, Set<String> permissions) =>
+      permissions.contains(KaisaOrgStaffRoutes.modules[path]);
 
   @override
   void didChangeDependencies() {

@@ -12,7 +12,8 @@ class MyOrganizationsPage extends StatefulWidget {
 }
 
 class _MyOrganizationsPageState extends State<MyOrganizationsPage> {
-  String filter = 'All';
+  bool _showRequests = false;
+  String? _filter;
   List<KaisaOrganization> organizations = [];
   final _repository = KaisaOrganizationsRepository.instance;
   Map<String, Map<String, dynamic>> _profiles = {};
@@ -40,12 +41,7 @@ class _MyOrganizationsPageState extends State<MyOrganizationsPage> {
       if (!mounted) return;
       setState(() {
         organizations = items
-            .where(
-              (organization) =>
-                  organization.myStatus != null &&
-                  organization.myStatus != 'withdrawn' &&
-                  organization.myStatus != 'rejected',
-            )
+            .where((organization) => organization.myStatus != null)
             .toList();
         _profiles = profiles;
         _ratings.clear();
@@ -60,17 +56,24 @@ class _MyOrganizationsPageState extends State<MyOrganizationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = organizations.where(
-      (organization) =>
-          filter == 'All' ||
-          (filter == 'Pending'
-              ? organization.isPending
-              : organization.isMember && organization.myRole == filter),
-    );
+    final shown = organizations.where((organization) {
+      final filter = _filter;
+      if (_showRequests) {
+        return const {
+              'pending',
+              'rejected',
+              'withdrawn',
+            }.contains(organization.myStatus) &&
+            (filter == null || organization.myStatus == filter.toLowerCase());
+      }
+      return organization.isMember &&
+          (filter == null || organization.myRole == filter);
+    });
 
     return ResidentCollectionPage(
       title: 'My Organizations',
-      description: 'Review your memberships, roles, and pending requests.',
+      description:
+          'View your organization memberships and track join requests.',
       onRefresh: _load,
       actions: [
         FilledButton.tonalIcon(
@@ -89,17 +92,43 @@ class _MyOrganizationsPageState extends State<MyOrganizationsPage> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final option in const [
-              'All',
-              'Member',
-              'Officer',
-              'Admin',
-              'Pending',
+            for (final (label, icon, requests) in const [
+              ('Memberships', Icons.groups_outlined, false),
+              ('Join Requests', Icons.assignment_outlined, true),
             ])
               ChoiceChip(
+                avatar: Icon(icon, size: 18),
+                label: Text(label),
+                selected: _showRequests == requests,
+                onSelected: (selected) {
+                  if (!selected) return;
+                  setState(() {
+                    _showRequests = requests;
+                    _filter = null;
+                  });
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(
+              label: Text(_showRequests ? 'All requests' : 'All roles'),
+              selected: _filter == null,
+              onSelected: (_) => setState(() => _filter = null),
+            ),
+            for (final option
+                in _showRequests
+                    ? const ['Pending', 'Rejected', 'Withdrawn']
+                    : const ['Member', 'Officer', 'Admin'])
+              ChoiceChip(
                 label: Text(option),
-                selected: filter == option,
-                onSelected: (_) => setState(() => filter = option),
+                selected: _filter == option,
+                onSelected: (selected) =>
+                    setState(() => _filter = selected ? option : null),
               ),
           ],
         ),
@@ -116,10 +145,13 @@ class _MyOrganizationsPageState extends State<MyOrganizationsPage> {
             ),
           )
         else if (shown.isEmpty)
-          const ResidentCollectionNotice(
-            icon: Icons.groups_outlined,
-            title: 'No matching organizations',
-            message: 'Your memberships and pending requests will appear here.',
+          ResidentCollectionNotice(
+            icon: _showRequests
+                ? Icons.assignment_outlined
+                : Icons.groups_outlined,
+            title: _showRequests
+                ? 'No matching join requests'
+                : 'No matching memberships',
           )
         else
           KaisaAdaptiveCardGrid(
@@ -134,9 +166,12 @@ class _MyOrganizationsPageState extends State<MyOrganizationsPage> {
                     () => _repository.feedback(organization.id),
                   ),
                   fillHeight: false,
-                  membership: organization.isPending
-                      ? 'Pending request'
-                      : organization.myRole ?? 'Member',
+                  membership: switch (organization.myStatus) {
+                    'pending' => 'Pending request',
+                    'rejected' => 'Declined',
+                    'withdrawn' => 'Withdrawn',
+                    _ => organization.myRole ?? 'Member',
+                  },
                   onOpen: () async {
                     await context.push(
                       '/resident/organization-details',

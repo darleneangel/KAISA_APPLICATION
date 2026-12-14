@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../../../shared/organization/kaisa_organization_access.dart';
 
-const _forest = Color(0xFF00301B);
+const _forest = Color(0xFF00492C);
 const _green = Color(0xFF2C6A4A);
 const _ink = Color(0xFF151C27);
 const _muted = Color(0xFF56615A);
-const _canvas = Color(0xFFF7F9F7);
-const _line = Color(0xFFDCE5DE);
-const _softGreen = Color(0xFFE7F3EA);
+const _canvas = Color(0xFFF9F9FF);
+const _line = Color(0xFFD3DAEA);
+const _softGreen = Color(0xFFE3F5EA);
+const _gold = Color(0xFFFDBC19);
 const _red = Color(0xFFBA1A1A);
 const _softRed = Color(0xFFFFE5E2);
 
@@ -40,8 +41,10 @@ class _StaffPermissionsWorkspaceState
   List<Map<String, dynamic>> _staff = [];
   List<Map<String, dynamic>> _invitations = [];
   List<Map<String, dynamic>> _audit = [];
+  Map<String, dynamic>? _emailStatus;
   String _tab = 'Staff Directory';
   String _query = '';
+  String? _roleFilter, _statusFilter;
   String? _error;
   bool _loading = true;
   bool _busy = false;
@@ -59,10 +62,13 @@ class _StaffPermissionsWorkspaceState
     if (oldWidget.organizationId != widget.organizationId) {
       _search.clear();
       _query = '';
+      _roleFilter = null;
+      _statusFilter = null;
       _tab = 'Staff Directory';
       _staff = [];
       _invitations = [];
       _audit = [];
+      _emailStatus = null;
       _load();
     }
   }
@@ -106,9 +112,13 @@ class _StaffPermissionsWorkspaceState
       });
     }
     try {
-      final result = await KaisaOrganizationAccess.instance.staffWorkspace(
-        organizationId,
-      );
+      final access = KaisaOrganizationAccess.instance;
+      final (result, emailStatus) = await (
+        access.staffWorkspace(organizationId),
+        access
+            .staffInvitationEmailStatus(organizationId)
+            .onError((_, _) => null),
+      ).wait;
       if (!mounted || generation != _loadGeneration) return;
       final staff = _rows(result['staff'], 'staff');
       final invitations = _rows(result['invitations'], 'invitations');
@@ -117,6 +127,7 @@ class _StaffPermissionsWorkspaceState
         _staff = staff;
         _invitations = invitations;
         _audit = audit;
+        _emailStatus = emailStatus;
         _error = null;
       });
     } catch (error) {
@@ -155,17 +166,25 @@ class _StaffPermissionsWorkspaceState
     }
   }
 
-  Future<void> _invite() async {
+  Future<void> _invite({String? preset}) async {
+    if (_busy || _loading || _error != null || widget.organizationId.isEmpty)
+      return;
+    final organizationId = widget.organizationId;
     final draft = await showDialog<_InviteDraft>(
       context: context,
       barrierDismissible: !_busy,
-      builder: (_) => _InviteStaffDialog(organizationId: widget.organizationId),
+      builder: (_) => _InviteStaffDialog(
+        organizationId: organizationId,
+        deliveryAvailable: _emailStatus != null,
+        initialPreset: preset,
+      ),
     );
-    if (!mounted || draft == null) return;
+    if (!mounted || draft == null || organizationId != widget.organizationId)
+      return;
     await _runAction(
-      'Staff invitation sent.',
+      'Staff invitation created.',
       () => KaisaOrganizationAccess.instance.inviteStaff(
-        organizationId: widget.organizationId,
+        organizationId: organizationId,
         residentId: draft.userId,
         role: draft.role,
         designation: draft.designation,
@@ -285,6 +304,8 @@ class _StaffPermissionsWorkspaceState
       row['designation'],
       row['role'],
       row['status'],
+      if (row['permissions'] case final List permissions)
+        ...permissions.whereType<String>().map(_permissionLabel),
     ].whereType<Object>().join(' ').toLowerCase();
     return value.contains(_query);
   }
@@ -315,7 +336,7 @@ class _StaffPermissionsWorkspaceState
           ),
           const SizedBox(height: 6),
           const Text(
-            'Manage organization staff, invitations, and database-enforced access.',
+            'Assign staff roles, manage permissions, and track invitations.',
             style: TextStyle(color: _muted, height: 1.4),
           ),
         ],
@@ -325,19 +346,26 @@ class _StaffPermissionsWorkspaceState
         runSpacing: 8,
         children: [
           OutlinedButton.icon(
+            onPressed: _busy ? null : () => _selectTab('Role Presets'),
+            icon: const Icon(Icons.tune_rounded),
+            label: const Text('Role Presets'),
+          ),
+          OutlinedButton.icon(
             onPressed: _busy ? null : () => _load(),
             icon: const Icon(Icons.refresh_rounded),
             label: const Text('Refresh'),
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: _forest),
-            onPressed: _busy ? null : _invite,
+            onPressed: _busy || _loading || _error != null
+                ? null
+                : () => _invite(),
             icon: const Icon(Icons.person_add_alt_1),
             label: const Text('Invite staff'),
           ),
         ],
       );
-      if (constraints.maxWidth < 760) {
+      if (constraints.maxWidth < 880) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [title, const SizedBox(height: 14), actions],
@@ -354,12 +382,16 @@ class _StaffPermissionsWorkspaceState
     },
   );
 
-  Widget _stat(String label, int value, IconData icon) => Container(
-    width: 230,
+  Widget _stat(
+    String label,
+    int value,
+    IconData icon, {
+    bool highlight = false,
+  }) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       border: Border.all(color: _line),
     ),
     child: Row(
@@ -367,7 +399,7 @@ class _StaffPermissionsWorkspaceState
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: _softGreen,
+            color: highlight ? _gold.withValues(alpha: .22) : _softGreen,
             borderRadius: BorderRadius.circular(9),
           ),
           child: Icon(icon, color: _forest),
@@ -381,6 +413,7 @@ class _StaffPermissionsWorkspaceState
                 '$value',
                 style: const TextStyle(
                   color: _forest,
+                  fontFamily: 'Outfit',
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                 ),
@@ -393,6 +426,14 @@ class _StaffPermissionsWorkspaceState
     ),
   );
 
+  void _selectTab(String tab) => setState(() {
+    _tab = tab;
+    _search.clear();
+    _query = '';
+    _roleFilter = null;
+    _statusFilter = null;
+  });
+
   Widget _tabs() => Wrap(
     spacing: 8,
     runSpacing: 8,
@@ -400,19 +441,16 @@ class _StaffPermissionsWorkspaceState
       for (final tab in const [
         'Staff Directory',
         'Invitations',
+        'Role Presets',
         'Access History',
       ])
         ChoiceChip(
           label: Text(tab),
           selected: _tab == tab,
-          selectedColor: _softGreen,
-          onSelected: _busy
-              ? null
-              : (_) => setState(() {
-                  _tab = tab;
-                  _search.clear();
-                  _query = '';
-                }),
+          selectedColor: _forest,
+          checkmarkColor: Colors.white,
+          labelStyle: TextStyle(color: _tab == tab ? Colors.white : _ink),
+          onSelected: _busy ? null : (_) => _selectTab(tab),
         ),
     ],
   );
@@ -446,6 +484,59 @@ class _StaffPermissionsWorkspaceState
     ),
   );
 
+  Widget _recordFilters() => LayoutBuilder(
+    builder: (_, bounds) {
+      final isDirectory = _tab == 'Staff Directory';
+      final filter = DropdownButtonFormField<String>(
+        key: ValueKey(_tab),
+        initialValue: (isDirectory ? _roleFilter : _statusFilter) ?? '',
+        decoration: const InputDecoration(
+          isDense: true,
+          border: OutlineInputBorder(),
+        ),
+        isExpanded: true,
+        items: [
+          DropdownMenuItem(
+            value: '',
+            child: Text(isDirectory ? 'All roles' : 'All statuses'),
+          ),
+          if (isDirectory) ...const [
+            DropdownMenuItem(value: 'Admin', child: Text('Administrator')),
+            DropdownMenuItem(value: 'Officer', child: Text('Officer')),
+          ] else ...const [
+            DropdownMenuItem(value: 'pending', child: Text('Pending response')),
+            DropdownMenuItem(
+              value: 'pending_superadmin',
+              child: Text('Awaiting Super Admin'),
+            ),
+            DropdownMenuItem(value: 'approved', child: Text('Approved')),
+            DropdownMenuItem(value: 'declined', child: Text('Declined')),
+            DropdownMenuItem(value: 'rejected', child: Text('Rejected')),
+            DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+            DropdownMenuItem(value: 'expired', child: Text('Expired')),
+          ],
+        ],
+        onChanged: (value) => setState(() {
+          final selection = value == '' ? null : value;
+          if (isDirectory) {
+            _roleFilter = selection;
+          } else {
+            _statusFilter = selection;
+          }
+        }),
+      );
+      return bounds.maxWidth < 540
+          ? Column(children: [_searchBox(), const SizedBox(height: 10), filter])
+          : Row(
+              children: [
+                Expanded(child: _searchBox()),
+                const SizedBox(width: 12),
+                SizedBox(width: 208, child: filter),
+              ],
+            );
+    },
+  );
+
   Widget _permissionChips(Object? value) {
     final permissions = value is List ? value.map((v) => '$v').toList() : [];
     if (permissions.isEmpty) {
@@ -472,73 +563,185 @@ class _StaffPermissionsWorkspaceState
     );
   }
 
-  Widget _staffCard(Map<String, dynamic> staff) {
-    final isAdmin = staff['role'] == 'Admin';
-    return _surfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _avatar(_displayName(staff)),
-              const SizedBox(width: 12),
-              Expanded(
+  Widget _staffIdentity(Map<String, dynamic> staff) => Row(
+    children: [
+      _avatar(_displayName(staff)),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _displayName(staff),
+              style: const TextStyle(
+                color: _ink,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+            if (staff['email'] case final String email when email.isNotEmpty)
+              Text(email, style: const TextStyle(color: _muted, fontSize: 12)),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _staffRole(Map<String, dynamic> staff) {
+    final admin = staff['role'] == 'Admin';
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        _statusPill(
+          admin ? 'Administrator' : '${staff['designation'] ?? 'Officer'}',
+          admin ? const Color(0xFF805900) : _ink,
+          admin ? const Color(0xFFFFF1D6) : const Color(0xFFF0F3FF),
+        ),
+        _statusPill('Active', _forest, _softGreen),
+      ],
+    );
+  }
+
+  Widget _staffCapabilities(Map<String, dynamic> staff) =>
+      staff['role'] == 'Admin'
+      ? _statusPill('Administrator access', _forest, _softGreen)
+      : _permissionChips(staff['permissions']);
+
+  Widget _staffActions(Map<String, dynamic> staff) {
+    if (staff['role'] == 'Admin') {
+      return const Text(
+        'Super Admin managed',
+        style: TextStyle(color: _muted, fontSize: 12),
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _busy ? null : () => _editStaff(staff),
+          icon: const Icon(Icons.tune_rounded, size: 16),
+          label: const Text('Edit permissions'),
+        ),
+        TextButton.icon(
+          onPressed: _busy ? null : () => _revoke(staff),
+          style: TextButton.styleFrom(foregroundColor: _red),
+          icon: const Icon(Icons.block, size: 16),
+          label: const Text('Revoke access'),
+        ),
+      ],
+    );
+  }
+
+  Widget _staffDirectory(List<Map<String, dynamic>> records) => LayoutBuilder(
+    builder: (_, bounds) {
+      if (bounds.maxWidth < 800) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final staff in records)
+              _surfaceCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 10,
                   children: [
-                    Text(
-                      _displayName(staff),
-                      style: const TextStyle(
-                        color: _ink,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
-                    Text(
-                      '${staff['email'] ?? ''}',
-                      style: const TextStyle(color: _muted, fontSize: 12),
-                    ),
+                    _staffIdentity(staff),
+                    _staffRole(staff),
+                    _staffCapabilities(staff),
+                    _staffActions(staff),
                   ],
                 ),
               ),
-              _statusPill(
-                isAdmin ? 'Administrator' : 'Active Officer',
-                isAdmin ? const Color(0xFF805900) : _forest,
-                isAdmin ? const Color(0xFFFFF1D6) : _softGreen,
+          ],
+        );
+      }
+      return Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: _line),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            ColoredBox(
+              color: const Color(0xFFF0F3FF),
+              child: _directoryRow([
+                for (final label in const [
+                  'Staff member',
+                  'Role & status',
+                  'Delegated capabilities',
+                  'Actions',
+                ])
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      color: _ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ]),
+            ),
+            for (final staff in records) ...[
+              const Divider(height: 1, color: _line),
+              _directoryRow([
+                _staffIdentity(staff),
+                _staffRole(staff),
+                _staffCapabilities(staff),
+                _staffActions(staff),
+              ]),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _directoryRow(List<Widget> cells) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    child: Row(
+      children: [
+        Expanded(flex: 3, child: cells[0]),
+        const SizedBox(width: 12),
+        Expanded(flex: 2, child: cells[1]),
+        const SizedBox(width: 12),
+        Expanded(flex: 3, child: cells[2]),
+        const SizedBox(width: 12),
+        Expanded(flex: 2, child: cells[3]),
+      ],
+    ),
+  );
+
+  Widget _presets() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final preset in _rolePresets.entries)
+        _surfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Text(
+                preset.key,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              _permissionChips(preset.value.toList()),
+              OutlinedButton(
+                onPressed: _busy || _loading || _error != null
+                    ? null
+                    : () => _invite(preset: preset.key),
+                child: const Text('Use preset'),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            '${staff['designation'] ?? staff['role'] ?? 'Officer'}',
-            style: const TextStyle(color: _ink, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          _permissionChips(staff['permissions']),
-          if (!isAdmin) ...[
-            const Divider(height: 24),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _editStaff(staff),
-                  icon: const Icon(Icons.tune_rounded, size: 18),
-                  label: const Text('Edit permissions'),
-                ),
-                TextButton.icon(
-                  onPressed: _busy ? null : () => _revoke(staff),
-                  style: TextButton.styleFrom(foregroundColor: _red),
-                  icon: const Icon(Icons.person_remove_alt_1, size: 18),
-                  label: const Text('Revoke access'),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+        ),
+    ],
+  );
 
   Widget _invitationCard(Map<String, dynamic> invitation) {
     final status = '${invitation['status'] ?? 'unknown'}';
@@ -551,6 +754,14 @@ class _StaffPermissionsWorkspaceState
     }.contains(status);
     final name = _displayName(invitation);
     final role = '${invitation['role'] ?? 'Officer'}';
+    final email = _emailStatus?[invitation['id']];
+    final deliveryLabel = switch (email) {
+      'pending' => 'Email queued',
+      'sent' => 'Email sent',
+      'failed' => 'Email delivery failed',
+      'skipped' => 'Email skipped',
+      _ => null,
+    };
     return _surfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -600,10 +811,18 @@ class _StaffPermissionsWorkspaceState
           ],
           const SizedBox(height: 8),
           Text(
-            'Sent ${_date(invitation['created_at'])}'
+            'Created ${_date(invitation['created_at'])}'
             '${invitation['expires_at'] == null ? '' : ' · Expires ${_date(invitation['expires_at'])}'}',
             style: const TextStyle(color: _muted, fontSize: 12),
           ),
+          if (deliveryLabel != null) ...[
+            const SizedBox(height: 8),
+            _statusPill(
+              deliveryLabel,
+              email == 'failed' ? _red : _forest,
+              email == 'failed' ? _softRed : _softGreen,
+            ),
+          ],
           if (open || canResend) ...[
             const Divider(height: 24),
             Wrap(
@@ -803,7 +1022,16 @@ class _StaffPermissionsWorkspaceState
       'Access History' => _audit,
       _ => _staff,
     };
-    final filtered = source.where(_matches).toList();
+    final filtered = source
+        .where(
+          (row) =>
+              _matches(row) &&
+              (_roleFilter == null || row['role'] == _roleFilter) &&
+              (_statusFilter == null || row['status'] == _statusFilter),
+        )
+        .toList();
+    final hasFilter =
+        _query.isNotEmpty || _roleFilter != null || _statusFilter != null;
 
     return ColoredBox(
       color: _canvas,
@@ -818,26 +1046,55 @@ class _StaffPermissionsWorkspaceState
                 children: [
                   _header(),
                   const SizedBox(height: 22),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      _stat(
-                        'Active officers',
-                        activeStaff,
-                        Icons.groups_outlined,
-                      ),
-                      _stat(
-                        'Open invitations',
-                        pendingInvitations,
-                        Icons.mail_outline,
-                      ),
-                      _stat(
-                        'Access history entries',
-                        _audit.length,
-                        Icons.history_rounded,
-                      ),
-                    ],
+                  LayoutBuilder(
+                    builder: (_, bounds) {
+                      final columns = bounds.maxWidth >= 880
+                          ? 4
+                          : bounds.maxWidth >= 450
+                          ? 2
+                          : 1;
+                      final width =
+                          (bounds.maxWidth - 12 * (columns - 1)) / columns;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          SizedBox(
+                            width: width,
+                            child: _stat(
+                              'Active officers',
+                              activeStaff,
+                              Icons.groups_outlined,
+                            ),
+                          ),
+                          SizedBox(
+                            width: width,
+                            child: _stat(
+                              'Open invitations',
+                              pendingInvitations,
+                              Icons.mail_outline,
+                              highlight: true,
+                            ),
+                          ),
+                          SizedBox(
+                            width: width,
+                            child: _stat(
+                              'Role presets',
+                              _rolePresets.length,
+                              Icons.shield_outlined,
+                            ),
+                          ),
+                          SizedBox(
+                            width: width,
+                            child: _stat(
+                              'Access history entries',
+                              _audit.length,
+                              Icons.history_rounded,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 22),
                   Container(
@@ -851,9 +1108,10 @@ class _StaffPermissionsWorkspaceState
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _tabs(),
-                        if (_tab != 'Access History') ...[
+                        if (_tab == 'Staff Directory' ||
+                            _tab == 'Invitations') ...[
                           const SizedBox(height: 14),
-                          _searchBox(),
+                          _recordFilters(),
                         ],
                       ],
                     ),
@@ -897,9 +1155,11 @@ class _StaffPermissionsWorkspaceState
                         child: CircularProgressIndicator(color: _forest),
                       ),
                     )
+                  else if (_tab == 'Role Presets')
+                    _presets()
                   else if (filtered.isEmpty)
                     _empty(
-                      _query.isEmpty
+                      !hasFilter
                           ? switch (_tab) {
                               'Invitations' => 'There are no invitations yet.',
                               'Access History' =>
@@ -913,11 +1173,11 @@ class _StaffPermissionsWorkspaceState
                           ? Icons.history_rounded
                           : Icons.groups_outlined,
                     )
+                  else if (_tab == 'Staff Directory')
+                    _staffDirectory(filtered)
                   else
                     for (final row in filtered)
-                      if (_tab == 'Staff Directory')
-                        _staffCard(row)
-                      else if (_tab == 'Invitations')
+                      if (_tab == 'Invitations')
                         _invitationCard(row)
                       else
                         _auditCard(row),
@@ -959,6 +1219,16 @@ class _ScopeNote extends StatelessWidget {
     ),
   );
 }
+
+const _rolePresets = <String, Set<String>>{
+  'Event Coordinator': {KaisaOrgPermissionKeys.eventsView},
+  'Attendance Officer': {KaisaOrgPermissionKeys.attendanceScan},
+  'Report Officer': {
+    KaisaOrgPermissionKeys.reportsView,
+    KaisaOrgPermissionKeys.reportsExport,
+  },
+  'Profile Editor': {KaisaOrgPermissionKeys.organizationEditProfile},
+};
 
 const _permissionOptions = <_PermissionOption>[
   _PermissionOption(
@@ -1031,9 +1301,15 @@ class _StaffChanges {
 }
 
 class _InviteStaffDialog extends StatefulWidget {
-  const _InviteStaffDialog({required this.organizationId});
+  const _InviteStaffDialog({
+    required this.organizationId,
+    required this.deliveryAvailable,
+    this.initialPreset,
+  });
 
   final String organizationId;
+  final bool deliveryAvailable;
+  final String? initialPreset;
 
   @override
   State<_InviteStaffDialog> createState() => _InviteStaffDialogState();
@@ -1041,14 +1317,18 @@ class _InviteStaffDialog extends StatefulWidget {
 
 class _InviteStaffDialogState extends State<_InviteStaffDialog> {
   final _search = TextEditingController();
-  final _designation = TextEditingController(text: 'Officer');
+  late final _designation = TextEditingController(
+    text: widget.initialPreset ?? 'Officer',
+  );
   final _note = TextEditingController();
-  final Set<String> _permissions = {};
+  late final Set<String> _permissions = {
+    ...?_rolePresets[widget.initialPreset],
+  };
   Timer? _debounce;
   List<Map<String, dynamic>> _matches = [];
   Map<String, dynamic>? _selected;
   String _role = 'Officer';
-  String _preset = 'Custom';
+  late String _preset = widget.initialPreset ?? 'Custom';
   String? _error;
   bool _searching = false;
   int _generation = 0;
@@ -1097,24 +1377,16 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
     });
   }
 
-  void _applyPreset(String? preset) {
-    if (preset == null) return;
-    final selected = switch (preset) {
-      'Event Coordinator' => {KaisaOrgPermissionKeys.eventsView},
-      'Attendance Officer' => {KaisaOrgPermissionKeys.attendanceScan},
-      'Report Officer' => {
-        KaisaOrgPermissionKeys.reportsView,
-        KaisaOrgPermissionKeys.reportsExport,
-      },
-      'Profile Editor' => {KaisaOrgPermissionKeys.organizationEditProfile},
-      _ => <String>{},
-    };
+  void _applyPreset(String preset) {
+    final selected = _rolePresets[preset];
     setState(() {
       _preset = preset;
-      _permissions
-        ..clear()
-        ..addAll(selected);
-      if (preset != 'Custom') _designation.text = preset;
+      if (selected != null) {
+        _permissions
+          ..clear()
+          ..addAll(selected);
+        _designation.text = preset;
+      }
     });
   }
 
@@ -1137,66 +1409,115 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
 
   Widget _permissionControls() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 10,
     children: [
-      DropdownButtonFormField<String>(
-        initialValue: _preset,
-        decoration: const InputDecoration(labelText: 'Permission preset'),
-        items:
-            const [
-              'Custom',
-              'Event Coordinator',
-              'Attendance Officer',
-              'Report Officer',
-              'Profile Editor',
-            ].map((value) {
-              return DropdownMenuItem(value: value, child: Text(value));
-            }).toList(),
-        onChanged: _applyPreset,
+      Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Text(
+            'Permission preset',
+            style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
+          ),
+          Text(
+            '${_permissions.length} of ${_permissionOptions.length} capabilities selected',
+            style: const TextStyle(
+              color: _forest,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height: 8),
-      for (final group
-          in _permissionOptions.map((option) => option.group).toSet())
-        Column(
+      Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (final preset in ['Custom', ..._rolePresets.keys])
+            ChoiceChip(
+              label: Text(preset),
+              selected: _preset == preset,
+              selectedColor: _forest,
+              checkmarkColor: Colors.white,
+              labelStyle: TextStyle(
+                color: _preset == preset ? Colors.white : _ink,
+              ),
+              onSelected: (selected) {
+                if (selected) _applyPreset(preset);
+              },
+            ),
+        ],
+      ),
+      Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: _line),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                group,
-                style: const TextStyle(
-                  color: _ink,
-                  fontWeight: FontWeight.w700,
+            for (final group
+                in _permissionOptions
+                    .map((option) => option.group)
+                    .toSet()) ...[
+              if (group != _permissionOptions.first.group)
+                const Divider(height: 1, color: _line),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+                child: Text(
+                  group.toUpperCase(),
+                  style: const TextStyle(
+                    color: _forest,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    letterSpacing: .6,
+                  ),
                 ),
               ),
-            ),
-            for (final option in _permissionOptions.where(
-              (item) => item.group == group,
-            ))
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(option.label),
-                value: _permissions.contains(option.key),
-                onChanged: (value) => _togglePermission(option.key, value),
-              ),
+              for (final option in _permissionOptions.where(
+                (item) => item.group == group,
+              ))
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                  title: Text(option.label),
+                  value: _permissions.contains(option.key),
+                  onChanged: (value) => _togglePermission(option.key, value),
+                ),
+            ],
           ],
         ),
+      ),
     ],
   );
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Invite staff'),
+    title: Row(
+      children: [
+        const Expanded(
+          child: Text(
+            'Invite Staff & Delegate Permissions',
+            style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w600),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Close',
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.close),
+        ),
+      ],
+    ),
     content: SizedBox(
-      width: 620,
+      width: 700,
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Search verified Tier 2 residents by name or exact email. Email addresses are not displayed in suggestions.',
+              'Search by name, a member’s partial email, or a resident’s exact email.',
               style: TextStyle(color: _muted, height: 1.4),
             ),
             const SizedBox(height: 14),
@@ -1232,16 +1553,34 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
                     _error = null;
                   });
                 },
-                child: Column(
-                  children: [
-                    for (final person in _matches)
-                      RadioListTile<String>(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: ListView.builder(
+                    primary: false,
+                    shrinkWrap: true,
+                    itemCount: _matches.length,
+                    itemBuilder: (_, index) {
+                      final person = _matches[index];
+                      final email = person['member_email'] as String?;
+                      final status =
+                          person['blocked_reason'] as String? ??
+                          (person['is_member'] == true
+                              ? 'Organization member'
+                              : 'Tier 2 verified');
+                      return RadioListTile<String>(
                         contentPadding: EdgeInsets.zero,
                         value: person['user_id']?.toString() ?? '',
+                        enabled: person['can_invite'] != false,
                         title: Text('${person['full_name'] ?? 'Resident'}'),
-                        subtitle: const Text('Tier 2 · Verified'),
-                      ),
-                  ],
+                        subtitle: Text(
+                          [
+                            if (email != null && email.isNotEmpty) email,
+                            status,
+                          ].join('\n'),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ] else if (!_searching &&
@@ -1250,39 +1589,20 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
               const Padding(
                 padding: EdgeInsets.only(top: 12),
                 child: Text(
-                  'No eligible residents matched that search.',
+                  'No residents matched that search.',
                   style: TextStyle(color: _muted),
                 ),
               ),
             const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              initialValue: _role,
-              decoration: const InputDecoration(labelText: 'Proposed role'),
-              items: const [
-                DropdownMenuItem(value: 'Officer', child: Text('Officer')),
-                DropdownMenuItem(value: 'Admin', child: Text('Administrator')),
-              ],
-              onChanged: (value) {
-                if (value == null) return;
-                setState(() {
-                  _role = value;
-                  if (value == 'Admin') {
-                    _permissions.clear();
-                    _preset = 'Custom';
-                    _designation.text = 'Administrator';
-                  } else {
-                    _designation.text = 'Officer';
-                  }
-                });
-              },
+            const Divider(height: 24),
+            const Text(
+              'Staff assignment',
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
+            const SizedBox(height: 8),
+            _roleAndDesignation(),
             if (_role == 'Officer') ...[
               const SizedBox(height: 12),
-              TextField(
-                controller: _designation,
-                maxLength: 80,
-                decoration: const InputDecoration(labelText: 'Designation'),
-              ),
               _permissionControls(),
             ] else ...[
               const SizedBox(height: 12),
@@ -1293,7 +1613,7 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Text(
-                  'Administrator access is not granted automatically. The resident must accept and a Super Admin must approve the role.',
+                  'Administrator access requires the resident’s acceptance and Super Admin approval.',
                   style: TextStyle(color: Color(0xFF805900), height: 1.4),
                 ),
               ),
@@ -1307,6 +1627,12 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
                 labelText: 'Invitation message (optional)',
                 border: OutlineInputBorder(),
               ),
+            ),
+            Text(
+              widget.deliveryAvailable
+                  ? 'KAISA will notify the resident and queue an email to their verified address.'
+                  : 'The resident can review the invitation under Staff Invitations.',
+              style: const TextStyle(color: _muted, height: 1.35),
             ),
           ],
         ),
@@ -1343,6 +1669,51 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
         label: const Text('Send invitation'),
       ),
     ],
+  );
+
+  Widget _roleAndDesignation() => LayoutBuilder(
+    builder: (_, bounds) {
+      final role = DropdownButtonFormField<String>(
+        initialValue: _role,
+        decoration: const InputDecoration(
+          labelText: 'Proposed role',
+          border: OutlineInputBorder(),
+        ),
+        items: const [
+          DropdownMenuItem(value: 'Officer', child: Text('Officer')),
+          DropdownMenuItem(value: 'Admin', child: Text('Administrator')),
+        ],
+        onChanged: (value) {
+          if (value == null || _role == value) return;
+          setState(() {
+            _role = value;
+            _permissions.clear();
+            _preset = 'Custom';
+            _designation.text = value == 'Admin' ? 'Administrator' : 'Officer';
+          });
+        },
+      );
+      if (_role == 'Admin') return role;
+      final designation = TextField(
+        controller: _designation,
+        onChanged: (_) => setState(() {}),
+        maxLength: 80,
+        decoration: const InputDecoration(
+          labelText: 'Designation',
+          border: OutlineInputBorder(),
+        ),
+      );
+      return bounds.maxWidth >= 480
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: role),
+                const SizedBox(width: 12),
+                Expanded(child: designation),
+              ],
+            )
+          : Column(children: [role, const SizedBox(height: 12), designation]);
+    },
   );
 }
 

@@ -1,4 +1,49 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+abstract final class KaisaStaffInvitationLink {
+  static const path = '/resident/staff-invitations';
+  static const _continuationKey = 'kaisa_staff_invitation_sign_in';
+  static final _uuid = RegExp(
+    r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$',
+  );
+
+  static String? invitationId(Uri uri) {
+    if (uri.hasScheme || uri.hasAuthority || uri.path != path) return null;
+    final id = uri.queryParameters['invitation'];
+    return id != null && _uuid.hasMatch(id) ? id.toLowerCase() : null;
+  }
+
+  static Future<void> rememberForSignIn(String? destination) async {
+    final uri = Uri.tryParse(destination ?? '');
+    final id = uri == null ? null : invitationId(uri);
+    final preferences = await SharedPreferences.getInstance();
+    if (id == null) {
+      await preferences.remove(_continuationKey);
+      return;
+    }
+    final expires = DateTime.now().add(const Duration(minutes: 15));
+    await preferences.setString(
+      _continuationKey,
+      '${expires.millisecondsSinceEpoch}:$id',
+    );
+  }
+
+  static Future<Uri?> pendingSignInDestination() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.getString(_continuationKey);
+    if (saved == null) return null;
+    final values = saved.split(':');
+    final expires = int.tryParse(values.first) ?? 0;
+    if (values.length != 2 ||
+        expires <= DateTime.now().millisecondsSinceEpoch ||
+        !_uuid.hasMatch(values.last)) {
+      await preferences.remove(_continuationKey);
+      return null;
+    }
+    return Uri(path: path, queryParameters: {'invitation': values.last});
+  }
+}
 
 class KaisaOrgPermissionKeys {
   static const eventsView = 'events.view';
@@ -16,6 +61,22 @@ class KaisaOrgPermissionKeys {
   ];
 }
 
+abstract final class KaisaOrgStaffRoutes {
+  static const officer = '/organization-admin/officer';
+  static const dashboard = '/organization-admin/dashboard';
+  static const modules = <String, String>{
+    'events': KaisaOrgPermissionKeys.eventsView,
+    'attendance': KaisaOrgPermissionKeys.attendanceScan,
+    'reports': KaisaOrgPermissionKeys.reportsView,
+    'profile': KaisaOrgPermissionKeys.organizationEditProfile,
+  };
+
+  static Uri forOrganization(String path, String organizationId) => Uri(
+    path: path,
+    queryParameters: {'organizationId': organizationId},
+  );
+}
+
 class KaisaManagedOrganization {
   const KaisaManagedOrganization({
     required this.id,
@@ -25,6 +86,10 @@ class KaisaManagedOrganization {
   final String id;
   final String name;
   final String role;
+  Uri get workspaceUri => KaisaOrgStaffRoutes.forOrganization(
+    role == 'Admin' ? KaisaOrgStaffRoutes.dashboard : KaisaOrgStaffRoutes.officer,
+    id,
+  );
   factory KaisaManagedOrganization.fromJson(Map<String, dynamic> v) =>
       KaisaManagedOrganization(
         id: '${v['id']}',
@@ -140,6 +205,21 @@ class KaisaOrganizationAccess {
       params: {'p_organization_id': organizationId},
     );
     return Map<String, dynamic>.from(result as Map);
+  }
+
+  Future<Map<String, dynamic>?> staffInvitationEmailStatus(
+    String organizationId,
+  ) async {
+    try {
+      final result = await _client.rpc(
+        'kaisa_org_staff_invitation_email_status',
+        params: {'p_organization_id': organizationId},
+      );
+      return Map<String, dynamic>.from(result as Map);
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST202') return null;
+      rethrow;
+    }
   }
 
   Future<void> inviteStaff({

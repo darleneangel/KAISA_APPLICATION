@@ -665,6 +665,17 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
       ),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: OutlinedButton.icon(
+          onPressed: () async {
+            await context.push(KaisaStaffInvitationLink.path);
+            if (mounted) setState(() => _workspaces = _loadWorkspaces());
+          },
+          icon: const Icon(Icons.badge_outlined),
+          label: const Text('Staff Invitations'),
+        ),
+      ),
       _workspacePanel(),
     ],
   );
@@ -756,8 +767,8 @@ class _ProfilePageState extends State<ProfilePage> {
           label: const Text('Retry workspace lookup'),
         );
       }
-      final admins = snapshot.data!.where((o) => o.role == 'Admin').toList();
-      if (!verified || admins.isEmpty) return const SizedBox.shrink();
+      final staff = snapshot.data!;
+      if (!verified || staff.isEmpty) return const SizedBox.shrink();
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -765,37 +776,24 @@ class _ProfilePageState extends State<ProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _title('Organization workspaces'),
-              for (final org in admins)
+              for (final org in staff)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.admin_panel_settings_outlined),
                   title: Text(org.name),
-                  subtitle: const Text('Organization Administrator'),
+                  subtitle: Text(
+                    org.role == 'Admin'
+                        ? 'Organization Administrator'
+                        : 'Organization Officer',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () async {
-                    final current = await _loadWorkspaces();
-                    if (!mounted) return;
-                    if (current == null ||
-                        !current.any(
-                          (o) => o.id == org.id && o.role == 'Admin',
-                        )) {
-                      _toast(
-                        'Workspace access is unavailable. Refresh and try again.',
-                      );
-                      setState(() => _workspaces = _loadWorkspaces());
-                      return;
-                    }
                     if (!await repo.isTier2().catchError((_) => false)) {
                       if (mounted) _toast('Tier 2 eligibility is required.');
                       return;
                     }
                     if (!mounted) return;
-                    this.context.go(
-                      Uri(
-                        path: '/organization-admin/dashboard',
-                        queryParameters: {'organizationId': org.id},
-                      ).toString(),
-                    );
+                    this.context.go(org.workspaceUri.toString());
                   },
                 ),
             ],
