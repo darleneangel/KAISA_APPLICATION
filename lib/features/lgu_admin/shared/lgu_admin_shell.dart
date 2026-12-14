@@ -23,8 +23,12 @@ class LguAdminShell extends StatelessWidget {
   static const _operationsItems = <_NavItem>[
     _NavItem('Dashboard', Icons.dashboard_rounded, '/lgu-admin/dashboard', 'OVERVIEW'),
     _NavItem('Organization Monitoring', Icons.apartment_rounded, '/lgu-admin/operations/organization-monitoring', 'COMMUNITY OPERATIONS'),
-    _NavItem('Event Monitoring', Icons.event_available_rounded, '/lgu-admin/events', 'COMMUNITY OPERATIONS'),
-    _NavItem('Event Moderation', Icons.gavel_rounded, '/lgu-admin/operations/moderation', 'COMMUNITY OPERATIONS'),
+    _NavItem(
+  'Event Management',
+  Icons.event_available_rounded,
+  '/lgu-admin/events',
+  'COMMUNITY OPERATIONS',
+),
     _NavItem('Participation Monitoring', Icons.groups_rounded, '/lgu-admin/operations/participation', 'COMMUNITY OPERATIONS'),
     _NavItem('Official Announcements', Icons.campaign_rounded, '/lgu-admin/operations/announcements', 'COMMUNITY OPERATIONS'),
     _NavItem('Reports & Analytics', Icons.bar_chart_rounded, '/lgu-admin/reports', 'GOVERNANCE'),

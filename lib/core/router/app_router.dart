@@ -12,6 +12,7 @@ import '../../features/lgu_admin/operations/operations_reports_page.dart';
 import '../../features/lgu_admin/operations/operations_audit_logs_page.dart';
 import '../../features/lgu_admin/operations/operations_settings_page.dart';
 import '../../features/lgu_admin/operations/organization_monitoring_page.dart';
+import '../../features/lgu_admin/operations/event_management_page.dart';
 
 import '../../features/lgu_admin/systems/account_management_page.dart';
 import '../../features/lgu_admin/systems/roles_permissions_page.dart';
@@ -553,13 +554,10 @@ final appRouter = GoRouter(
         ),
 
         GoRoute(
-          path: '/lgu-admin/operations/moderation',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'Event Moderation',
-            description:
-                'Warning, hold, correction, release and cancellation workflows are planned.',
-          ),
-        ),
+  path: '/lgu-admin/operations/moderation',
+  builder: (context, state) =>
+      const EventManagementPage(initialTab: 1),
+),
 
         GoRoute(
           path: '/lgu-admin/operations/participation',
@@ -599,9 +597,10 @@ final appRouter = GoRouter(
 
         // 4. Event Monitoring
         GoRoute(
-          path: '/lgu-admin/events',
-          builder: (context, state) => const EventMonitoringPage(),
-        ),
+  path: '/lgu-admin/events',
+  builder: (context, state) =>
+      const EventManagementPage(),
+),
 
         // 5. LGU Reports
         GoRoute(
