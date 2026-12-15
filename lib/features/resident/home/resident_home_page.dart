@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/theme/kaisa_responsive_layout.dart';
 import '../events/kaisa_events_repository.dart';
+import 'package:kaisa_application/features/resident/announcements/official_announcements_section.dart';
 import '../widgets/kaisa_account_refresh.dart';
 import '../widgets/kaisa_resident_design.dart';
 import '../widgets/kaisa_responsive_shell.dart';
@@ -28,6 +29,7 @@ class ResidentHomePage extends StatefulWidget {
 
 class _ResidentHomePageState extends State<ResidentHomePage> {
   late Future<ResidentHomeData?> _dashboard;
+  int _announcementRefreshRevision = 0;
 
   @override
   void initState() {
@@ -49,6 +51,7 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
     final next = _load();
     setState(() {
       _dashboard = next;
+      _announcementRefreshRevision++;
     });
     try {
       await next;
@@ -130,6 +133,12 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                           icon: const Icon(Icons.refresh),
                           label: const Text('Retry dashboard refresh'),
                         ),
+                      OfficialAnnouncementsSection(
+                        key: ValueKey(
+                          Supabase.instance.client.auth.currentUser?.id,
+                        ),
+                        refreshRevision: _announcementRefreshRevision,
+                      ),
                       _Section(
                         title: 'Your Community at a Glance',
                         subtitle:
