@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/services/database_reconciler.dart';
 import 'operations_moderation_model.dart';
 import 'operations_moderation_service.dart';
 
@@ -15,35 +18,48 @@ class _EventModerationPageState extends State<EventModerationPage> {
   bool _loading = true, _failed = false, _saving = false;
   String _status = 'all';
   int _request = 0;
+  DatabaseReconciler? _reconciler;
   @override
   void initState() {
     super.initState();
     _load();
+    _reconciler = DatabaseReconciler(
+      client: Supabase.instance.client,
+      tables: const {'kaisa_event_private_reports': null, 'kaisa_events': null},
+      refresh: () async {
+        if (!_loading && !_saving) await _load(background: true);
+      },
+      visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+    );
   }
 
   @override
   void dispose() {
+    _reconciler?.dispose();
     _search.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool background = false}) async {
     final request = ++_request;
-    setState(() {
-      _loading = true;
-      _failed = false;
-      _rows = null;
-    });
+    if (!background)
+      setState(() {
+        _loading = true;
+        _failed = false;
+        _rows = null;
+      });
     try {
       final rows = await _service.fetchReports();
       if (!mounted || request != _request) return;
       setState(() {
         _rows = rows;
         _loading = false;
+        _failed = false;
       });
     } catch (_) {
       if (!mounted || request != _request) return;
       setState(() {
+        _rows = null;
         _loading = false;
         _failed = true;
       });

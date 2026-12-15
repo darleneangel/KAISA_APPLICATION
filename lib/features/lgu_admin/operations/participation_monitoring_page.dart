@@ -4,13 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../../../core/services/database_reconciler.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'operations_participation_model.dart';
 import 'operations_participation_service.dart';
 
-const _green = Color(0xff237A50);
-const _forest = Color(0xff00492C);
-const _blue = Color(0xff477DB0);
-const _paper = Color(0xffF6F8F5);
+const Color _yellow = Color(0xFFFFC107);
+const Color _green = Color(0xff237A50);
+const Color _forest = Color(0xff00492C);
+const Color _blue = Color(0xff477DB0);
+const Color _paper = Color(0xffF6F8F5);
 
 class ParticipationMonitoringPage extends StatefulWidget {
   const ParticipationMonitoringPage({super.key});
@@ -26,6 +29,7 @@ class _ParticipationMonitoringPageState
   DateTimeRange? _range;
   String? _host, _category;
   int _page = 0;
+  DatabaseReconciler? _reconciler;
   static const _pageSize = 10;
   String get _scope =>
       '${_range == null ? 'All dates' : '${ParticipationReport.date(_range!.start)} to ${ParticipationReport.date(_range!.end)}'} | ${_host ?? 'All hosts'} | ${_category ?? 'All categories'}';
@@ -33,6 +37,25 @@ class _ParticipationMonitoringPageState
   void initState() {
     super.initState();
     _load();
+    final client = Supabase.instance.client;
+    _reconciler = DatabaseReconciler(
+      client: client,
+      tables: const {
+        'kaisa_events': null,
+        'kaisa_event_registrations': null,
+        'kaisa_event_attendance': null,
+      },
+      refresh: () async {
+        if (mounted && !_loading && !_exporting) await _load();
+      },
+      visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+    );
+  }
+
+  @override
+  void dispose() {
+    _reconciler?.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -82,31 +105,52 @@ class _ParticipationMonitoringPageState
     await _load();
   }
 
-  Widget _panel(Widget child) => Card(
+  Widget _panel(
+    Widget child, {
+    EdgeInsets padding = const EdgeInsets.all(14),
+  }) => Card(
     color: Colors.white,
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: const BorderSide(color: Color(0xffE2EBE4)),
     ),
-    child: Padding(padding: const EdgeInsets.all(18), child: child),
+    child: Padding(padding: padding, child: child),
   );
-  Widget _metric(String label, int value) => _panel(
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.insights_rounded, color: _green),
-        const SizedBox(height: 10),
-        Text(
-          '$value',
-          style: const TextStyle(
-            fontSize: 29,
-            fontWeight: FontWeight.bold,
-            color: _forest,
+  Widget _metric(String label, int value, IconData icon) => _panel(
+    SizedBox(
+      height: 92,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(icon, color: _green, size: 18),
+            ],
           ),
-        ),
-        Text(label),
-      ],
+          const Spacer(),
+          Text(
+            '$value',
+            style: const TextStyle(
+              fontSize: 25,
+              fontWeight: FontWeight.bold,
+              color: _forest,
+            ),
+          ),
+        ],
+      ),
     ),
   );
   Widget _filter(
@@ -126,7 +170,12 @@ class _ParticipationMonitoringPageState
         isDense: true,
       ),
       items: [
-        const DropdownMenuItem<String>(value: null, child: Text('All')),
+        DropdownMenuItem<String>(
+          value: null,
+          child: Text(
+            label == 'Organization' ? 'All organizations' : 'All categories',
+          ),
+        ),
         ...values.map(
           (v) => DropdownMenuItem(
             value: v,
@@ -218,6 +267,387 @@ class _ParticipationMonitoringPageState
     );
   }
 
+  Widget _analyticsCard({
+    required String title,
+    required String subtitle,
+    required Widget child,
+  }) => _panel(
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: _forest,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: const TextStyle(fontSize: 12, color: Color(0xff66736c)),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(height: 210, width: double.infinity, child: child),
+      ],
+    ),
+  );
+
+  Widget _trendChart(List<Map<String, dynamic>> rows) {
+    final values = rows
+        .map((r) => ParticipationReport.count(r, 'registrations'))
+        .toList();
+    final checks = rows
+        .map((r) => ParticipationReport.count(r, 'check_ins'))
+        .toList();
+    final labels = rows
+        .map((r) => ParticipationReport.label(r['month']))
+        .toList();
+    return Column(
+      children: [
+        const Row(
+          children: [
+            SizedBox(width: 9, height: 9, child: ColoredBox(color: _forest)),
+            SizedBox(width: 5),
+            Text('Registrations', style: TextStyle(fontSize: 10)),
+            SizedBox(width: 12),
+            SizedBox(width: 9, height: 9, child: ColoredBox(color: _yellow)),
+            SizedBox(width: 5),
+            Text('Check-ins', style: TextStyle(fontSize: 10)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: CustomPaint(
+            painter: _TrendPainter(values, checks, labels),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _organizationChart(List<Map<String, dynamic>> rows) {
+    final sorted = [...rows]
+      ..sort(
+        (a, b) => ParticipationReport.count(
+          b,
+          'registrations',
+        ).compareTo(ParticipationReport.count(a, 'registrations')),
+      );
+    return Column(
+      children: [
+        const Row(
+          children: [
+            SizedBox(width: 9, height: 9, child: ColoredBox(color: _green)),
+            SizedBox(width: 5),
+            Text('Registrations', style: TextStyle(fontSize: 10)),
+            SizedBox(width: 12),
+            SizedBox(width: 9, height: 9, child: ColoredBox(color: _yellow)),
+            SizedBox(width: 5),
+            Text('Check-ins', style: TextStyle(fontSize: 10)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        for (final row in sorted.take(5)) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  ParticipationReport.label(row['organization_name']),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 110,
+                child: Column(
+                  children: [
+                    _thinBar(
+                      ParticipationReport.count(row, 'registrations'),
+                      sorted.isEmpty
+                          ? 1
+                          : ParticipationReport.count(
+                              sorted.first,
+                              'registrations',
+                            ),
+                      _green,
+                    ),
+                    const SizedBox(height: 4),
+                    _thinBar(
+                      ParticipationReport.count(row, 'check_ins'),
+                      sorted.isEmpty
+                          ? 1
+                          : ParticipationReport.count(
+                              sorted.first,
+                              'registrations',
+                            ),
+                      _yellow,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 24,
+                child: Text(
+                  '${ParticipationReport.count(row, 'registrations')}',
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (sorted.isEmpty)
+          const Text('No organization records in this selection.'),
+      ],
+    );
+  }
+
+  Widget _thinBar(int value, int max, Color color) => ClipRRect(
+    borderRadius: BorderRadius.circular(4),
+    child: LinearProgressIndicator(
+      value: max == 0 ? 0 : value / max,
+      minHeight: 8,
+      color: color,
+      backgroundColor: const Color(0xffe7eefe),
+    ),
+  );
+
+  Widget _categoryChart(List<Map<String, dynamic>> rows) {
+    final values = rows
+        .map((row) => ParticipationReport.count(row, 'registrations'))
+        .toList();
+    final total = values.fold<int>(0, (sum, value) => sum + value);
+    return Row(
+      children: [
+        SizedBox(
+          width: 150,
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: CustomPaint(
+              painter: _DonutPainter(values),
+              child: Center(
+                child: Text(
+                  '$total\nRecords',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < rows.length && i < 5; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: _chartColors[i % _chartColors.length],
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          ParticipationReport.label(rows[i]['category']),
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      Text(
+                        total == 0
+                            ? '0%'
+                            : '${(values[i] * 100 / total).round()}%',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (rows.isEmpty) const Text('No category records.'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  static const _chartColors = [
+    _forest,
+    Color(0xfffdbc19),
+    Color(0xff8fcfb1),
+    Color(0xff394554),
+    Color(0xffb9c7d9),
+  ];
+
+  Future<void> _showEventDetails(Map<String, dynamic> event) async {
+    final registrations = ParticipationReport.count(event, 'registrations');
+    final checkIns = ParticipationReport.count(event, 'check_ins');
+    final unique = ParticipationReport.count(event, 'unique_attendees');
+    final turnout = registrations == 0 ? 0 : checkIns / registrations;
+    final completed = _eventStatus(event) == 'Completed';
+    final pendingOrNoShows = completed
+        ? (registrations - checkIns).clamp(0, registrations).toInt()
+        : registrations;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 6,
+              children: [
+                Chip(
+                  label: Text(
+                    ParticipationReport.label(event['category']),
+                    style: const TextStyle(fontSize: 10),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                Chip(
+                  label: Text(
+                    _eventStatus(event),
+                    style: const TextStyle(fontSize: 10),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+            Text(ParticipationReport.label(event['title'])),
+          ],
+        ),
+        content: SizedBox(
+          width: 620,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${ParticipationReport.label(event['organization_name'])} • ${ParticipationReport.label(event['category'])}',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Start date (PHT): ${ParticipationReport.manilaDateTime(event['starts_at'])}',
+                ),
+                if ('${event['location'] ?? ''}'.trim().isNotEmpty)
+                  Text('Location: ${event['location']}'),
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _detailMetric('Registrations', registrations),
+                    _detailMetric('Attendance', checkIns),
+                    _detailMetric(
+                      completed ? 'No-shows' : 'Pending',
+                      pendingOrNoShows,
+                    ),
+                    _detailMetric('Unique attendees', unique),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text('Verified turnout ${(turnout * 100).toStringAsFixed(1)}%'),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: turnout.clamp(0, 1).toDouble()),
+                const SizedBox(height: 12),
+                const Text(
+                  'Read-only participation record. Resident-level identity details are not exposed in this operations view.',
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _exporting
+                        ? null
+                        : () {
+                            Navigator.pop(context);
+                            _export(true, event: event);
+                          },
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: const Text('Export Event PDF'),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: _exporting
+                        ? null
+                        : () {
+                            Navigator.pop(context);
+                            _export(false, event: event);
+                          },
+                    icon: const Icon(Icons.download_outlined),
+                    label: const Text('Export CSV'),
+                  ),
+                ],
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailMetric(String label, int value) => SizedBox(
+    width: 132,
+    child: Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(fontSize: 11)),
+            const SizedBox(height: 4),
+            Text(
+              '$value',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  String _eventStatus(Map<String, dynamic> event) {
+    final starts = DateTime.tryParse('${event['starts_at']}');
+    final ends = DateTime.tryParse('${event['ends_at']}');
+    final now = DateTime.now().toUtc();
+    if (ends != null && ends.isBefore(now)) return 'Completed';
+    if (starts != null && starts.isBefore(now)) return 'In progress';
+    return 'Upcoming';
+  }
+
   List<List<String>> _eventRows(ParticipationReport r) => r.events
       .map(
         (e) => [
@@ -227,32 +657,47 @@ class _ParticipationMonitoringPageState
           ParticipationReport.manila(e['starts_at']),
           '${e['registrations']}',
           '${e['check_ins']}',
-          '${e['check_outs']}',
           '${e['unique_attendees']}',
         ],
       )
       .toList();
+  List<String> _eventRow(Map<String, dynamic> e) => [
+    ParticipationReport.label(e['title']),
+    ParticipationReport.label(e['organization_name']),
+    ParticipationReport.label(e['category']),
+    ParticipationReport.manila(e['starts_at']),
+    '${e['registrations']}',
+    '${e['check_ins']}',
+    '${e['unique_attendees']}',
+  ];
   static const _headers = [
     'Event',
     'Host',
     'Category',
     'Start date (PH)',
     'Registrations',
-    'Check-ins',
-    'Check-outs',
+    'Attendance',
     'Unique attendees',
+  ];
+  static const _displayHeaders = [
+    'Event',
+    'Host organization',
+    'Category',
+    'Registrations',
+    'Attendance',
+    'Turnout',
   ];
   String _csvCell(String s) {
     final safe = RegExp(r'^\s*[=+\-@\t\r]').hasMatch(s) ? "'$s" : s;
     return '"${safe.replaceAll('"', '""')}"';
   }
 
-  Future<void> _export(bool pdf) async {
+  Future<void> _export(bool pdf, {Map<String, dynamic>? event}) async {
     final r = _report;
     if (r == null || _loading || _exporting) return;
     setState(() => _exporting = true);
     try {
-      final rows = _eventRows(r);
+      final rows = event == null ? _eventRows(r) : [_eventRow(event)];
       final scope = _scope;
       final generated =
           '${r.generatedAt.toUtc().add(const Duration(hours: 8)).toIso8601String().replaceFirst('T', ' ').replaceFirst('Z', '')} PH';
@@ -317,7 +762,9 @@ class _ParticipationMonitoringPageState
       }
       if (!mounted) return;
       await FileSaver.instance.saveFile(
-        name: 'KAISA_Participation_${ParticipationReport.date(DateTime.now())}',
+        name: event == null
+            ? 'KAISA_Participation_${ParticipationReport.date(DateTime.now())}'
+            : 'KAISA_Event_Participation_${ParticipationReport.date(DateTime.now())}',
         bytes: bytes,
         fileExtension: pdf ? 'pdf' : 'csv',
         mimeType: pdf ? MimeType.pdf : MimeType.csv,
@@ -344,53 +791,55 @@ class _ParticipationMonitoringPageState
       child: LayoutBuilder(
         builder: (context, bounds) {
           final wide = bounds.maxWidth >= 850;
-          final columns = bounds.maxWidth >= 1150
-              ? 4
-              : bounds.maxWidth >= 650
+          final columns = bounds.maxWidth >= 1200
+              ? 6
+              : bounds.maxWidth >= 850
               ? 3
+              : bounds.maxWidth >= 560
+              ? 2
               : 2;
           final width = (bounds.maxWidth - 48 - (columns - 1) * 10) / columns;
           return ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: _forest,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'KAISA / COMMUNITY OPERATIONS',
-                      style: TextStyle(
-                        color: Color(0xffFBBA16),
-                        fontSize: 12,
-                        letterSpacing: 1,
-                      ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Participation Monitoring',
+                          style: TextStyle(
+                            color: _forest,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: 5),
+                        Text(
+                          'Track resident engagement and community involvement across Cavite City.',
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Participation Monitoring',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 27,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  ),
+                  if (wide) ...[
+                    OutlinedButton.icon(
+                      onPressed: _loading || _exporting ? null : _load,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Refresh'),
                     ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Track resident engagement and community involvement.',
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      'Live database | Read-only aggregate analytics',
-                      style: TextStyle(color: Colors.white70),
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      onPressed: _loading || _exporting
+                          ? null
+                          : () => _export(true),
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: const Text('Export summary PDF'),
                     ),
                   ],
-                ),
+                ],
               ),
               const SizedBox(height: 14),
               _panel(
@@ -440,11 +889,6 @@ class _ParticipationMonitoringPageState
                             },
                       child: const Text('Clear filters'),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _loading || _exporting ? null : _load,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Refresh'),
-                    ),
                   ],
                 ),
               ),
@@ -468,72 +912,97 @@ class _ParticipationMonitoringPageState
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    'Last successful refresh: ${r.generatedAt.toUtc().add(const Duration(hours: 8)).toIso8601String().replaceFirst('T', ' ').replaceFirst('Z', '')} PH',
+                    'Last refreshed ${ParticipationReport.manilaDateTime(r.generatedAt)}',
                   ),
                 ),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
-                  children: ParticipationReport.metricLabels.entries
-                      .map(
-                        (e) => SizedBox(
-                          width: width,
-                          child: _metric(
-                            e.value,
-                            ParticipationReport.count(r.metrics, e.key),
-                          ),
-                        ),
-                      )
-                      .toList(),
+                  children:
+                      const <MapEntry<String, IconData>>[
+                            MapEntry(
+                              'registrations',
+                              Icons.assignment_outlined,
+                            ),
+                            MapEntry(
+                              'unique_registrants',
+                              Icons.person_add_alt_outlined,
+                            ),
+                            MapEntry('check_ins', Icons.how_to_reg_outlined),
+                            MapEntry('unique_attendees', Icons.groups_outlined),
+                            MapEntry(
+                              'repeat_attendees',
+                              Icons.sync_alt_rounded,
+                            ),
+                            MapEntry(
+                              'events_with_check_ins',
+                              Icons.event_available_outlined,
+                            ),
+                          ]
+                          .map(
+                            (entry) => SizedBox(
+                              width: width,
+                              child: _metric(
+                                ParticipationReport.metricLabels[entry.key]!,
+                                ParticipationReport.count(r.metrics, entry.key),
+                                entry.value,
+                              ),
+                            ),
+                          )
+                          .toList(),
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Date filters apply to registration and check-in timestamps independently. Check-outs are counted within the selected check-in records. Repeat attendees checked in to at least two distinct events. Host names are recorded labels, not verified organization IDs.',
-                ),
-                const SizedBox(height: 12),
-                _chart(
-                  'Monthly engagement (activity months)',
-                  r.monthly,
-                  'month',
-                ),
+                const SizedBox(height: 18),
                 if (wide)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: _chart(
-                          'Organization engagement',
-                          r.organizations,
-                          'organization_name',
+                        flex: 5,
+                        child: _analyticsCard(
+                          title: 'Monthly Engagement Trend',
+                          subtitle:
+                              'Registrations and verified check-ins by activity month',
+                          child: _trendChart(r.monthly),
                         ),
                       ),
+                      const SizedBox(width: 14),
                       Expanded(
-                        child: _chart(
-                          'Category breakdown',
-                          r.categories,
-                          'category',
+                        flex: 4,
+                        child: _analyticsCard(
+                          title: 'Organization Engagement',
+                          subtitle: 'Top active organizations',
+                          child: _organizationChart(r.organizations),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        flex: 3,
+                        child: _analyticsCard(
+                          title: 'Category Breakdown',
+                          subtitle: 'Participation distribution',
+                          child: _categoryChart(r.categories),
                         ),
                       ),
                     ],
                   )
                 else ...[
-                  _chart(
-                    'Organization engagement',
-                    r.organizations,
-                    'organization_name',
+                  _analyticsCard(
+                    title: 'Monthly Engagement Trend',
+                    subtitle:
+                        'Registrations and verified check-ins by activity month',
+                    child: _trendChart(r.monthly),
                   ),
-                  _chart('Category breakdown', r.categories, 'category'),
+                  _analyticsCard(
+                    title: 'Organization Engagement',
+                    subtitle: 'Top active organizations',
+                    child: _organizationChart(r.organizations),
+                  ),
+                  _analyticsCard(
+                    title: 'Category Breakdown',
+                    subtitle: 'Participation distribution',
+                    child: _categoryChart(r.categories),
+                  ),
                 ],
-                _chart(
-                  'Barangay engagement',
-                  r.barangays,
-                  'barangay',
-                  geographic: true,
-                ),
-                const Text(
-                  'Combined small groups reduce disclosure risk but do not guarantee anonymity. Current profile barangays may differ from residence at the time of attendance.',
-                  style: TextStyle(fontSize: 12),
-                ),
                 _panel(
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -575,21 +1044,60 @@ class _ParticipationMonitoringPageState
                       else
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
-                          child: DataTable(
-                            columns: _headers
-                                .map((h) => DataColumn(label: Text(h)))
-                                .toList(),
-                            rows: _eventRows(r)
-                                .skip(_page * _pageSize)
-                                .take(_pageSize)
-                                .map(
-                                  (row) => DataRow(
-                                    cells: row
-                                        .map((v) => DataCell(Text(v)))
-                                        .toList(),
-                                  ),
-                                )
-                                .toList(),
+                          child: SizedBox(
+                            width: (bounds.maxWidth - 48).clamp(
+                              760.0,
+                              double.infinity,
+                            ),
+                            child: DataTable(
+                              showCheckboxColumn: false,
+                              horizontalMargin: 8,
+                              columnSpacing: 22,
+                              dataTextStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xff151c27),
+                              ),
+                              headingTextStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xff404942),
+                              ),
+                              columns: _displayHeaders
+                                  .map((h) => DataColumn(label: Text(h)))
+                                  .toList(),
+                              rows: r.events
+                                  .skip(_page * _pageSize)
+                                  .take(_pageSize)
+                                  .map(
+                                    (event) => DataRow(
+                                      onSelectChanged: (_) =>
+                                          _showEventDetails(event),
+                                      cells:
+                                          [
+                                                event['title'],
+                                                event['organization_name'],
+                                                event['category'],
+                                                event['registrations'],
+                                                event['check_ins'],
+                                                '${ParticipationReport.count(event, 'registrations') == 0 ? '0.0' : (ParticipationReport.count(event, 'check_ins') * 100 / ParticipationReport.count(event, 'registrations')).toStringAsFixed(1)}%',
+                                              ]
+                                              .map(
+                                                (v) => DataCell(
+                                                  Text(
+                                                    v is num
+                                                        ? '$v'
+                                                        : ParticipationReport.label(
+                                                            v,
+                                                          ),
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
                           ),
                         ),
                       Row(
@@ -622,4 +1130,108 @@ class _ParticipationMonitoringPageState
       ),
     );
   }
+}
+
+class _TrendPainter extends CustomPainter {
+  const _TrendPainter(this.registrations, this.checkIns, this.labels);
+  final List<int> registrations;
+  final List<int> checkIns;
+  final List<String> labels;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final axis = Paint()
+      ..color = const Color(0xffd3daea)
+      ..strokeWidth = 1;
+    for (var i = 0; i < 4; i++) {
+      final y = 10 + i * (size.height - 28) / 3;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), axis);
+    }
+    canvas.drawLine(
+      Offset(0, size.height - 12),
+      Offset(size.width, size.height - 12),
+      axis,
+    );
+    if (registrations.isEmpty) return;
+    final max = [
+      ...registrations,
+      ...checkIns,
+    ].fold<int>(1, (m, v) => v > m ? v : m);
+    void line(List<int> values, Color color) {
+      final paint = Paint()
+        ..color = color
+        ..strokeWidth = 3
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+      final path = Path();
+      for (var i = 0; i < values.length; i++) {
+        final x = values.length == 1
+            ? size.width / 2
+            : i * size.width / (values.length - 1);
+        final y = size.height - 18 - (values[i] / max) * (size.height - 34);
+        if (i == 0)
+          path.moveTo(x, y);
+        else
+          path.lineTo(x, y);
+        canvas.drawCircle(Offset(x, y), 3.5, Paint()..color = color);
+      }
+      canvas.drawPath(path, paint);
+    }
+
+    line(registrations, _ParticipationMonitoringPageState._chartColors[0]);
+    line(checkIns, _ParticipationMonitoringPageState._chartColors[1]);
+    final painter = TextPainter(textDirection: TextDirection.ltr);
+    for (var i = 0; i < labels.length; i++) {
+      final x = labels.length == 1 ? 0.0 : i * size.width / (labels.length - 1);
+      painter.text = TextSpan(
+        text: labels[i],
+        style: const TextStyle(fontSize: 9, color: Color(0xff66736c)),
+      );
+      painter.layout(maxWidth: 80);
+      painter.paint(
+        canvas,
+        Offset(
+          (x - painter.width / 2).clamp(0, size.width - painter.width),
+          size.height - 11,
+        ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TrendPainter oldDelegate) =>
+      oldDelegate.registrations != registrations ||
+      oldDelegate.checkIns != checkIns ||
+      oldDelegate.labels != labels;
+}
+
+class _DonutPainter extends CustomPainter {
+  const _DonutPainter(this.values);
+  final List<int> values;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = values.fold<int>(0, (sum, value) => sum + value);
+    final rect = Offset.zero & size;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 22
+      ..strokeCap = StrokeCap.butt;
+    if (total == 0) {
+      stroke.color = const Color(0xffdce2f3);
+      canvas.drawArc(rect.deflate(14), 0, 6.28, false, stroke);
+      return;
+    }
+    var start = -1.5708;
+    for (var i = 0; i < values.length; i++) {
+      stroke.color =
+          _ParticipationMonitoringPageState._chartColors[i %
+              _ParticipationMonitoringPageState._chartColors.length];
+      final sweep = values[i] / total * 6.2832;
+      canvas.drawArc(rect.deflate(14), start, sweep, false, stroke);
+      start += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DonutPainter oldDelegate) =>
+      oldDelegate.values != values;
 }

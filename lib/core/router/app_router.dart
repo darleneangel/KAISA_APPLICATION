@@ -9,7 +9,7 @@ import '../../features/lgu_admin/shared/lgu_admin_session_guard.dart';
 
 import '../../features/lgu_admin/operations/operations_dashboard_page.dart';
 import '../../features/lgu_admin/operations/operations_reports_page.dart';
-import '../../features/lgu_admin/operations/operations_announcements_page.dart';
+import '../../features/lgu_admin/operations/operations_audit_logs_page.dart';
 import '../../features/lgu_admin/operations/operations_settings_page.dart';
 import '../../features/lgu_admin/operations/organization_monitoring_page.dart';
 import '../../features/lgu_admin/operations/event_management_page.dart';
@@ -617,8 +617,7 @@ final appRouter = GoRouter(
         // 6. Audit Logs
         GoRoute(
           path: '/lgu-admin/audit-logs',
-          builder: (context, state) =>
-              const OperationsAnnouncementsPage(historyOnly: true),
+          builder: (context, state) => const LguAuditLogsPage(),
         ),
 
         // 7. LGU Settings

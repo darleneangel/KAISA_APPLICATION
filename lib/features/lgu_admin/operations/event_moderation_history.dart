@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/services/database_reconciler.dart';
 import 'operations_moderation_model.dart';
 import 'operations_moderation_service.dart';
 
@@ -11,10 +14,30 @@ class EventModerationHistory extends StatefulWidget {
 class _EventModerationHistoryState extends State<EventModerationHistory> {
   late Future<List<ModerationAction>> _future;
   String _query = '';
+  DatabaseReconciler? _reconciler;
   @override
   void initState() {
     super.initState();
     _future = OperationsModerationService.instance.fetchHistory();
+    _reconciler = DatabaseReconciler(
+      client: Supabase.instance.client,
+      tables: const {'kaisa_event_private_reports': null},
+      refresh: () async {
+        _refresh();
+        try {
+          await _future;
+        } catch (_) {
+          /* The view displays the load error. */
+        }
+      },
+      visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+    );
+  }
+
+  @override
+  void dispose() {
+    _reconciler?.dispose();
+    super.dispose();
   }
 
   void _refresh() => setState(

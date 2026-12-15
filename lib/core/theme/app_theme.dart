@@ -11,7 +11,30 @@ class AppTheme {
   static const bodyFont = 'Inter';
 
   static TextTheme applyTypography(TextTheme source) {
-    final body = source.apply(fontFamily: bodyFont);
+    // Keep the civic type hierarchy while using a denser reading scale across
+    // desktop and mobile. TextTheme.apply cannot scale styles whose font size
+    // is null, so scale only styles with an explicit size.
+    final base = source.apply(fontFamily: bodyFont);
+    TextStyle? compact(TextStyle? style) => style?.fontSize == null
+        ? style
+        : style!.copyWith(fontSize: style.fontSize! * .9);
+    final body = base.copyWith(
+      displayLarge: compact(base.displayLarge),
+      displayMedium: compact(base.displayMedium),
+      displaySmall: compact(base.displaySmall),
+      headlineLarge: compact(base.headlineLarge),
+      headlineMedium: compact(base.headlineMedium),
+      headlineSmall: compact(base.headlineSmall),
+      titleLarge: compact(base.titleLarge),
+      titleMedium: compact(base.titleMedium),
+      titleSmall: compact(base.titleSmall),
+      bodyLarge: compact(base.bodyLarge),
+      bodyMedium: compact(base.bodyMedium),
+      bodySmall: compact(base.bodySmall),
+      labelLarge: compact(base.labelLarge),
+      labelMedium: compact(base.labelMedium),
+      labelSmall: compact(base.labelSmall),
+    );
     TextStyle? heading(TextStyle? style, FontWeight weight) =>
         style?.copyWith(fontFamily: headingFont, fontWeight: weight);
     TextStyle? label(TextStyle? style, FontWeight weight) =>
@@ -62,6 +85,7 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
+      visualDensity: VisualDensity.compact,
     );
     final typography = applyTypography(base.textTheme);
 
@@ -85,7 +109,7 @@ class AppTheme {
             : SystemUiOverlayStyle.dark,
         titleTextStyle: TextStyle(
           fontFamily: headingFont,
-          fontSize: 20,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
           color: ink,
         ),
@@ -104,12 +128,12 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          minimumSize: const Size(0, 38),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           textStyle: const TextStyle(
             fontFamily: controlFont,
             fontWeight: FontWeight.w600,
-            fontSize: 13,
+            fontSize: 12,
           ),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
         ),
@@ -119,16 +143,16 @@ class AppTheme {
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
           elevation: 0,
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          minimumSize: const Size(0, 38),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.primary,
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          minimumSize: const Size(0, 38),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
           side: BorderSide(color: scheme.primary, width: 1.2),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
         ),
@@ -136,11 +160,11 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: scheme.primary,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           textStyle: const TextStyle(
             fontFamily: controlFont,
             fontWeight: FontWeight.w600,
-            fontSize: 13,
+            fontSize: 12,
           ),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
         ),
@@ -150,13 +174,13 @@ class AppTheme {
         fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 13,
-          vertical: 13,
+          vertical: 10,
         ),
-        hintStyle: TextStyle(fontFamily: bodyFont, color: sub, fontSize: 14),
+        hintStyle: TextStyle(fontFamily: bodyFont, color: sub, fontSize: 12),
         labelStyle: TextStyle(
           fontFamily: controlFont,
           color: sub,
-          fontSize: 14,
+          fontSize: 12,
           fontWeight: FontWeight.w500,
         ),
         floatingLabelStyle: const TextStyle(
@@ -184,13 +208,13 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
-        height: 66,
+        height: 58,
         elevation: 0,
         indicatorColor: AppColors.mint,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontFamily: controlFont,
-            fontSize: 11,
+            fontSize: 10,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w600
                 : FontWeight.w500,
@@ -205,18 +229,36 @@ class AppTheme {
           fontFamily: controlFont,
           color: ink,
           fontWeight: FontWeight.w500,
-          fontSize: 12,
+          fontSize: 11,
         ),
         secondaryLabelStyle: const TextStyle(
           fontFamily: controlFont,
           color: AppColors.forest,
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(30),
           side: BorderSide(color: outline),
         ),
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingTextStyle: TextStyle(
+          fontFamily: controlFont,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: ink,
+        ),
+        dataTextStyle: TextStyle(
+          fontFamily: bodyFont,
+          fontSize: 11,
+          color: ink,
+        ),
+        headingRowHeight: 36,
+        dataRowMinHeight: 34,
+        dataRowMaxHeight: 42,
+        horizontalMargin: 12,
+        columnSpacing: 18,
       ),
       navigationRailTheme: NavigationRailThemeData(
         selectedLabelTextStyle: typography.labelMedium?.copyWith(

@@ -11,11 +11,11 @@ class EventManagementPage extends StatelessWidget {
     length: 3,
     initialIndex: initialTab,
     child: Material(
-      color: const Color(0xfff6f8f5),
+      color: const Color(0xfff9f9ff),
       child: Column(
         children: [
           Container(
-            color: const Color(0xff00492c),
+            color: const Color(0xfff9f9ff),
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(24, 18, 24, 18),
             child: const Column(
@@ -24,7 +24,7 @@ class EventManagementPage extends StatelessWidget {
                 Text(
                   'KAISA / COMMUNITY OPERATIONS',
                   style: TextStyle(
-                    color: Color(0xfffbba16),
+                    color: Color(0xff00492c),
                     fontSize: 11,
                     letterSpacing: 1.2,
                     fontWeight: FontWeight.bold,
@@ -34,14 +34,15 @@ class EventManagementPage extends StatelessWidget {
                 Text(
                   'Event Management',
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
+                    color: Color(0xff151c27),
+                    fontFamily: 'Outfit',
+                    fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
                   'Monitor events, review concerns and track administrative decisions.',
-                  style: TextStyle(color: Color(0xffdcece2)),
+                  style: TextStyle(color: Color(0xff404942)),
                 ),
               ],
             ),

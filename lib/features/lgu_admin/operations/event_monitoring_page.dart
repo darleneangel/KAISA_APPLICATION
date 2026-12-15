@@ -4,6 +4,12 @@ import 'package:file_saver/file_saver.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'package:fl_chart/fl_chart.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/services/database_reconciler.dart';
+import '../community_affairs/verification_review_design.dart';
+import 'operations_event_details_dialog.dart';
 import 'operations_data_service.dart';
 import 'operations_event_model.dart';
 
@@ -12,12 +18,19 @@ const _green = Color(0xFF237A50);
 const _paper = Color(0xFFF6F8F5);
 const _ink = Color(0xFF173D2B);
 const _muted = Color(0xFF687B70);
-const _gold = Color(0xFFFBBA16);
 const _stroke = Color(0xFFE2EBE4);
 const _soft = Color(0xFFEAF5EE);
 
 class EventMonitoringPage extends StatefulWidget {
-  const EventMonitoringPage({super.key});
+  const EventMonitoringPage({
+    super.key,
+    this.loadEvents,
+    this.loadDetails,
+    this.loadFeedback,
+  });
+  final Future<List<OperationsEvent>> Function()? loadEvents;
+  final OperationsEventDetailLoader? loadDetails;
+  final OperationsEventFeedbackLoader? loadFeedback;
 
   @override
   State<EventMonitoringPage> createState() => _EventMonitoringPageState();
@@ -25,6 +38,9 @@ class EventMonitoringPage extends StatefulWidget {
 
 class _EventMonitoringPageState extends State<EventMonitoringPage> {
   final _search = TextEditingController();
+  final _dialogRevision = ValueNotifier<int>(0);
+  DatabaseReconciler? _reconciler;
+  bool _dayOpen = false;
   List<OperationsEvent> _events = const [];
   bool _loading = true;
   bool _exporting = false;
@@ -53,32 +69,53 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     _day = _today;
     _month = DateTime.utc(_day.year, _day.month);
     _load();
+    if (widget.loadEvents == null) {
+      _reconciler = DatabaseReconciler(
+        client: Supabase.instance.client,
+        tables: const {
+          'kaisa_events': null,
+          'kaisa_organizations': null,
+          'kaisa_event_registrations': null,
+          'kaisa_event_attendance': null,
+        },
+        refresh: () async {
+          if (!_loading) await _load(background: true);
+        },
+        visible: () =>
+            mounted && (_dayOpen || ModalRoute.isCurrentOf(context) != false),
+      );
+    }
   }
 
   @override
   void dispose() {
+    _reconciler?.dispose();
+    _dialogRevision.dispose();
     _search.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool background = false}) async {
     final request = ++_request;
-    setState(() {
-      _loading = true;
-      _error = null;
-      _events = const [];
-      _refreshedAt = null;
-    });
+    if (!background) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
-      final rows = await OperationsDataService.instance.fetchEvents();
+      final rows =
+          await (widget.loadEvents ??
+              OperationsDataService.instance.fetchEvents)();
       if (!mounted || request != _request) return;
       setState(() {
         _events = rows;
+        _error = null;
         _refreshedAt = DateTime.now().toUtc().add(const Duration(hours: 8));
         if (!rows.any((e) => e.scheduleStatus == _status)) _status = null;
         if (!rows.any((e) => e.organizationName == _host)) _host = null;
         if (!rows.any((e) => e.category == _category)) _category = null;
-        _page = 0;
+        if (!background) _page = 0;
         if (_initialMonth) {
           final dates =
               rows.map((e) => e.startsAt).whereType<DateTime>().toList()
@@ -105,14 +142,18 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
         }
         _loading = false;
       });
+      _dialogRevision.value++;
     } catch (error) {
       if (kDebugMode) debugPrint('Event monitoring: $error');
       if (!mounted || request != _request) return;
       setState(() {
+        _events = const [];
+        _refreshedAt = null;
         _error =
             'Unable to load live events. Check your Operations account and connection, then retry.';
         _loading = false;
       });
+      _dialogRevision.value++;
     }
   }
 
@@ -145,12 +186,11 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     'Ongoing' => _green,
     'Completed' => const Color(0xFF65768B),
     'Cancelled' => const Color(0xFFB45309),
+    'Unpublished' => const Color(0xFF896300),
     _ => _muted,
   };
   String _statusLabel(String s) =>
       s == 'Completed' ? 'Completed by schedule' : s;
-  String _attendance(OperationsEvent e) =>
-      '${e.attendanceCount}${e.attendanceTracking == true ? '' : ' (tracking off/unknown)'}';
   String _link(OperationsEvent e) => switch (e.organizationLinkStatus) {
     'matched' => 'Unique name match',
     'ambiguous' => 'Ambiguous host name',
@@ -201,11 +241,17 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     border: Border.all(color: _stroke),
     borderRadius: BorderRadius.circular(16),
   );
-  Widget _panel(Widget child) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(20),
-    decoration: _surface(),
-    child: child,
+  Widget _panel(Widget child) => Material(
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      side: const BorderSide(color: _stroke),
+      borderRadius: BorderRadius.circular(9),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: SizedBox(width: double.infinity, child: child),
+    ),
   );
   Widget _pill(OperationsEvent e) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
@@ -223,84 +269,47 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     ),
   );
 
-  Widget _hero() => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(26),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      gradient: const LinearGradient(
-        colors: [Color(0xFF0B3024), _forest, Color(0xFF287D55)],
+  Widget _actions(List<OperationsEvent> rows) => Wrap(
+    spacing: 10,
+    runSpacing: 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      OutlinedButton.icon(
+        onPressed: _loading || _exporting ? null : _load,
+        icon: const Icon(Icons.refresh),
+        label: const Text('Refresh'),
       ),
-    ),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 18,
-      runSpacing: 18,
-      children: [
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'KAISA / LGU OPERATIONS / EVENTS',
-              style: TextStyle(
-                color: _gold,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
-              ),
-            ),
-            SizedBox(height: 9),
-            Text(
-              'Event Monitoring',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 30,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            SizedBox(height: 6),
-            Text(
-              'Community programs, schedules and resident engagement.',
-              style: TextStyle(color: Color(0xFFE2F0E6), fontSize: 13),
-            ),
-          ],
+      FilledButton.icon(
+        onPressed: _loading || _exporting || rows.isEmpty || _error != null
+            ? null
+            : () => _export(rows),
+        icon: const Icon(Icons.picture_as_pdf_outlined),
+        label: const Text('Export Filtered PDF'),
+      ),
+      if (_refreshedAt != null)
+        Text(
+          'Last refreshed ${_stamp(_refreshedAt)} PHT',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
-        OutlinedButton.icon(
-          onPressed: _loading || _exporting ? null : _load,
-          icon: const Icon(Icons.refresh),
-          label: const Text('Refresh'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.white,
-            side: const BorderSide(color: Colors.white54),
-          ),
-        ),
-      ],
-    ),
+    ],
   );
 
   Widget _metrics() {
     int count(String s) => _events.where((e) => e.scheduleStatus == s).length;
-    final metrics = <(String, int, IconData)>[
-      ('Total events', _events.length, Icons.event_note_outlined),
-      ('Upcoming', count('Upcoming'), Icons.event_available_outlined),
-      ('Ongoing', count('Ongoing'), Icons.play_circle_outline),
-      ('Completed by schedule', count('Completed'), Icons.task_alt),
+    final metrics = <(String, int)>[
+      ('Total events', _events.length),
+      ('Upcoming', count('Upcoming')),
+      ('Ongoing', count('Ongoing')),
+      ('Completed', count('Completed')),
       (
-        'Registration records',
-        _events.fold<int>(0, (s, e) => s + e.registrationCount),
-        Icons.groups_outlined,
-      ),
-      (
-        'Recorded check-ins',
-        _events.fold<int>(0, (s, e) => s + e.attendanceCount),
-        Icons.qr_code_scanner,
+        'Registrations',
+        _events.fold<int>(0, (sum, event) => sum + event.registrationCount),
       ),
     ];
     return LayoutBuilder(
       builder: (context, c) {
-        final columns = c.maxWidth >= 1200
-            ? 6
+        final columns = c.maxWidth >= 850
+            ? 5
             : c.maxWidth >= 700
             ? 3
             : c.maxWidth >= 410
@@ -315,14 +324,16 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
               SizedBox(
                 width: width,
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 132),
+                  constraints: const BoxConstraints(minHeight: 80),
                   padding: const EdgeInsets.all(15),
                   decoration: _surface(),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(m.$3, color: _green, size: 21),
-                      const SizedBox(height: 9),
+                      Text(
+                        m.$1,
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
                       Text(
                         '${m.$2}',
                         style: const TextStyle(
@@ -330,10 +341,6 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
                           fontSize: 27,
                           fontWeight: FontWeight.w900,
                         ),
-                      ),
-                      Text(
-                        m.$1,
-                        style: const TextStyle(color: _muted, fontSize: 12),
                       ),
                     ],
                   ),
@@ -413,7 +420,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
               }),
             ),
             _select(
-              'Hosts',
+              'Organizations',
               _host,
               hosts,
               (v) => setState(() {
@@ -483,7 +490,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     final days = DateTime.utc(_month.year, _month.month + 1, 0).day;
     final slots = ((offset + days + 6) ~/ 7) * 7;
     final start = _month.subtract(Duration(days: offset));
-    final daily = rows.where((e) => _sameDay(e.startsAt, _day)).toList();
+
     final unscheduled = rows.where((e) => e.startsAt == null).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -531,7 +538,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
           builder: (context, c) => SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
-              width: c.maxWidth < 650 ? 650 : c.maxWidth,
+              width: c.maxWidth < 360 ? 360 : c.maxWidth,
               child: Column(
                 children: [
                   Row(
@@ -605,25 +612,6 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
               ),
           ],
         ),
-        const Divider(height: 30),
-        Text(
-          '${_date(_day)} · ${daily.length} event(s)',
-          style: const TextStyle(
-            fontSize: 18,
-            color: _ink,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (daily.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 15),
-            child: Text(
-              'No matching events start on this date.',
-              style: TextStyle(color: _muted),
-            ),
-          ),
-        for (final e in daily) _eventTile(e),
         if (unscheduled > 0)
           Text(
             '$unscheduled event(s) have no start date. See List view.',
@@ -651,12 +639,10 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => setState(() {
-            _day = day;
-            _month = DateTime.utc(day.year, day.month);
-          }),
+          key: ValueKey('operations-day-${day.year}-${day.month}-${day.day}'),
+          onTap: () => _openDay(day),
           child: SizedBox(
-            height: 110,
+            height: 60,
             child: Padding(
               padding: const EdgeInsets.all(6),
               child: Column(
@@ -684,37 +670,26 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  for (final e in matches.take(2))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Tooltip(
-                        message: e.title,
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: _statusColor(
-                              e.scheduleStatus,
-                            ).withValues(alpha: .1),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            e.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: _statusColor(e.scheduleStatus),
-                            ),
-                          ),
+                  if (matches.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected ? _forest : _soft,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${matches.length} ${matches.length == 1 ? 'event' : 'events'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: selected ? Colors.white : _forest,
                         ),
                       ),
-                    ),
-                  if (matches.length > 2)
-                    Text(
-                      '+${matches.length - 2} more',
-                      style: const TextStyle(fontSize: 10, color: _muted),
                     ),
                 ],
               ),
@@ -836,88 +811,123 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     );
   }
 
-  void _details(OperationsEvent e) => showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(e.title),
-      content: SizedBox(
-        width: 600,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _pill(e),
-              const SizedBox(height: 14),
-              for (final f in <(String, String)>[
-                ('Event ID', e.id),
-                ('Host organization', e.organizationName),
-                ('Registry link', _link(e)),
-                ('Category', e.category),
-                ('Publication status', e.publicationStatus),
-                ('Starts (PHT)', _stamp(e.startsAt)),
-                ('Ends (PHT)', _stamp(e.endsAt)),
-                ('Venue', e.location),
-                ('Capacity', e.capacity?.toString() ?? 'Not provided'),
-                ('Registration mode', e.registrationMode),
-                ('Registration opens', _stamp(e.registrationOpensAt)),
-                ('Registration closes', _stamp(e.registrationClosesAt)),
-                ('Registration records', '${e.registrationCount}'),
-                (
-                  'Attendance tracking',
-                  e.attendanceTracking == null
-                      ? 'Unknown'
-                      : e.attendanceTracking!
-                      ? 'Enabled'
-                      : 'Disabled',
-                ),
-                ('Recorded check-ins', _attendance(e)),
-                ('Description', e.description),
-                if (e.cancellationReason.isNotEmpty)
-                  ('Cancellation reason', e.cancellationReason),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        f.$1,
-                        style: const TextStyle(color: _muted, fontSize: 11),
-                      ),
-                      const SizedBox(height: 3),
-                      SelectableText(f.$2, style: const TextStyle(color: _ink)),
-                    ],
-                  ),
-                ),
-              const Divider(),
-              const Text(
-                'Read-only database snapshot. Completed means the scheduled end has passed. Check-ins are recorded instances, not independent proof of attendance.',
-                style: TextStyle(color: _muted, fontSize: 12),
-              ),
-            ],
-          ),
+  Future<void> _details(OperationsEvent event, {bool fromDay = false}) async {
+    final close = await showDialog<bool>(
+      context: context,
+      builder: (_) => OperationsEventDetailsDialog(
+        eventId: event.id,
+        title: event.title,
+        loadDetails: widget.loadDetails,
+        loadFeedback: widget.loadFeedback,
+        allowUnpublished: true,
+        backLabel: fromDay ? 'Back to Day Schedule' : null,
+        exportReport: (current) => _export(
+          [current],
+          scope: 'Event report',
+          filePrefix: 'Event_Report',
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Close'),
+    );
+    if (mounted && fromDay && close == true)
+      Navigator.of(context, rootNavigator: true).pop();
+  }
+
+  Future<void> _openDay(DateTime day) async {
+    if (_dayOpen) return;
+    setState(() {
+      _day = day;
+      _month = DateTime.utc(day.year, day.month);
+      _dayOpen = true;
+    });
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => ValueListenableBuilder<int>(
+          valueListenable: _dialogRevision,
+          builder: (_, revision, child) {
+            final events = _filtered
+                .where((e) => _sameDay(e.startsAt, day))
+                .toList();
+            final hosts = events.map((e) => e.organizationName).toSet().length;
+            return VerificationReviewDialog(
+              width: 760,
+              icon: Icons.calendar_month_outlined,
+              title: MaterialLocalizations.of(
+                dialogContext,
+              ).formatFullDate(day),
+              subtitle:
+                  '${events.length} scheduled ${events.length == 1 ? 'event' : 'events'} across $hosts ${hosts == 1 ? 'organization' : 'organizations'}',
+              onClose: () => Navigator.of(dialogContext).pop(),
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: events.isEmpty || _exporting
+                      ? null
+                      : () => _export(
+                          events,
+                          scope: 'Day schedule · ${_date(day)}',
+                          filePrefix: 'Day_Schedule',
+                        ),
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Export Day Sheet (PDF)'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Close'),
+                ),
+              ],
+              body: _error != null
+                  ? Text(_error!)
+                  : events.isEmpty
+                  ? const Text('No matching events start on this date.')
+                  : Column(
+                      children: [
+                        for (final event in events) ...[
+                          ListTile(
+                            title: Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [Text(event.title), _pill(event)],
+                            ),
+                            contentPadding: EdgeInsets.zero,
+                            subtitle: Text(
+                              '${event.organizationName} · ${event.category}\n'
+                              '${_time(event.startsAt)} · ${event.location} · ${event.registrationCount} registered',
+                            ),
+                            trailing: TextButton(
+                              onPressed: () => _details(event, fromDay: true),
+                              child: const Text('View details'),
+                            ),
+                            onTap: () => _details(event, fromDay: true),
+                          ),
+                          const Divider(height: 1),
+                        ],
+                      ],
+                    ),
+            );
+          },
         ),
-      ],
-    ),
-  );
+      );
+    } finally {
+      if (mounted) setState(() => _dayOpen = false);
+    }
+  }
 
   // Built-in PDF fonts do not cover all Unicode. Preserve layout and disclose substitutions.
   String _pdfText(String text) =>
       text.replaceAll(RegExp(r'[^\x20-\x7E\n\r\t]'), '?');
-  Future<void> _export(List<OperationsEvent> rows) async {
+  Future<void> _export(
+    List<OperationsEvent> rows, {
+    String scope = 'Filtered events',
+    String filePrefix = 'Events',
+  }) async {
     if (_exporting || rows.isEmpty || _loading || _error != null) return;
     final snapshot = List<OperationsEvent>.of(rows);
     final filterDescription =
         'Status: ${_status ?? 'All'} | Host: ${_host ?? 'All'} | Category: ${_category ?? 'All'} | Search: ${_search.text.trim().isEmpty ? 'None' : _search.text.trim()}';
     final refreshed = _stamp(_refreshedAt);
     setState(() => _exporting = true);
+    _dialogRevision.value++;
     try {
       final doc = pw.Document(title: 'KAISA Live Event Monitoring');
       final green = PdfColor.fromHex('#00492C');
@@ -1005,7 +1015,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
             ),
             pw.SizedBox(height: 10),
             pw.Text(
-              'Includes all filtered records across dates, not only the selected calendar day. Completed indicates scheduled end, not proof of completion. Check-ins are recorded instances; tracking may be disabled. Unsupported PDF font characters are replaced with ?. Not official attendance evidence.',
+              '${_pdfText(scope)}. Completed indicates the scheduled end has passed. Check-ins are recorded instances. Unsupported PDF characters are replaced with ?.',
               style: const pw.TextStyle(fontSize: 8),
             ),
           ],
@@ -1016,7 +1026,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
       final stamp = DateTime.now().toUtc().add(const Duration(hours: 8));
       await FileSaver.instance.saveFile(
         name:
-            'KAISA_Events_${stamp.year}${stamp.month.toString().padLeft(2, '0')}${stamp.day.toString().padLeft(2, '0')}',
+            'KAISA_${filePrefix}_${stamp.year}${stamp.month.toString().padLeft(2, '0')}${stamp.day.toString().padLeft(2, '0')}',
         bytes: bytes,
         fileExtension: 'pdf',
         mimeType: MimeType.pdf,
@@ -1036,16 +1046,166 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
           ),
         );
     } finally {
-      if (mounted) setState(() => _exporting = false);
+      if (mounted) {
+        setState(() => _exporting = false);
+        _dialogRevision.value++;
+      }
     }
+  }
+
+  Widget _insights(List<OperationsEvent> rows) {
+    final statuses = <String, int>{};
+    final hosts = <String, int>{};
+    for (final event in rows) {
+      statuses.update(
+        event.scheduleStatus,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+      if (event.hasMatchedOrganization) {
+        hosts.update(
+          event.organizationName,
+          (count) => count + 1,
+          ifAbsent: () => 1,
+        );
+      }
+    }
+    final leadingHosts = hosts.entries.toList()
+      ..sort((a, b) {
+        final rank = b.value.compareTo(a.value);
+        return rank == 0 ? a.key.compareTo(b.key) : rank;
+      });
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        _panel(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              Text('Event Status Breakdown', style: textTheme.titleLarge),
+              if (rows.isEmpty)
+                const Text('No events match these filters.')
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 12,
+                  children: [
+                    SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          PieChart(
+                            PieChartData(
+                              centerSpaceRadius: 24,
+                              sectionsSpace: 1,
+                              pieTouchData: PieTouchData(enabled: false),
+                              sections: [
+                                for (final status in statuses.entries)
+                                  PieChartSectionData(
+                                    value: status.value.toDouble(),
+                                    color: _statusColor(status.key),
+                                    radius: 9,
+                                    showTitle: false,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Text('${rows.length}', style: textTheme.titleMedium),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        spacing: 9,
+                        children: [
+                          for (final status in statuses.entries)
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 4,
+                              children: [
+                                Text(
+                                  '${status.key} · ${status.value} (${(100 * status.value / rows.length).round()}%)',
+                                  style: textTheme.labelSmall,
+                                ),
+                                LinearProgressIndicator(
+                                  value: status.value / rows.length,
+                                  color: _statusColor(status.key),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        _panel(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Text('Top Hosting Organizations', style: textTheme.titleLarge),
+              if (leadingHosts.isEmpty)
+                const Text('No uniquely matched hosts in these results.'),
+              for (final host in leadingHosts.take(3))
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(host.key),
+                  trailing: Text(
+                    '${host.value} ${host.value == 1 ? 'event' : 'events'}',
+                    style: textTheme.labelMedium,
+                  ),
+                  onTap: () => setState(() {
+                    _host = host.key;
+                    _page = 0;
+                  }),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _scheduleWorkspace(List<OperationsEvent> rows) {
+    final calendar = _panel(_calendar(rows));
+    final insights = _insights(rows);
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        if (bounds.maxWidth < 790) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 14,
+            children: [calendar, insights],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 14,
+          children: [
+            Expanded(flex: 3, child: calendar),
+            Expanded(flex: 2, child: insights),
+          ],
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final rows = _filtered;
-    final unmatched = _events.where((e) => !e.hasMatchedOrganization).length;
+    final daily = rows.where((e) => _sameDay(e.startsAt, _day)).toList();
     return Material(
-      color: _paper,
+      color: const Color(0xfff9f9ff),
       child: LayoutBuilder(
         builder: (context, bounds) => ListView(
           padding: EdgeInsets.all(bounds.maxWidth < 650 ? 14 : 24),
@@ -1054,29 +1214,18 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1440),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 16,
                   children: [
-                    _hero(),
-                    const SizedBox(height: 18),
-                    if (_loading)
-                      const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(40),
-                          child: CircularProgressIndicator(),
-                        ),
-                      )
-                    else if (_error != null)
+                    _actions(rows),
+                    if (_loading) const LinearProgressIndicator(),
+                    if (_error != null)
                       _panel(
                         Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 8,
                           children: [
-                            const Icon(
-                              Icons.cloud_off_outlined,
-                              color: _muted,
-                              size: 32,
-                            ),
-                            const SizedBox(height: 12),
                             Text(_error!),
-                            const SizedBox(height: 12),
                             OutlinedButton(
                               onPressed: _load,
                               child: const Text('Retry'),
@@ -1084,130 +1233,70 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
                           ],
                         ),
                       )
-                    else ...[
-                      _panel(
-                        Row(
-                          children: [
-                            const Icon(Icons.storage_outlined, color: _green),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Live database · Read only\nLast refreshed: ${_stamp(_refreshedAt)} PHT',
-                                style: const TextStyle(
-                                  color: _ink,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
+                    else if (!_loading) ...[
                       _metrics(),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Totals cover all returned events. Registration counts exclude cancelled registrations. Check-ins count records, not unique residents. All dates are in Philippine time.',
-                        style: const TextStyle(color: _muted, fontSize: 12),
-                      ),
-                      if (unmatched > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: _panel(
-                            Text(
-                              '$unmatched event(s) lack a unique matching organization name. They remain included in citywide totals.',
-                              style: const TextStyle(
-                                color: Color(0xFFB45309),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 18),
                       _panel(
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 10,
                           children: [
-                            Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 16,
-                              runSpacing: 10,
-                              children: [
-                                const Text(
-                                  'Community Events',
-                                  style: TextStyle(
-                                    color: _ink,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: rows.isEmpty || _exporting
-                                      ? null
-                                      : () => _export(rows),
-                                  icon: const Icon(
-                                    Icons.picture_as_pdf_outlined,
-                                  ),
-                                  label: Text(
-                                    _exporting
-                                        ? 'Exporting...'
-                                        : 'Export filtered PDF',
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
                             _filters(),
-                            const SizedBox(height: 14),
                             Wrap(
-                              spacing: 12,
+                              spacing: 10,
                               runSpacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 ChoiceChip(
-                                  label: const Text('Calendar view'),
+                                  label: const Text('Calendar'),
                                   avatar: const Icon(
-                                    Icons.calendar_month,
-                                    size: 18,
+                                    Icons.calendar_month_outlined,
+                                    size: 17,
                                   ),
                                   selected: _calendarView,
                                   onSelected: (_) =>
                                       setState(() => _calendarView = true),
                                 ),
                                 ChoiceChip(
-                                  label: const Text('List view'),
-                                  avatar: const Icon(Icons.list, size: 18),
+                                  label: const Text('List'),
+                                  avatar: const Icon(
+                                    Icons.view_list_outlined,
+                                    size: 17,
+                                  ),
                                   selected: !_calendarView,
                                   onSelected: (_) =>
                                       setState(() => _calendarView = false),
                                 ),
-                                Text(
-                                  '${rows.length} matching event(s)',
-                                  style: const TextStyle(
-                                    color: _muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
                               ],
                             ),
-                            const Divider(height: 28),
-                            if (_events.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.all(20),
-                                child: Text('No event records are available.'),
-                              )
-                            else if (_calendarView)
-                              _calendar(rows)
-                            else
-                              _list(rows),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Schedule and counts reflect the last successful refresh. Event moderation is handled separately. No records are modified from this workspace.',
-                        style: TextStyle(color: _muted, fontSize: 12),
-                      ),
+                      if (_calendarView) ...[
+                        _scheduleWorkspace(rows),
+                        Text(
+                          '${_date(_day)} · ${daily.length} ${daily.length == 1 ? 'event' : 'events'}',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        if (daily.isEmpty)
+                          const Text('No matching events start on this date.'),
+                        LayoutBuilder(
+                          builder: (context, available) {
+                            final width = available.maxWidth >= 680
+                                ? (available.maxWidth - 12) / 2
+                                : available.maxWidth;
+                            return Wrap(
+                              spacing: 12,
+                              children: [
+                                for (final event in daily)
+                                  SizedBox(
+                                    width: width,
+                                    child: _eventTile(event),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                      ] else
+                        _panel(_list(rows)),
                     ],
                   ],
                 ),

@@ -1,1118 +1,639 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'dart:typed_data';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:file_saver/file_saver.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../shared/models/audit_log_model.dart';
-import '../../../shared/repositories/audit_log_repository.dart';
-
-// KAISA Operations visual system — consistent with Dashboard and Registry.
-const _forest = Color(0xFF00492C);
-const _green = Color(0xFF287D55);
-const _gold = Color(0xFFFBBA16);
-const _paper = Color(0xFFF6F8F5);
-const _ink = Color(0xFF173D2B);
-const _muted = Color(0xFF687B70);
-const _stroke = Color(0xFFE2EBE4);
-const _soft = Color(0xFFEAF5EE);
+import '../../../core/services/database_reconciler.dart';
+import 'operations_audit_service.dart';
 
 class LguAuditLogsPage extends StatefulWidget {
-  const LguAuditLogsPage({super.key});
+  const LguAuditLogsPage({super.key, this.load, this.export});
+  final Future<OperationsAuditFeed> Function()? load;
+  final Future<void> Function(List<OperationsAuditRecord>)? export;
 
   @override
   State<LguAuditLogsPage> createState() => _LguAuditLogsPageState();
 }
 
 class _LguAuditLogsPageState extends State<LguAuditLogsPage> {
-  final AuditLogRepository repository = AuditLogRepository.instance;
-  final TextEditingController _search = TextEditingController();
-  String _action = 'All';
-  String _module = 'All';
-  String _role = 'All';
-  String _datePreset = 'All time';
-  bool _newestFirst = true;
-  int _visibleCount = 15;
+  static const _service = OperationsAuditService();
+  static const _pageSize = 6;
+  final _search = TextEditingController();
+  final _horizontal = ScrollController();
+  OperationsAuditFeed? _feed;
+  DatabaseReconciler? _sync;
+  DateTimeRange? _range;
+  String? _module, _action;
+  bool _loading = false, _failed = false, _exporting = false;
+  int _page = 0;
 
   @override
   void initState() {
     super.initState();
-    repository.addListener(_refresh);
-  }
-
-  void _refresh() {
-    if (mounted) setState(() {});
+    _refresh();
+    if (widget.load == null) {
+      // The two history ledgers are private and are not in the publication.
+      // Reconcile via their guarded reads on resume and while visible.
+      _sync = DatabaseReconciler(
+        client: Supabase.instance.client,
+        tables: const {},
+        refresh: () => _refresh(quiet: true),
+        visible: () => mounted && (ModalRoute.isCurrentOf(context) ?? false),
+      );
+    }
   }
 
   @override
   void dispose() {
-    repository.removeListener(_refresh);
+    _sync?.dispose();
     _search.dispose();
+    _horizontal.dispose();
     super.dispose();
   }
 
-  List<String> _options(Iterable<String> values) {
-    final distinct =
-        values.map((v) => v.trim()).where((v) => v.isNotEmpty).toSet().toList()
-          ..sort();
-    return ['All', ...distinct];
-  }
-
-  DateTime _startOfDay(DateTime date) =>
-      DateTime(date.year, date.month, date.day);
-
-  // Prototype-only visibility filter. Production authorization MUST be enforced
-  // by Supabase RLS / a trusted backend, not by this client-side condition.
-  // Explicit operational modules are included rather than exposing all LGU logs.
-  bool _isOperationsLog(AuditLog log) {
-    final module = log.module.toLowerCase().trim();
-    const keywords = [
-      'organization',
-      'registry',
-      'assignment',
-      'representative',
-      'event',
-      'attendance',
-      'filing',
-      'report',
-      'announcement',
-      'community feed',
-      'moderation',
-      'content',
-      'certificate',
-    ];
-    if (!keywords.any(module.contains)) return false;
-    // Authentication activity is maintained in the IT security workspace.
-    if (log.action == AuditActionType.login) return false;
-    return true;
-  }
-
-  List<AuditLog> get _operationsLogs =>
-      repository.logs.where(_isOperationsLog).toList();
-
-  List<AuditLog> get _filtered {
-    final now = DateTime.now();
-    final today = _startOfDay(now);
-    final query = _search.text.trim().toLowerCase();
-    final result = _operationsLogs.where((log) {
-      if (_action != 'All' && log.action.label != _action) return false;
-      if (_module != 'All' && log.module != _module) return false;
-      if (_role != 'All' && log.actorRole != _role) return false;
-      final day = _startOfDay(log.timestamp.toLocal());
-      if (_datePreset == 'Today' && day != today) return false;
-      if (_datePreset == 'Last 7 days' &&
-          (day.isBefore(today.subtract(const Duration(days: 6))) ||
-              day.isAfter(today))) {
-        return false;
-      }
-      if (_datePreset == 'Last 30 days' &&
-          (day.isBefore(today.subtract(const Duration(days: 29))) ||
-              day.isAfter(today))) {
-        return false;
-      }
-      if (query.isEmpty) return true;
-      return [
-        log.id,
-        log.actorName,
-        log.actorRole,
-        log.action.label,
-        log.module,
-        log.targetId,
-        log.description,
-      ].any((field) => field.toLowerCase().contains(query));
-    }).toList();
-    result.sort(
-      (a, b) => _newestFirst
-          ? b.timestamp.compareTo(a.timestamp)
-          : a.timestamp.compareTo(b.timestamp),
-    );
-    return result;
-  }
-
-  String _dateTime(DateTime date) {
-    final local = date.toLocal();
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
-    return '${months[local.month - 1]} ${local.day}, ${local.year}  •  '
-        '$hour:${local.minute.toString().padLeft(2, '0')} ${local.hour < 12 ? 'AM' : 'PM'}';
-  }
-
-  IconData _icon(AuditActionType action) {
-    switch (action) {
-      case AuditActionType.create:
-        return Icons.add_circle_outline_rounded;
-      case AuditActionType.update:
-        return Icons.edit_note_rounded;
-      case AuditActionType.assign:
-        return Icons.person_add_alt_1_rounded;
-      case AuditActionType.remove:
-        return Icons.person_remove_outlined;
-      case AuditActionType.statusChange:
-        return Icons.sync_alt_rounded;
-      case AuditActionType.login:
-        return Icons.lock_outline_rounded;
-      case AuditActionType.certificate:
-        return Icons.workspace_premium_outlined;
+  Future<void> _refresh({bool quiet = false}) async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final feed = await (widget.load ?? _service.load)();
+      if (!mounted) return;
+      setState(() {
+        _feed = feed;
+        _failed = false;
+        if (!quiet) _page = 0;
+        if (!feed.records.any((r) => r.module == _module)) _module = null;
+        if (!feed.records.any((r) => r.action == _action)) _action = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _feed = null;
+        _failed = true;
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  Color _color(AuditActionType action) {
-    switch (action) {
-      case AuditActionType.create:
-      case AuditActionType.assign:
-        return _green;
-      case AuditActionType.update:
-      case AuditActionType.statusChange:
-        return const Color(0xFF2769A6);
-      case AuditActionType.remove:
-        return const Color(0xFFB7791F);
-      case AuditActionType.login:
-        return const Color(0xFF7956A6);
-      case AuditActionType.certificate:
-        return const Color(0xFF9C7400);
-    }
-  }
-
-  BoxDecoration _surface({double radius = 18}) => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: _stroke),
-  );
-
-  bool _exporting = false;
-
-  // Write the current filtered register as a PDF (no CSV output).
-  // The prototype repository contains no reliable outcome or actor UUID.
-  Future<void> _exportPdf(List<AuditLog> records) async {
-    if (_exporting || records.isEmpty) {
-      if (records.isEmpty) _snack('No matching activities to export.');
-      return;
-    }
+  Future<void> _export(List<OperationsAuditRecord> records) async {
+    if (_exporting || records.isEmpty) return;
     setState(() => _exporting = true);
     try {
-      final document = pw.Document();
-      final forest = PdfColor.fromHex('#00492C');
-      final mint = PdfColor.fromHex('#EAF5EE');
-      // Core PDF fonts do not support every Unicode character.
-      String safe(String input) =>
-          input.replaceAll(RegExp(r'[^\x20-\x7e]'), '-');
-      final rows = <List<String>>[
-        [
-          'Date & Time',
-          'Actor',
-          'Role',
-          'Action',
-          'Module',
-          'Record ID',
-          'Description',
-        ],
-        for (final log in records)
-          [
-            safe(_dateTime(log.timestamp)),
-            safe(log.actorName),
-            safe(log.actorRole),
-            safe(log.action.label),
-            safe(log.module),
-            safe(log.targetId),
-            safe(log.description),
-          ],
-      ];
-      document.addPage(
-        pw.MultiPage(
-          pageFormat: PdfPageFormat.a4.landscape,
-          margin: const pw.EdgeInsets.all(24),
-          header: (_) => pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Container(
-                width: double.infinity,
-                padding: const pw.EdgeInsets.all(13),
-                color: forest,
-                child: pw.Text(
-                  'KAISA  |  OPERATIONS ADMINISTRATOR',
-                  style: pw.TextStyle(
-                    color: PdfColors.white,
-                    fontSize: 15,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              ),
-              pw.SizedBox(height: 10),
-              pw.Text(
-                'Operations Audit Trail',
-                style: pw.TextStyle(
-                  color: forest,
-                  fontSize: 17,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.Text(
-                'Generated: ${DateTime.now().toLocal().toIso8601String().substring(0, 16)}  |  Records: ${records.length}',
-                style: const pw.TextStyle(fontSize: 9),
-              ),
-              pw.Text(
-                'DEMONSTRATION REPORT - not independently verified system evidence',
-                style: pw.TextStyle(fontSize: 8, color: PdfColors.red700),
-              ),
-              pw.SizedBox(height: 10),
-            ],
-          ),
-          footer: (context) => pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Text(
-                'KAISA | Operations audit (prototype)',
-                style: const pw.TextStyle(fontSize: 8),
-              ),
-              pw.Text(
-                'Page ${context.pageNumber} of ${context.pagesCount}',
-                style: const pw.TextStyle(fontSize: 8),
-              ),
-            ],
-          ),
-          build: (_) => [
-            pw.Table.fromTextArray(
-              headers: rows.first,
-              data: rows.skip(1).toList(),
-              headerDecoration: pw.BoxDecoration(color: forest),
-              headerStyle: pw.TextStyle(
-                color: PdfColors.white,
-                fontWeight: pw.FontWeight.bold,
-                fontSize: 8,
-              ),
-              cellStyle: const pw.TextStyle(fontSize: 8),
-              rowDecoration: const pw.BoxDecoration(color: PdfColors.white),
-              oddRowDecoration: pw.BoxDecoration(color: mint),
-              cellPadding: const pw.EdgeInsets.all(6),
-              border: pw.TableBorder.all(
-                color: PdfColor.fromHex('#DEE8DF'),
-                width: .5,
-              ),
-            ),
-          ],
-        ),
-      );
-      await FileSaver.instance.saveFile(
-        name: 'kaisa_operations_audit_demo',
-        bytes: Uint8List.fromList(await document.save()),
-        fileExtension: 'pdf',
-        mimeType: MimeType.pdf,
-      );
-      if (mounted) {
-        _snack('Exported ${records.length} filtered activities to PDF.');
-      }
-    } catch (error) {
-      if (mounted) _snack('PDF export failed: $error');
+      await (widget.export ?? _service.export)(records);
+      if (mounted) _message('Audit CSV export completed.');
+    } catch (_) {
+      if (mounted) _message('Could not export the audit records.');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
   }
 
-  void _snack(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
+  void _message(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
 
-  void _clear() => setState(() {
-    _search.clear();
-    _action = 'All';
-    _module = 'All';
-    _role = 'All';
-    _datePreset = 'All time';
-    _newestFirst = true;
-    _visibleCount = 15;
+  void _filter(VoidCallback change) => setState(() {
+    change();
+    _page = 0;
   });
 
-  void _details(AuditLog log) {
-    showDialog<void>(
+  Future<void> _dates() async {
+    final year = DateTime.now().toUtc().add(const Duration(hours: 8)).year;
+    final picked = await showDateRangePicker(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.receipt_long_rounded, color: _forest),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Activity Details',
-                style: TextStyle(color: _forest, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: 500,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _detail('Log ID', log.id),
-                _detail('Date & time (local)', _dateTime(log.timestamp)),
-                _detail('Recorded actor', log.actorName),
-                _detail('Actor role', log.actorRole),
-                _detail('Action', log.action.label),
-                _detail('Module', log.module),
-                _detail(
-                  'Target record',
-                  log.targetId.isEmpty ? 'Not specified' : log.targetId,
-                ),
-                _detail('Description', log.description),
-                const SizedBox(height: 8),
-                const Text(
-                  'Prototype record only. This is not independently verified backend evidence.',
-                  style: TextStyle(fontSize: 11, color: _muted),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: log.id));
-              Navigator.pop(dialogContext);
-              _snack('Log ID copied.');
-            },
-            child: const Text('Copy ID'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _forest),
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(year + 1),
+      initialDateRange: _range,
     );
+    if (mounted && picked != null) _filter(() => _range = picked);
   }
 
-  Widget _detail(String label, String value) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
-        const SizedBox(height: 4),
-        SelectableText(
-          value,
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    ),
+  Future<void> _details(OperationsAuditRecord record) => showDialog<void>(
+    context: context,
+    builder: (_) => _AuditDetails(record: record),
   );
 
   @override
   Widget build(BuildContext context) {
-    final all = _operationsLogs;
-    final filtered = _filtered;
-    final moduleOptions = _options(all.map((log) => log.module));
-    final roleOptions = _options(all.map((log) => log.actorRole));
-    // A selected filter may disappear when repository records change.
-    final moduleValue = moduleOptions.contains(_module) ? _module : 'All';
-    final roleValue = roleOptions.contains(_role) ? _role : 'All';
-    final today = _startOfDay(DateTime.now());
-    final todayCount = all
-        .where((log) => _startOfDay(log.timestamp.toLocal()) == today)
-        .length;
-    final actors = all
-        .map((log) => log.actorName)
-        .where((name) => name.trim().isNotEmpty)
-        .toSet()
-        .length;
-    final modules = all
-        .map((log) => log.module)
-        .where((name) => name.trim().isNotEmpty)
-        .toSet()
-        .length;
-
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final compact = bounds.maxWidth < 700;
-        return ColoredBox(
-          color: _paper,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              compact ? 16 : 28,
-              24,
-              compact ? 16 : 28,
-              48,
+    final all = _feed?.records ?? [];
+    final matched = all
+        .where(
+          (row) => row.matches(
+            query: _search.text,
+            module: _module,
+            action: _action,
+            range: _range,
+          ),
+        )
+        .toList();
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: Theme.of(context).brightness == Brightness.light
+          ? const Color(0xfff6f6fc)
+          : scheme.surface,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _AuditAcross(
+              heading: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'KAISA / GOVERNANCE / AUDIT LOGS',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Audit Logs',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Review recorded Operations administrative activity.',
+                  ),
+                ],
+              ),
+              actions: [
+                OutlinedButton.icon(
+                  onPressed: _loading ? null : () => _refresh(),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Refresh'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _exporting || _loading || matched.isEmpty
+                      ? null
+                      : () => _export(matched),
+                  icon: const Icon(Icons.download_outlined, size: 18),
+                  label: Text(_exporting ? 'Exporting…' : 'Export CSV'),
+                ),
+              ],
             ),
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1260),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _header(compact),
-                      const SizedBox(height: 24),
-                      _summary([
-                        ('Total activities', all.length, Icons.history_rounded),
-                        ('Recorded today', todayCount, Icons.today_rounded),
-                        (
-                          'Operational actors',
-                          actors,
-                          Icons.people_outline_rounded,
-                        ),
-                        (
-                          'Modules involved',
-                          modules,
-                          Icons.dashboard_customize_outlined,
-                        ),
-                      ]),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.all(15),
-                        decoration: _surface(radius: 14),
-                        child: const Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.verified_user_outlined,
-                              color: _forest,
-                              size: 20,
-                            ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Operations scope: organization registry, assignments, events, attendance, filings, reports, announcements and content moderation. '
-                                'Login security, MFA, policies, credentials, and infrastructure belong to IT Security Logs.',
-                                style: TextStyle(
-                                  color: _muted,
-                                  height: 1.4,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _section(
-                        'Operations audit trail',
-                        'Registry, assignments, events, attendance, filings, announcements and moderation.',
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: _surface(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextField(
-                              controller: _search,
-                              onChanged: (_) =>
-                                  setState(() => _visibleCount = 15),
-                              decoration: InputDecoration(
-                                labelText: 'Search activities',
-                                hintText:
-                                    'Actor, action, module, record ID, or description',
-                                prefixIcon: const Icon(
-                                  Icons.search_rounded,
-                                  color: _green,
-                                ),
-                                suffixIcon: _search.text.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        onPressed: () => setState(() {
-                                          _search.clear();
-                                          _visibleCount = 15;
-                                        }),
-                                        icon: const Icon(Icons.close_rounded),
-                                        tooltip: 'Clear search',
-                                      ),
-                                border: const OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            LayoutBuilder(
-                              builder: (context, width) {
-                                final two = width.maxWidth >= 540;
-                                final four = width.maxWidth >= 1080;
-                                final cellWidth = four
-                                    ? (width.maxWidth - 30) / 4
-                                    : two
-                                    ? (width.maxWidth - 10) / 2
-                                    : width.maxWidth;
-                                return Wrap(
-                                  spacing: 10,
-                                  runSpacing: 10,
-                                  children: [
-                                    SizedBox(
-                                      width: cellWidth,
-                                      child: _select(
-                                        'Action',
-                                        _action,
-                                        [
-                                          'All',
-                                          ...AuditActionType.values
-                                              .where(
-                                                (a) =>
-                                                    a !=
-                                                        AuditActionType.login &&
-                                                    a !=
-                                                        AuditActionType
-                                                            .statusChange,
-                                              )
-                                              .map((a) => a.label),
-                                        ],
-                                        (value) => setState(() {
-                                          _action = value;
-                                          _visibleCount = 15;
-                                        }),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: cellWidth,
-                                      child: _select(
-                                        'Module',
-                                        moduleValue,
-                                        moduleOptions,
-                                        (value) => setState(() {
-                                          _module = value;
-                                          _visibleCount = 15;
-                                        }),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: cellWidth,
-                                      child: _select(
-                                        'Actor role',
-                                        roleValue,
-                                        roleOptions,
-                                        (value) => setState(() {
-                                          _role = value;
-                                          _visibleCount = 15;
-                                        }),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: cellWidth,
-                                      child: _select(
-                                        'Date',
-                                        _datePreset,
-                                        const [
-                                          'All time',
-                                          'Today',
-                                          'Last 7 days',
-                                          'Last 30 days',
-                                        ],
-                                        (value) => setState(() {
-                                          _datePreset = value;
-                                          _visibleCount = 15;
-                                        }),
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                OutlinedButton.icon(
-                                  onPressed: () => setState(
-                                    () => _newestFirst = !_newestFirst,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.swap_vert_rounded,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    _newestFirst
-                                        ? 'Newest first'
-                                        : 'Oldest first',
-                                  ),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: _clear,
-                                  icon: const Icon(
-                                    Icons.filter_alt_off_outlined,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Clear filters'),
-                                ),
-                                FilledButton.icon(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: _forest,
-                                  ),
-                                  onPressed: filtered.isEmpty || _exporting
-                                      ? null
-                                      : () => _exportPdf(filtered),
-                                  icon: const Icon(
-                                    Icons.picture_as_pdf_outlined,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    _exporting
-                                        ? 'Exporting...'
-                                        : 'Export filtered PDF',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 13),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Text(
-                          '${filtered.length} of ${all.length} operations activities  •  Prototype records',
-                          style: const TextStyle(
-                            color: _muted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (filtered.isEmpty)
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(44),
-                          decoration: _surface(),
-                          child: const Column(
-                            children: [
-                              Icon(
-                                Icons.manage_search_rounded,
-                                color: _muted,
-                                size: 36,
-                              ),
-                              SizedBox(height: 10),
-                              Text(
-                                'No matching audit activities',
-                                style: TextStyle(
-                                  color: _ink,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(height: 5),
-                              Text(
-                                'Try a different search or clear filters.',
-                                style: TextStyle(color: _muted),
-                              ),
-                            ],
-                          ),
-                        )
-                      else ...[
-                        _activityTable(filtered.take(_visibleCount).toList()),
-                        if (filtered.length > _visibleCount) ...[
-                          const SizedBox(height: 12),
-                          Center(
-                            child: OutlinedButton.icon(
-                              onPressed: () =>
-                                  setState(() => _visibleCount += 15),
-                              icon: const Icon(Icons.expand_more_rounded),
-                              label: Text(
-                                'Load more (${filtered.length - _visibleCount} remaining)',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                      const SizedBox(height: 16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.info_outline_rounded,
-                            color: _muted,
-                            size: 17,
-                          ),
-                          const SizedBox(width: 9),
-                          const Expanded(
-                            child: Text(
-                              'Prototype-only view: locally filters operational modules, but it does NOT provide secure access control. '
-                              'Production must enforce row-level authorization, immutable server-side logging, and export auditing. '
-                              'Verified actor IDs and independently confirmed outcomes are not recorded in the current model.',
-                              style: TextStyle(
-                                color: _muted,
-                                fontSize: 11,
-                                height: 1.5,
-                              ),
-                            ),
-                          ),
-                        ],
+            const SizedBox(height: 18),
+            _filters(all),
+            const SizedBox(height: 16),
+            if (_loading) const LinearProgressIndicator(),
+            if (_failed)
+              _AuditSurface(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: _AuditAcross(
+                    heading: const Text(
+                      'Could not load audit records. Check your access and connection.',
+                    ),
+                    actions: [
+                      OutlinedButton(
+                        onPressed: () => _refresh(),
+                        child: const Text('Retry'),
                       ),
                     ],
                   ),
                 ),
               ),
+            if (_feed != null) ...[
+              _table(matched),
+              if (!_feed!.extended)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'This feed includes announcement and confidential event-review history. Some administrator emails are unavailable.',
+                  ),
+                ),
             ],
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _header(bool compact) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.all(compact ? 22 : 30),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF0B3024), Color(0xFF15543A), Color(0xFF288258)],
+  Widget _filters(List<OperationsAuditRecord> all) {
+    final modules = all.map((r) => r.module).toSet().toList()..sort();
+    final actions = all.map((r) => r.action).toSet().toList()..sort();
+    final search = TextField(
+      controller: _search,
+      onChanged: (_) => setState(() => _page = 0),
+      decoration: const InputDecoration(
+        prefixIcon: Icon(Icons.search, size: 18),
+        hintText: 'Search administrator, action, subject, or reference…',
+        border: OutlineInputBorder(),
+        isDense: true,
       ),
-      borderRadius: BorderRadius.circular(24),
-    ),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
+    );
+    final controls = Wrap(
+      spacing: 8,
+      runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 16,
-      runSpacing: 14,
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'KAISA  /  LGU OPERATIONS  /  AUDIT TRAIL',
-                style: TextStyle(
-                  color: _gold,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Operations Audit Trail',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: compact ? 27 : 34,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Trace organization, event and community actions while keeping IT security investigations separate.',
-                style: TextStyle(
-                  color: Color(0xFFE2F0E6),
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-              ),
-            ],
+        _AuditSelect(
+          label: 'Module',
+          value: _module,
+          options: modules,
+          onChanged: (v) => _filter(() => _module = v),
+        ),
+        _AuditSelect(
+          label: 'Action',
+          value: _action,
+          options: actions,
+          onChanged: (v) => _filter(() => _action = v),
+        ),
+        OutlinedButton.icon(
+          onPressed: _dates,
+          icon: const Icon(Icons.date_range_outlined, size: 17),
+          label: Text(
+            _range == null
+                ? 'All Dates'
+                : '${_shortDate(_range!.start)} – ${_shortDate(_range!.end)}',
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            color: Colors.white12,
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: Colors.white30),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.shield_outlined, color: _gold, size: 18),
-              SizedBox(width: 8),
-              Text(
-                'OPERATIONS ONLY  •  DEMO',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
+        OutlinedButton(
+          onPressed: () => _filter(() {
+            _search.clear();
+            _module = null;
+            _action = null;
+            _range = null;
+          }),
+          child: const Text('Clear Filters'),
         ),
       ],
-    ),
-  );
-
-  Widget _section(String title, String subtitle) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        title,
-        style: const TextStyle(
-          color: _ink,
-          fontSize: 18,
-          fontWeight: FontWeight.w800,
+    );
+    return _AuditSurface(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxWidth >= 905) {
+              return Row(
+                children: [
+                  Expanded(child: search),
+                  const SizedBox(width: 10),
+                  controls,
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [search, const SizedBox(height: 8), controls],
+            );
+          },
         ),
       ),
-      const SizedBox(height: 5),
-      Text(subtitle, style: const TextStyle(color: _muted, fontSize: 12)),
-    ],
-  );
+    );
+  }
 
-  Widget _summary(List<(String, int, IconData)> values) => LayoutBuilder(
-    builder: (context, bounds) {
-      final columns = bounds.maxWidth >= 970
-          ? 4
-          : bounds.maxWidth >= 520
-          ? 2
-          : 1;
-      const gap = 12.0;
-      final itemWidth = (bounds.maxWidth - (columns - 1) * gap) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
+  String _shortDate(DateTime date) =>
+      MaterialLocalizations.of(context).formatShortDate(date);
+
+  Widget _table(List<OperationsAuditRecord> records) {
+    final last = records.isEmpty ? 0 : (records.length - 1) ~/ _pageSize;
+    final page = _page.clamp(0, last);
+    final start = page * _pageSize;
+    final end = math.min(start + _pageSize, records.length);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    Widget cell(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      child: DefaultTextStyle(style: text.bodySmall!, child: child),
+    );
+    return _AuditSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final item in values)
-            Container(
-              width: itemWidth,
-              padding: const EdgeInsets.all(18),
-              decoration: _surface(),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(
-                      color: _soft,
-                      borderRadius: BorderRadius.circular(12),
+          LayoutBuilder(
+            builder: (context, box) => Scrollbar(
+              controller: _horizontal,
+              thumbVisibility: box.maxWidth < 720,
+              child: SingleChildScrollView(
+                controller: _horizontal,
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: math.max(720.0, box.maxWidth),
+                  child: Table(
+                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                    columnWidths: const {
+                      0: FlexColumnWidth(1.55),
+                      1: FlexColumnWidth(1.15),
+                      2: FlexColumnWidth(.95),
+                      3: FlexColumnWidth(1.7),
+                      4: FlexColumnWidth(1.2),
+                      5: FixedColumnWidth(111),
+                    },
+                    border: TableBorder(
+                      horizontalInside: BorderSide(
+                        color: scheme.outlineVariant,
+                      ),
                     ),
-                    child: Icon(item.$3, color: _forest, size: 22),
+                    children: [
+                      TableRow(
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerLow,
+                        ),
+                        children: [
+                          for (final label in [
+                            'Administrator',
+                            'Module',
+                            'Action',
+                            'Subject',
+                            'Date and Time',
+                            'Details',
+                          ])
+                            cell(
+                              Text(
+                                label,
+                                style: text.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      for (final row in records.skip(start).take(_pageSize))
+                        TableRow(
+                          children: [
+                            cell(
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    row.administrator ?? 'Name unavailable',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    row.email ?? 'Email unavailable',
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            cell(Text(row.module)),
+                            cell(_ActionText(row.action)),
+                            cell(
+                              Text(
+                                row.subject ??
+                                    row.reference ??
+                                    'Subject unavailable',
+                              ),
+                            ),
+                            cell(Text(row.formattedTime)),
+                            cell(
+                              OutlinedButton(
+                                onPressed: () => _details(row),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'View Details',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: 13),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${item.$2}',
-                          style: const TextStyle(
-                            fontSize: 27,
-                            color: _forest,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          item.$1,
-                          style: const TextStyle(color: _muted, fontSize: 12),
-                        ),
-                      ],
-                    ),
+                ),
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          if (records.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(22),
+              child: Text(
+                _feed!.records.isEmpty
+                    ? 'No recorded Operations audit activity.'
+                    : 'No audit records match these filters.',
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              child: _AuditAcross(
+                heading: Text(
+                  'Showing ${start + 1}–$end of ${records.length} records',
+                ),
+                actions: [
+                  OutlinedButton(
+                    onPressed: page > 0
+                        ? () => setState(() => _page = page - 1)
+                        : null,
+                    child: const Text('Previous'),
+                  ),
+                  Text('${page + 1} / ${last + 1}', style: text.labelMedium),
+                  OutlinedButton(
+                    onPressed: page < last
+                        ? () => setState(() => _page = page + 1)
+                        : null,
+                    child: const Text('Next'),
                   ),
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuditSelect extends StatelessWidget {
+  const _AuditSelect({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+  final String label;
+  final String? value;
+  final List<String> options;
+  final ValueChanged<String?> onChanged;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 154,
+    child: InputDecorator(
+      decoration: const InputDecoration(
+        border: OutlineInputBorder(),
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value ?? '',
+          isExpanded: true,
+          items: [
+            DropdownMenuItem(value: '', child: Text('$label: All')),
+            for (final option in options)
+              DropdownMenuItem(
+                value: option,
+                child: Text(option, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (selected) => onChanged(selected == '' ? null : selected),
+        ),
+      ),
+    ),
+  );
+}
+
+class _AuditSurface extends StatelessWidget {
+  const _AuditSurface({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Card(
+    color: Theme.of(context).colorScheme.surface,
+    elevation: 0,
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(8),
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: child,
+  );
+}
+
+class _AuditAcross extends StatelessWidget {
+  const _AuditAcross({required this.heading, required this.actions});
+  final Widget heading;
+  final List<Widget> actions;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final buttons = Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: actions,
+      );
+      if (box.maxWidth < 560) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [heading, const SizedBox(height: 8), buttons],
+        );
+      }
+      return Row(
+        children: [
+          Expanded(child: heading),
+          const SizedBox(width: 12),
+          buttons,
         ],
       );
     },
   );
+}
 
-  Widget _select(
-    String title,
-    String value,
-    List<String> options,
-    ValueChanged<String> changed,
-  ) => DropdownButtonFormField<String>(
-    key: ValueKey('$title:$value'),
-    initialValue: value,
-    isExpanded: true,
-    decoration: InputDecoration(
-      labelText: title,
-      isDense: true,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-    ),
-    items: [
-      for (final option in options)
-        DropdownMenuItem(
-          value: option,
-          child: Text(option, overflow: TextOverflow.ellipsis, maxLines: 1),
-        ),
-    ],
-    onChanged: (value) {
-      if (value != null) changed(value);
-    },
-  );
+class _ActionText extends StatelessWidget {
+  const _ActionText(this.action);
+  final String action;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final color = switch (action.toLowerCase()) {
+      'created' || 'published' || 'report resolved' =>
+        dark ? const Color(0xff99dfba) : const Color(0xff226949),
+      'updated' || 'review started' =>
+        dark ? const Color(0xffffd56f) : const Color(0xff805800),
+      'archived' || 'report dismissed' => Theme.of(context).colorScheme.error,
+      _ => Theme.of(context).colorScheme.onSurfaceVariant,
+    };
+    return Text(
+      action,
+      style: TextStyle(color: color, fontWeight: FontWeight.w700),
+    );
+  }
+}
 
-  Widget _activityTable(List<AuditLog> records) => Container(
-    decoration: _surface(),
-    clipBehavior: Clip.antiAlias,
-    child: LayoutBuilder(
-      builder: (context, bounds) {
-        return Scrollbar(
-          thumbVisibility: true,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: bounds.maxWidth > 1280 ? bounds.maxWidth : 1280,
-              child: DataTable(
-                headingRowColor: WidgetStateProperty.all(_soft),
-                dataRowMinHeight: 66,
-                dataRowMaxHeight: 78,
-                columnSpacing: 22,
-                horizontalMargin: 18,
-                dividerThickness: .5,
-                showCheckboxColumn: false,
-                columns: const [
-                  DataColumn(label: Text('DATE & TIME')),
-                  DataColumn(label: Text('ACTOR / ROLE')),
-                  DataColumn(label: Text('ACTION')),
-                  DataColumn(label: Text('MODULE')),
-                  DataColumn(label: Text('DESCRIPTION')),
-                  DataColumn(label: Text('RECORD ID')),
-                  DataColumn(label: Text('DETAILS')),
-                ],
-                rows: [
-                  for (final log in records)
-                    DataRow(
-                      onSelectChanged: (_) => _details(log),
-                      color: WidgetStateProperty.resolveWith<Color?>((states) {
-                        if (states.contains(WidgetState.hovered)) return _soft;
-                        return null;
-                      }),
-                      cells: [
-                        DataCell(
-                          SizedBox(
-                            width: 147,
-                            child: Text(
-                              _dateTime(log.timestamp),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: _muted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          SizedBox(
-                            width: 148,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  log.actorName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: _ink,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  log.actorRole,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: _muted,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        DataCell(_actionTag(log.action)),
-                        DataCell(
-                          SizedBox(
-                            width: 122,
-                            child: Text(
-                              log.module,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, color: _ink),
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          Tooltip(
-                            message: log.description,
-                            child: SizedBox(
-                              width: 252,
-                              child: Text(
-                                log.description,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: _ink,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          SizedBox(
-                            width: 125,
-                            child: SelectableText(
-                              log.targetId.isEmpty ? '—' : log.targetId,
-                              maxLines: 1,
-                              style: const TextStyle(
-                                color: _muted,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          IconButton(
-                            tooltip: 'View full activity details',
-                            icon: const Icon(
-                              Icons.open_in_new_rounded,
-                              size: 19,
-                            ),
-                            color: _forest,
-                            onPressed: () => _details(log),
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    ),
-  );
-
-  Widget _actionTag(AuditActionType action) {
-    final color = _color(action);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+class _AuditDetails extends StatelessWidget {
+  const _AuditDetails({required this.record});
+  final OperationsAuditRecord record;
+  @override
+  Widget build(BuildContext context) {
+    Widget field(String label, String? value) => Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(_icon(action), color: color, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            action.label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
+          Text(label, style: Theme.of(context).textTheme.labelMedium),
+          const SizedBox(height: 4),
+          SelectableText(value ?? 'Unavailable'),
+        ],
+      ),
+    );
+    return AlertDialog(
+      title: Row(
+        children: [
+          const Expanded(child: Text('Audit Record Details')),
+          IconButton(
+            tooltip: 'Close details',
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.close),
           ),
         ],
       ),
+      content: SizedBox(
+        width: 580,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              field('Audit reference', record.id),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: field('Administrator', record.administrator)),
+                  const SizedBox(width: 12),
+                  Expanded(child: field('Email', record.email)),
+                ],
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: field('Module', record.module)),
+                  const SizedBox(width: 12),
+                  Expanded(child: field('Action', record.action)),
+                ],
+              ),
+              field('Subject', record.subject),
+              if (record.reference != null)
+                field('Subject reference', record.reference),
+              field('Date and time', record.formattedTime),
+              if (record.description != null)
+                field('Description', record.description),
+              if (record.previous.isNotEmpty || record.updated.isNotEmpty)
+                const Divider(),
+              if (record.previous.isNotEmpty)
+                field(
+                  'Previous values',
+                  record.previous.entries
+                      .map((e) => '${e.key}: ${e.value}')
+                      .join('\n'),
+                ),
+              if (record.updated.isNotEmpty)
+                field(
+                  'Updated values',
+                  record.updated.entries
+                      .map((e) => '${e.key}: ${e.value}')
+                      .join('\n'),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
 }

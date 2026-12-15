@@ -289,8 +289,10 @@ class _CivicFeedPageState extends State<FeedPage> {
   }
 
   List<KaisaEvent> get _upcoming {
-    final now = DateTime.now();
-    return _events.where((event) => event.endsAt.isAfter(now)).toList();
+    // The resident Feed is the complete civic discovery surface. Keep ended
+    // events visible so residents can still open their details, review
+    // attendance, and access historical participation information.
+    return List<KaisaEvent>.of(_events);
   }
 
   bool get _hasFilters =>
@@ -329,7 +331,7 @@ class _CivicFeedPageState extends State<FeedPage> {
     availability: _availability,
     sort: _sort,
     creationDates: _creationDates,
-    includeEnded: _savedOnly,
+    includeEnded: true,
   );
   List<String> _options(Iterable<String> values) =>
       values.where((value) => value.trim().isNotEmpty).toSet().toList()
@@ -1062,7 +1064,7 @@ class _CivicFeedPageState extends State<FeedPage> {
                                         _savedOnly
                                             ? 'Your saved events'
                                             : _query.isEmpty
-                                            ? 'Upcoming community events'
+                                            ? 'Community events'
                                             : 'Event search results',
                                         compact: compact,
                                       ),
@@ -1086,7 +1088,7 @@ class _CivicFeedPageState extends State<FeedPage> {
                                                 : _hasFilters ||
                                                       _query.isNotEmpty
                                                 ? 'No events match your search'
-                                                : 'No upcoming events',
+                                                : 'No community events',
                                           ),
                                           subtitle: Text(
                                             _savedOnly
