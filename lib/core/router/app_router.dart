@@ -7,12 +7,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/lgu_admin/shared/lgu_admin_session_guard.dart';
 
-import '../../features/lgu_admin/operations/event_monitoring_page.dart';
 import '../../features/lgu_admin/operations/operations_reports_page.dart';
 import '../../features/lgu_admin/operations/operations_audit_logs_page.dart';
 import '../../features/lgu_admin/operations/operations_settings_page.dart';
 import '../../features/lgu_admin/operations/organization_monitoring_page.dart';
 import '../../features/lgu_admin/operations/event_management_page.dart';
+import '../../features/lgu_admin/operations/participation_monitoring_page.dart';
 
 import '../../features/lgu_admin/systems/account_management_page.dart';
 import '../../features/lgu_admin/systems/roles_permissions_page.dart';
@@ -554,17 +554,13 @@ final appRouter = GoRouter(
         ),
 
         GoRoute(
-  path: '/lgu-admin/operations/moderation',
-  builder: (context, state) =>
-      const EventManagementPage(initialTab: 1),
-),
+          path: '/lgu-admin/operations/moderation',
+          builder: (context, state) => const EventManagementPage(initialTab: 1),
+        ),
 
         GoRoute(
           path: '/lgu-admin/operations/participation',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'Participation Monitoring',
-            description: 'Participation analytics integration is planned.',
-          ),
+          builder: (context, state) => const ParticipationMonitoringPage(),
         ),
 
         GoRoute(
@@ -595,12 +591,11 @@ final appRouter = GoRouter(
           redirect: (_, _) => '/lgu-admin/dashboard',
         ),
 
-        // 4. Event Monitoring
+        // 4. Event Management
         GoRoute(
-  path: '/lgu-admin/events',
-  builder: (context, state) =>
-      const EventManagementPage(),
-),
+          path: '/lgu-admin/events',
+          builder: (context, state) => const EventManagementPage(),
+        ),
 
         // 5. LGU Reports
         GoRoute(
