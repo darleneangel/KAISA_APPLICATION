@@ -13,6 +13,7 @@ import '../../features/lgu_admin/operations/operations_settings_page.dart';
 import '../../features/lgu_admin/operations/organization_monitoring_page.dart';
 import '../../features/lgu_admin/operations/event_management_page.dart';
 import '../../features/lgu_admin/operations/participation_monitoring_page.dart';
+import '../../features/lgu_admin/operations/official_announcements_page.dart';
 
 import '../../features/lgu_admin/systems/systems_settings_page.dart';
 
@@ -578,7 +579,7 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/operations/announcements',
-          builder: (context, state) => const OperationsAnnouncementsPage(),
+          builder: (context, state) => const OfficialAnnouncementsPage(),
         ),
 
         GoRoute(
