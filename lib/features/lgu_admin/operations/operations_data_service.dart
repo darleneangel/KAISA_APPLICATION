@@ -21,6 +21,19 @@ class OperationsDataService {
   }
 
   Future<List<OperationsEvent>> fetchEvents() async {
+    final rows = await _eventRows();
+    return List<OperationsEvent>.unmodifiable(
+      rows.map(OperationsEvent.fromJson),
+    );
+  }
+
+  Future<OperationsEvent?> fetchEvent(String eventId) async {
+    final rows = await _eventRows();
+    final row = rows.where((row) => row['id'] == eventId).firstOrNull;
+    return row == null ? null : OperationsEvent.fromJson(row);
+  }
+
+  Future<List<Map<String, dynamic>>> _eventRows() async {
     _requireOperationsAccess();
 
     final response = await _client
@@ -31,11 +44,10 @@ class OperationsDataService {
       throw const FormatException('Invalid event monitoring response.');
     }
 
-    final events = response.map((record) {
-      return OperationsEvent.fromJson(Map<String, dynamic>.from(record as Map));
-    }).toList();
-
-    return List<OperationsEvent>.unmodifiable(events);
+    _requireOperationsAccess();
+    return response
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList();
   }
 
   Future<List<Map<String, dynamic>>> fetchOrganizations() async {

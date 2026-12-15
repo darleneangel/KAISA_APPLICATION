@@ -1,0 +1,620 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>KAISA LGU — Operations Super Admin Dashboard</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#a1abbd",
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#b0f1c8",
+            "background": "#f9f9ff",
+            "secondary-fixed": "#ffdea4",
+            "tertiary-fixed": "#d9e3f6",
+            "outline": "#707972",
+            "on-primary-container": "#79b892",
+            "tertiary": "#202a38",
+            "on-secondary-fixed": "#261900",
+            "surface-container-highest": "#dce2f3",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "error": "#ba1a1a",
+            "on-surface": "#151c27",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-high": "#e2e8f8",
+            "inverse-primary": "#95d4ad",
+            "on-tertiary-fixed": "#121c2a",
+            "inverse-on-surface": "#ebf1ff",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "on-surface-variant": "#404942",
+            "on-secondary-fixed-variant": "#5d4200",
+            "surface-dim": "#d3daea",
+            "primary-fixed-dim": "#95d4ad",
+            "surface-container-low": "#f0f3ff",
+            "surface-bright": "#f9f9ff",
+            "surface-container": "#e7eefe",
+            "primary": "#00301b",
+            "on-secondary-container": "#6c4d00",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "outline-variant": "#c0c9c0",
+            "secondary-container": "#fdbc19",
+            "on-secondary": "#ffffff",
+            "secondary-fixed-dim": "#fdbc19",
+            "on-background": "#151c27",
+            "surface-tint": "#2c6a4a",
+            "secondary": "#7b5900",
+            "on-primary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#002111",
+            "on-primary-fixed-variant": "#0e5133",
+            "surface": "#f9f9ff",
+            "surface-variant": "#dce2f3",
+            "inverse-surface": "#2a313d",
+            "tertiary-container": "#36404f",
+            "primary-container": "#00492c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2.5rem",
+            "margin": "2rem",
+            "margin-lg": "4rem",
+            "space-md": "1rem",
+            "gutter-sm": "1rem",
+            "gutter": "1.5rem",
+            "margin-sm": "1rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "body-md": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "label-md": ["Inter"],
+            "display-lg": ["Outfit"],
+            "label-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Outfit"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Left Sidebar (SideNavBar) -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container dark:bg-primary text-on-primary select-none">
+<div class="flex flex-col gap-5 overflow-y-auto pr-1">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-1">
+<div class="w-10 h-10 rounded-xl bg-surface-tint flex items-center justify-center shrink-0 border border-on-primary/15">
+<img class="w-7 h-7 object-contain rounded-lg" data-alt="KAISA LGU Administration emblem logo featuring a minimalist geometric shield and laurel leaf motif in crisp white and gold on a deep forest green background, embodying institutional civic authority and modern Philippine local government clarity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9Htveq4Y6lO9hyymauMSojTee1rIoDjpFjAt9hb5Zv7HT36g_Xze2ZdUa-dWxZELjm_C8IrJb0jxeQ_b9hdr8qh4CHcuXQ9kNOHiSakbjcrAhIr_4_yaTFDdQESmw1-HKIFVvDYI69bPeJCXOzN_MrwKqZSdBv8AET3CWusR0gmU3f6nhnvsos377rZTAUc1pp2UP_MrTszzfDDeQkXUqTD5gMW0TBBu5PcZy7e8">
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary tracking-tight leading-none">KAISA</span>
+<span class="font-label-sm text-label-sm text-on-primary/75 tracking-wider mt-1">LGU ADMINISTRATION</span>
+</div>
+</div>
+<!-- Role Badge Card -->
+<div class="rounded-xl bg-primary/60 border border-on-primary/15 p-3.5 flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-secondary-fixed-dim tracking-wider">ASSIGNED ADMIN ROLE</span>
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md font-semibold text-on-primary">Operations Administrator</span>
+<span class="material-symbols-outlined text-primary-fixed text-[18px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-primary/70 text-[12px]">Verified account assignment</span>
+</div>
+<!-- Navigation Sections -->
+<nav aria-label="Primary Navigation" class="flex flex-col gap-5">
+<!-- WORKSPACE / OVERVIEW -->
+<div class="flex flex-col gap-1">
+<span class="px-3 pb-1 font-label-sm text-label-sm text-on-primary/60 tracking-wider">WORKSPACE / OVERVIEW</span>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-primary dark:text-on-primary font-bold bg-surface-tint dark:bg-primary-container rounded-xl transition-all duration-200 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+</div>
+<!-- COMMUNITY OPERATIONS -->
+<div class="flex flex-col gap-1">
+<span class="px-3 pb-1 font-label-sm text-label-sm text-on-primary/60 tracking-wider">COMMUNITY OPERATIONS</span>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+<span class="font-label-md text-label-md">Organization Monitoring</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]">event</span>
+<span class="font-label-md text-label-md">Event Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span class="font-label-md text-label-md">Participation Monitoring</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]">campaign</span>
+<span class="font-label-md text-label-md">Official Announcements</span>
+</a>
+</div>
+<!-- GOVERNANCE -->
+<div class="flex flex-col gap-1">
+<span class="px-3 pb-1 font-label-sm text-label-sm text-on-primary/60 tracking-wider">GOVERNANCE</span>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+<span class="font-label-md text-label-md">Reports &amp; Analytics</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span class="font-label-md text-label-md">Audit Logs</span>
+</a>
+</div>
+</nav>
+</div>
+<!-- Sidebar Footer -->
+<div class="pt-4 border-t border-on-primary/15">
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/40 text-on-primary/90">
+<span class="material-symbols-outlined text-[20px] text-primary-fixed">shield_person</span>
+<div class="flex flex-col leading-tight">
+<span class="font-label-md text-label-md font-semibold">Operations Administrator</span>
+<span class="font-body-sm text-body-sm text-on-primary/70 text-[12px]">LGU Administrator</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Shell -->
+<div class="ml-72 min-h-screen flex flex-col">
+<!-- Top Header Bar (TopNavBar) -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex items-center gap-3">
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface">Dashboard</h2>
+<span class="text-outline-variant">|</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Operations Administrator</span>
+</div>
+<div class="relative">
+<button class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-surface-container-low dark:hover:bg-surface-variant text-on-surface dark:text-inverse-on-surface transition-all duration-200 active:scale-98 focus:outline-none focus:ring-2 focus:ring-secondary-container" id="profileMenuBtn" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary-container">account_circle</span>
+<span class="font-label-md text-label-md font-medium">Operations Administrator</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<!-- Profile Dropdown -->
+<div class="hidden absolute right-0 mt-2 w-60 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-lg py-2 z-50" id="profileDropdown">
+<div class="px-4 py-2 border-b border-outline-variant/60">
+<p class="font-label-md text-label-md font-semibold text-on-surface">Operations Administrator</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">LGU Operations Oversight</p>
+</div>
+<a class="flex items-center gap-2.5 px-4 py-2 font-body-sm text-body-sm text-on-surface hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">badge</span>
+            Role Assignment
+          </a>
+<a class="flex items-center gap-2.5 px-4 py-2 font-body-sm text-body-sm text-on-surface hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">settings</span>
+            Preferences
+          </a>
+<div class="border-t border-outline-variant/60 mt-1 pt-1">
+<a class="flex items-center gap-2.5 px-4 py-2 font-body-sm text-body-sm text-error hover:bg-error-container/30" href="#">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+              Sign out
+            </a>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 px-8 py-8 max-w-[1280px] w-full mx-auto flex flex-col gap-8">
+<!-- 1. Page Header -->
+<section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div class="flex flex-col gap-1.5">
+<span class="font-label-sm text-label-sm text-primary-container tracking-wider">KAISA / COMMUNITY OPERATIONS</span>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Operations Dashboard</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">
+            Read-only oversight of organization activities, linked events, and community engagement.
+          </p>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="font-body-sm text-body-sm text-on-surface-variant" id="lastRefreshedText">
+            Last refreshed: Dec 15, 2026 · 6:15 PM
+          </span>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-semibold transition-all duration-200 active:scale-98 focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2" id="refreshDataBtn" type="button">
+<span class="material-symbols-outlined text-[18px]" id="refreshIcon">refresh</span>
+<span>Refresh data</span>
+</button>
+</div>
+</section>
+<!-- 2. Key Metrics Strip (4-column grid) -->
+<section aria-label="Key Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 border-t-4 border-t-primary-container rounded-lg p-6 flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Visible Organizations</span>
+<span class="material-symbols-outlined text-[20px] text-primary-container">apartment</span>
+</div>
+<div class="font-display-lg text-display-lg text-on-surface leading-none">12</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant pt-1 border-t border-outline-variant/40">
+            10 Published · 2 Unpublished
+          </div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 border-t-4 border-t-secondary-container rounded-lg p-6 flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Linked Events</span>
+<span class="material-symbols-outlined text-[20px] text-secondary">event</span>
+</div>
+<div class="font-display-lg text-display-lg text-on-surface leading-none">19</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant pt-1 border-t border-outline-variant/40">
+            Across active organizations
+          </div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 border-t-4 border-t-primary-container rounded-lg p-6 flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Registration Records</span>
+<span class="material-symbols-outlined text-[20px] text-primary-container">how_to_reg</span>
+</div>
+<div class="font-display-lg text-display-lg text-on-surface leading-none">25</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant pt-1 border-t border-outline-variant/40">
+            9 Approved memberships · 5 Followers
+          </div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 border-t-4 border-t-secondary-container rounded-lg p-6 flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Recorded Check-ins</span>
+<span class="material-symbols-outlined text-[20px] text-secondary">fact_check</span>
+</div>
+<div class="font-display-lg text-display-lg text-on-surface leading-none">4</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant pt-1 border-t border-outline-variant/40">
+            Verified event attendance
+          </div>
+</div>
+</section>
+<!-- 3. Community Operations Analytics (2-column grid) -->
+<section aria-label="Community Operations Analytics" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Left: Organization Activity & Event Engagement -->
+<div class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant/70 rounded-lg p-6 flex flex-col gap-6">
+<div class="flex items-start justify-between gap-4">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Organization Activity &amp; Event Engagement</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Events and registrations across top active organizations</p>
+</div>
+<div class="flex items-center gap-4 text-[12px] font-label-sm">
+<span class="inline-flex items-center gap-1.5 text-on-surface">
+<span class="w-2.5 h-2.5 rounded-sm bg-primary-container"></span>
+                Events
+              </span>
+<span class="inline-flex items-center gap-1.5 text-on-surface">
+<span class="w-2.5 h-2.5 rounded-sm bg-secondary-container"></span>
+                Registrations
+              </span>
+</div>
+</div>
+<!-- Clean Institutional Bar Chart -->
+<div class="flex flex-col gap-4 pt-2">
+<!-- Row 1 -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="font-medium text-on-surface truncate max-w-[70%]">KAISA QA Organization</span>
+<span class="text-on-surface-variant">12 Events · 7 Regs</span>
+</div>
+<div class="w-full bg-surface-container-low rounded-full h-3 overflow-hidden flex gap-0.5 p-0.5">
+<div class="bg-primary-container h-full rounded-l-full" style="width: 60%;"></div>
+<div class="bg-secondary-container h-full rounded-r-full" style="width: 28%;"></div>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="font-medium text-on-surface truncate max-w-[70%]">[TEST] Cavite Youth Bayanihan Network</span>
+<span class="text-on-surface-variant">6 Events · 2 Regs</span>
+</div>
+<div class="w-full bg-surface-container-low rounded-full h-3 overflow-hidden flex gap-0.5 p-0.5">
+<div class="bg-primary-container h-full rounded-l-full" style="width: 30%;"></div>
+<div class="bg-secondary-container h-full rounded-r-full" style="width: 10%;"></div>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="font-medium text-on-surface truncate max-w-[70%]">[TEST] Cavite Coastal Mangrove &amp; Marine Watch</span>
+<span class="text-on-surface-variant">1 Event · 0 Regs</span>
+</div>
+<div class="w-full bg-surface-container-low rounded-full h-3 overflow-hidden flex gap-0.5 p-0.5">
+<div class="bg-primary-container h-full rounded-full" style="width: 6%;"></div>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="font-medium text-on-surface truncate max-w-[70%]">Pearl of the Orient Int'l Auxiliary Chaplain</span>
+<span class="text-on-surface-variant">0 Events · 0 Regs</span>
+</div>
+<div class="w-full bg-surface-container-low rounded-full h-3 overflow-hidden flex gap-0.5 p-0.5">
+<div class="bg-outline-variant/50 h-full rounded-full" style="width: 2%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right: Organization Publication & Status Breakdown -->
+<div class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant/70 rounded-lg p-6 flex flex-col justify-between gap-6">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Organization Publication &amp; Status Breakdown</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Visibility distribution across 12 registered entities</p>
+</div>
+<div class="flex items-center justify-center gap-8 py-2">
+<!-- SVG Donut Chart -->
+<div class="relative w-40 h-40 shrink-0">
+<svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+<circle cx="18" cy="18" fill="none" r="15.9155" stroke="#dce2f3" stroke-width="3.8"></circle>
+<circle cx="18" cy="18" fill="none" r="15.9155" stroke="#00492c" stroke-dasharray="83.3 16.7" stroke-dashoffset="0" stroke-width="3.8"></circle>
+<circle cx="18" cy="18" fill="none" r="15.9155" stroke="#fdbc19" stroke-dasharray="16.7 83.3" stroke-dashoffset="-83.3" stroke-width="3.8"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">12</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Total</span>
+</div>
+</div>
+<!-- Legend -->
+<div class="flex flex-col gap-4">
+<div class="flex items-start gap-2.5">
+<span class="w-3 h-3 rounded-sm bg-primary-container mt-1 shrink-0"></span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold text-on-surface">10 Published</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">83.3% of directory</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5">
+<span class="w-3 h-3 rounded-sm bg-secondary-container mt-1 shrink-0"></span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold text-on-surface">2 Unpublished</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">16.7% of directory</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section><section aria-label="Organization Highlights" class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="bg-surface-container-lowest border border-outline-variant/70 border-t-4 border-t-primary-container rounded-lg p-6 flex flex-col justify-between gap-4"><div class="flex items-center justify-between gap-2"><span class="font-label-sm text-label-sm text-primary-container tracking-wider">TOP PERFORMING ORGANIZATION</span><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Most Active</span></div><h3 class="font-headline-sm text-headline-sm text-on-surface">KAISA QA Organization</h3><div class="font-body-sm text-body-sm text-on-surface-variant pt-3 border-t border-outline-variant/40">12 Events • 7 Memberships • 4 Check-ins</div></div><div class="bg-surface-container-lowest border border-outline-variant/70 border-t-4 border-t-secondary-container rounded-lg p-6 flex flex-col justify-between gap-4"><div class="flex items-center justify-between gap-2"><span class="font-label-sm text-label-sm text-secondary tracking-wider">TOP RATED ORGANIZATION</span><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container/20 text-on-secondary-container font-label-sm text-label-sm">★ 4.9 (18 reviews)</span></div><h3 class="font-headline-sm text-headline-sm text-on-surface">[TEST] Cavite Youth Bayanihan Network</h3><div class="font-body-sm text-body-sm text-on-surface-variant pt-3 border-t border-outline-variant/40">6 Events • Youth</div></div></section>
+<!-- 4. Organization Directory (Full-width clean card) -->
+<section aria-label="Organization Directory" class="bg-surface-container-lowest border border-outline-variant/70 rounded-lg overflow-hidden flex flex-col">
+<!-- Header -->
+<div class="px-6 py-5 border-b border-outline-variant/60 flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Organization Directory</h3>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm" id="matchingCountBadge">
+              12 matching organizations
+            </span>
+</div>
+</div>
+<!-- Filter Bar -->
+<div class="px-6 py-4 bg-surface-container-low/50 border-b border-outline-variant/60 flex flex-wrap items-center gap-3">
+<div class="relative flex-1 min-w-[240px]">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-11 pl-10 pr-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:border-primary-container focus:ring-0" id="orgSearchInput" placeholder="Search name, category, ID or location" type="text">
+</div>
+<select class="h-11 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:border-primary-container focus:ring-0" id="categoryFilter">
+<option value="all">All categories</option>
+<option value="Community">Community</option>
+<option value="Environment">Environment</option>
+<option value="Youth">Youth</option>
+<option value="N/A">N/A</option>
+</select>
+<select class="h-11 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:border-primary-container focus:ring-0" id="statusFilter">
+<option value="all">All statuses</option>
+<option value="published">published</option>
+<option value="unpublished">unpublished</option>
+</select>
+<select class="h-11 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:border-primary-container focus:ring-0" id="sortFilter">
+<option value="name">Sort by: Name</option>
+<option value="events">Sort by: Events</option>
+<option value="memberships">Sort by: Memberships</option>
+<option value="organization">By Organization</option></select>
+<button class="px-3 py-2 font-label-md text-label-md text-primary-container hover:underline" id="clearFiltersBtn" type="button">
+            Clear filters
+          </button>
+</div>
+<!-- Structured Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/70 bg-surface-container-low/30">
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">ORGANIZATION</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">CATEGORY</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">STATUS</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right">MEMBERSHIPS</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right">EVENTS</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right">CHECK-INS</th>
+<th class="px-6 py-3.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right">ACTION</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60" id="orgTableBody">
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-category="Community" data-name="KAISA QA Organization" data-status="published">
+<td class="px-6 py-4 font-body-sm text-body-sm font-semibold text-on-surface">KAISA QA Organization</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">Community</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">published</span>
+</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">7</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">12</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">4</td>
+<td class="px-6 py-4 text-right">
+<button aria-label="View KAISA QA Organization" class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary-container" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-category="N/A" data-name="Pearl of the Orient International Auxiliary Chaplain Values Educators Inc." data-status="published">
+<td class="px-6 py-4 font-body-sm text-body-sm font-semibold text-on-surface">Pearl of the Orient International Auxiliary Chaplain Values Educators Inc.</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">N/A</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">published</span>
+</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">0</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">0</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">0</td>
+<td class="px-6 py-4 text-right">
+<button aria-label="View Pearl of the Orient" class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary-container" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-category="dksad" data-name="Test org 1 new" data-status="published">
+<td class="px-6 py-4 font-body-sm text-body-sm font-semibold text-on-surface">Test org 1 new</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">dksad</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">published</span>
+</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">0</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">0</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">0</td>
+<td class="px-6 py-4 text-right">
+<button aria-label="View Test org 1 new" class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary-container" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-category="Environment" data-name="[TEST] Cavite Coastal Mangrove &amp; Marine Watch" data-status="unpublished">
+<td class="px-6 py-4 font-body-sm text-body-sm font-semibold text-on-surface">[TEST] Cavite Coastal Mangrove &amp; Marine Watch</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">Environment</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container/20 text-on-secondary-container font-label-sm text-label-sm">unpublished</span>
+</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">0</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">1</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">0</td>
+<td class="px-6 py-4 text-right">
+<button aria-label="View Cavite Coastal Mangrove &amp; Marine Watch" class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary-container" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-category="Youth" data-name="[TEST] Cavite Youth Bayanihan Network" data-status="published">
+<td class="px-6 py-4 font-body-sm text-body-sm font-semibold text-on-surface">[TEST] Cavite Youth Bayanihan Network</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">Youth</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">published</span>
+</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">2</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">6</td>
+<td class="px-6 py-4 font-body-sm text-body-sm text-on-surface text-right tabular-nums">0</td>
+<td class="px-6 py-4 text-right">
+<button aria-label="View Cavite Youth Bayanihan Network" class="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary-container" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination Footer -->
+<div class="px-6 py-4 border-t border-outline-variant/60 flex items-center justify-between bg-surface-container-low/20">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 1-5 of 12 organizations.</span>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant/70 text-on-surface-variant/50 font-label-sm text-label-sm cursor-not-allowed" disabled="" type="button">
+              Previous
+            </button>
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-label-sm text-label-sm transition-colors" type="button">
+              Next
+            </button>
+</div>
+</div>
+</section>
+</main>
+</div>
+<script>
+    (function () {
+      const profileBtn = document.getElementById('profileMenuBtn');
+      const profileDropdown = document.getElementById('profileDropdown');
+
+      profileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        profileDropdown.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', function () {
+        if (!profileDropdown.classList.contains('hidden')) {
+          profileDropdown.classList.add('hidden');
+        }
+      });
+
+      const refreshBtn = document.getElementById('refreshDataBtn');
+      const refreshIcon = document.getElementById('refreshIcon');
+      const lastRefreshedText = document.getElementById('lastRefreshedText');
+
+      refreshBtn.addEventListener('click', function () {
+        refreshIcon.classList.add('animate-spin');
+        setTimeout(function () {
+          refreshIcon.classList.remove('animate-spin');
+          lastRefreshedText.textContent = 'Last refreshed: Just now';
+        }, 600);
+      });
+
+      const searchInput = document.getElementById('orgSearchInput');
+      const categoryFilter = document.getElementById('categoryFilter');
+      const statusFilter = document.getElementById('statusFilter');
+      const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+      const rows = Array.from(document.querySelectorAll('#orgTableBody tr'));
+
+      function filterRows() {
+        const query = searchInput.value.trim().toLowerCase();
+        const cat = categoryFilter.value;
+        const stat = statusFilter.value;
+
+        rows.forEach(function (row) {
+          const name = (row.dataset.name || '').toLowerCase();
+          const rowCat = row.dataset.category || '';
+          const rowStat = row.dataset.status || '';
+
+          const matchesQuery = !query || name.includes(query) || rowCat.toLowerCase().includes(query);
+          const matchesCat = cat === 'all' || rowCat === cat;
+          const matchesStat = stat === 'all' || rowStat === stat;
+
+          row.style.display = (matchesQuery && matchesCat && matchesStat) ? '' : 'none';
+        });
+      }
+
+      searchInput.addEventListener('input', filterRows);
+      categoryFilter.addEventListener('change', filterRows);
+      statusFilter.addEventListener('change', filterRows);
+
+      clearFiltersBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        categoryFilter.value = 'all';
+        statusFilter.value = 'all';
+        filterRows();
+      });
+    })();
+  </script>
+<div aria-labelledby="orgModalTitle" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 backdrop-blur-sm p-4" id="orgDetailModal" role="dialog"><div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-lg w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"><div class="px-6 py-5 border-b border-outline-variant/60 flex items-start justify-between gap-4 bg-surface-container-low/30"><div class="flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2.5"><h2 class="font-headline-md text-headline-md font-bold text-on-surface" id="orgModalTitle">KAISA QA Organization</h2><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">Community</span><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Published</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Read-only organization oversight summary, linked events, and resident feedback.</p></div><button aria-label="Close modal" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button></div><div class="p-6 overflow-y-auto flex flex-col gap-6"><section aria-label="Organization Details" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"><div class="bg-surface-container-low/50 border border-outline-variant/60 rounded-lg p-3.5 flex flex-col gap-1 h-full justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Organization ID</span><span class="font-label-md text-label-md font-semibold text-on-surface tabular-nums">ORG-2026-001</span></div><div class="bg-surface-container-low/50 border border-outline-variant/60 rounded-lg p-3.5 flex flex-col gap-1 h-full justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Location</span><span class="font-label-md text-label-md font-semibold text-on-surface">Cavite City</span></div><div class="bg-surface-container-low/50 border border-outline-variant/60 rounded-lg p-3.5 flex flex-col gap-1 h-full justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Memberships</span><span class="font-label-md text-label-md font-semibold text-on-surface tabular-nums">7</span></div><div class="bg-surface-container-low/50 border border-outline-variant/60 rounded-lg p-3.5 flex flex-col gap-1 h-full justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Linked Events</span><span class="font-label-md text-label-md font-semibold text-on-surface tabular-nums">12</span></div><div class="bg-surface-container-low/50 border border-outline-variant/60 rounded-lg p-3.5 flex flex-col gap-1 h-full justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Recorded Check-ins</span><span class="font-label-md text-label-md font-semibold text-on-surface tabular-nums">4</span></div><div class="bg-secondary-container/15 border border-secondary-container/40 rounded-lg p-3.5 flex flex-col gap-1 h-full justify-between"><span class="font-label-sm text-label-sm text-on-secondary-container">Average Rating</span><span class="font-label-md text-label-md font-semibold text-on-surface">★ 4.7 · 14 reviews</span></div></section><section aria-label="Events Created" class="flex flex-col gap-3"><div class="flex items-center justify-between"><h3 class="font-headline-sm text-headline-sm text-on-surface">Events Created</h3><span class="font-label-sm text-label-sm text-on-surface-variant">Showing 3 recent events</span></div><div class="border border-outline-variant/70 rounded-lg overflow-hidden"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-outline-variant/70 bg-surface-container-low/40"><th class="px-4 py-2.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">EVENT NAME</th><th class="px-4 py-2.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">DATE &amp; TIME</th><th class="px-4 py-2.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider">STATUS</th><th class="px-4 py-2.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right">REGISTERED</th><th class="px-4 py-2.5 font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right">ATTENDED</th></tr></thead><tbody class="divide-y divide-outline-variant/60"><tr><td class="px-4 py-3 font-body-sm text-body-sm font-medium text-on-surface">Coastal Cleanup Drive</td><td class="px-4 py-3"><div class="flex flex-col"><span class="font-body-sm text-body-sm text-on-surface">December 12, 2026</span><span class="font-label-sm text-label-sm text-on-surface-variant">9:30 AM</span></div></td><td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Completed</span></td><td class="px-4 py-3 font-body-sm text-body-sm text-on-surface text-right tabular-nums">42</td><td class="px-4 py-3 font-body-sm text-body-sm text-on-surface text-right tabular-nums">38</td></tr><tr><td class="px-4 py-3 font-body-sm text-body-sm font-medium text-on-surface">Youth Bayanihan Summit</td><td class="px-4 py-3"><div class="flex flex-col"><span class="font-body-sm text-body-sm text-on-surface">December 18, 2026</span><span class="font-label-sm text-label-sm text-on-surface-variant">1:00 PM</span></div></td><td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container/20 text-on-secondary-container font-label-sm text-label-sm">Upcoming</span></td><td class="px-4 py-3 font-body-sm text-body-sm text-on-surface text-right tabular-nums">65</td><td class="px-4 py-3 font-body-sm text-body-sm text-on-surface text-right tabular-nums">—</td></tr><tr><td class="px-4 py-3 font-body-sm text-body-sm font-medium text-on-surface">Barangay Health &amp; Wellness Caravan</td><td class="px-4 py-3"><div class="flex flex-col"><span class="font-body-sm text-body-sm text-on-surface">November 28, 2026</span><span class="font-label-sm text-label-sm text-on-surface-variant">8:00 AM</span></div></td><td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Completed</span></td><td class="px-4 py-3 font-body-sm text-body-sm text-on-surface text-right tabular-nums">54</td><td class="px-4 py-3 font-body-sm text-body-sm text-on-surface text-right tabular-nums">49</td></tr></tbody></table></div></section><section aria-label="Rates and Feedbacks" class="flex flex-col gap-3"><h3 class="font-headline-sm text-headline-sm text-on-surface">Rates &amp; Feedbacks</h3><div class="grid grid-cols-1 md:grid-cols-12 gap-4"><div class="md:col-span-4 bg-surface-container-low/40 border border-outline-variant/60 rounded-lg p-4 flex flex-col justify-between gap-3"><div><div class="flex items-baseline gap-2"><span class="font-headline-lg text-headline-lg font-bold text-on-surface">4.7</span><span class="font-body-sm text-body-sm text-secondary font-semibold">★★★★★</span></div><p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Based on 14 resident reviews</p></div><div class="flex flex-col gap-1.5 text-[12px] font-body-sm"><div class="flex items-center gap-2"><span class="w-8 text-on-surface-variant">5 ★</span><div class="flex-1 h-2 bg-surface-container rounded-full overflow-hidden"><div class="h-full bg-secondary-container rounded-full" style="width: 78%;"></div></div><span class="w-6 text-right text-on-surface-variant tabular-nums">11</span></div><div class="flex items-center gap-2"><span class="w-8 text-on-surface-variant">4 ★</span><div class="flex-1 h-2 bg-surface-container rounded-full overflow-hidden"><div class="h-full bg-secondary-container rounded-full" style="width: 14%;"></div></div><span class="w-6 text-right text-on-surface-variant tabular-nums">2</span></div><div class="flex items-center gap-2"><span class="w-8 text-on-surface-variant">3 ★</span><div class="flex-1 h-2 bg-surface-container rounded-full overflow-hidden"><div class="h-full bg-secondary-container rounded-full" style="width: 7%;"></div></div><span class="w-6 text-right text-on-surface-variant tabular-nums">1</span></div></div></div><div class="md:col-span-8 gap-3 grid grid-cols-1 md:grid-cols-2"><div class="border border-outline-variant/60 rounded-lg p-4 flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="font-label-md text-label-md font-semibold text-on-surface">Maria Santos</span><span class="font-body-sm text-body-sm text-on-surface-variant">Dec 13, 2026</span></div><div class="text-secondary font-label-sm text-label-sm">★★★★★</div><p class="font-body-sm text-body-sm text-on-surface-variant">Very well-organized Coastal Cleanup Drive. Volunteers had clear instructions and proper safety gear.</p></div><div class="border border-outline-variant/60 rounded-lg p-4 flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="font-label-md text-label-md font-semibold text-on-surface">Juan Dela Cruz</span><span class="font-body-sm text-body-sm text-on-surface-variant">Nov 30, 2026</span></div><div class="text-secondary font-label-sm text-label-sm">★★★★☆</div><p class="font-body-sm text-body-sm text-on-surface-variant">The Barangay Health Caravan reached many seniors in our area. Smooth registration process.</p></div></div></div></section></div><div class="px-6 py-4 border-t border-outline-variant/60 bg-surface-container-low/30 flex items-center justify-end"><button class="px-5 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-semibold transition-colors" type="button">Close</button></div></div></div>
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span>
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span></body></html>

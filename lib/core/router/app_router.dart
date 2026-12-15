@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/lgu_admin/shared/lgu_admin_session_guard.dart';
 
+import '../../features/lgu_admin/operations/operations_dashboard_page.dart';
 import '../../features/lgu_admin/operations/operations_reports_page.dart';
 import '../../features/lgu_admin/operations/operations_announcements_page.dart';
 import '../../features/lgu_admin/operations/operations_settings_page.dart';
@@ -454,7 +455,7 @@ final appRouter = GoRouter(
         // 1. LGU Dashboard
         GoRoute(
           path: '/lgu-admin/dashboard',
-          builder: (context, state) => const OrganizationMonitoringPage(),
+          builder: (context, state) => const LguAdminDashboardPage(),
         ),
 
         GoRoute(
