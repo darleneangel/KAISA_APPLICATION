@@ -179,181 +179,403 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final enabled =
-        _authorized && !_loading && !_saving && _preferences != null;
-    final account = _profile;
     return ColoredBox(
       color: theme.brightness == Brightness.light
-          ? const Color(0xfff6f6fc)
+          ? const Color(0xfff7f7fc)
           : colors.surface,
-      child: ListView(
-        padding: const EdgeInsets.all(24),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final wide = box.maxWidth >= 820;
+          return ListView(
+            padding: EdgeInsets.all(wide ? 28 : 16),
+            children: [
+              Text(
+                'KAISA / OPERATIONS / GOVERNANCE',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: .7,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Operations Settings',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Manage your administrator profile, account security, notification preferences, and operational responsibilities.',
+              ),
+              const SizedBox(height: 26),
+              _pair(
+                _profilePanel(wide),
+                _securityPanel(),
+                wide: wide,
+                leftFlex: 7,
+                rightFlex: 5,
+              ),
+              const SizedBox(height: 22),
+              if (_authorized)
+                _pair(
+                  _notificationPanel(),
+                  _responsibilitiesPanel(),
+                  wide: wide,
+                )
+              else
+                _notificationPanel(),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _pair(
+    Widget left,
+    Widget right, {
+    required bool wide,
+    int leftFlex = 1,
+    int rightFlex = 1,
+  }) {
+    if (!wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [left, const SizedBox(height: 16), right],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'KAISA / LGU ADMINISTRATION / SETTINGS',
-            style: theme.textTheme.labelMedium,
+          Expanded(flex: leftFlex, child: left),
+          const SizedBox(width: 18),
+          Expanded(flex: rightFlex, child: right),
+        ],
+      ),
+    );
+  }
+
+  void _accountSettings() => context.push('/lgu-admin/account-settings');
+
+  Widget _profilePanel(bool wide) {
+    final theme = Theme.of(context);
+    final name = _name();
+    final account = _profile;
+    final initials = name == 'Not provided'
+        ? ''
+        : name
+              .split(RegExp(r'\s+'))
+              .take(2)
+              .map((word) => word.characters.first.toUpperCase())
+              .join();
+    final signIn = account?.lastSignInAt;
+    final identity = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 46,
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xffb8efd5),
+            borderRadius: BorderRadius.circular(12),
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Operations Settings',
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+          child: initials.isEmpty
+              ? const Icon(Icons.person_outline, color: Color(0xff00492c))
+              : Text(
+                  initials,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: const Color(0xff00492c),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: theme.textTheme.titleLarge),
+              Text(account?.email ?? 'Email not provided'),
+            ],
+          ),
+        ),
+      ],
+    );
+    final edit = OutlinedButton.icon(
+      onPressed: _authorized ? _accountSettings : null,
+      icon: const Icon(Icons.edit_outlined, size: 16),
+      label: const Text('Edit Profile'),
+    );
+    return _SettingsPanel(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (wide)
+              Row(
+                children: [
+                  Expanded(child: identity),
+                  const SizedBox(width: 8),
+                  edit,
+                ],
+              )
+            else ...[
+              identity,
+              const SizedBox(height: 8),
+              Align(alignment: Alignment.centerRight, child: edit),
+            ],
+            const Divider(height: 26),
+            _pair(
+              _field('Official email', account?.email ?? 'Unavailable'),
+              _field(
+                'Assigned role',
+                _authorized ? 'Operations Administrator' : 'Unavailable',
+              ),
+              wide: wide,
             ),
-          ),
-          const Text(
-            'Review your account, notification preferences, and assigned responsibilities.',
-          ),
-          const Divider(height: 30),
-          Text('Administrator Profile', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
-          _SettingsPanel(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+            const SizedBox(height: 14),
+            _pair(
+              _field(
+                'Last successful sign-in',
+                signIn == null
+                    ? 'Unavailable'
+                    : ParticipationReport.manilaDateTime(signIn),
+              ),
+              _field('Account status', 'Unavailable'),
+              wide: wide,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field(String label, String value) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: Theme.of(context).textTheme.labelMedium),
+      const SizedBox(height: 4),
+      Text(value),
+    ],
+  );
+
+  Widget _securityPanel() {
+    final theme = Theme.of(context);
+    return _SettingsPanel(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                _tileIcon(Icons.shield_outlined),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Account Security',
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      const Text('Authentication and session controls'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(8),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.person_outline, color: colors.primary),
-                    title: Text(_name(), style: theme.textTheme.titleMedium),
-                    subtitle: Text(account?.email ?? 'Email not provided'),
+                  Text(
+                    'Password & Recovery',
+                    style: theme.textTheme.titleSmall,
                   ),
-                  const Divider(),
-                  LayoutBuilder(
-                    builder: (context, box) {
-                      final width = box.maxWidth >= 580
-                          ? (box.maxWidth - 24) / 3
-                          : box.maxWidth;
-                      return Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          for (final (label, value) in [
-                            (
-                              'Assigned role',
-                              _authorized
-                                  ? 'Operations Administrator'
-                                  : 'Unavailable',
-                            ),
-                            ('Account status', 'Unavailable'),
-                            (
-                              'Last successful sign-in',
-                              account?.lastSignInAt == null
-                                  ? 'Unavailable'
-                                  : ParticipationReport.manilaDateTime(
-                                      account!.lastSignInAt,
-                                    ),
-                            ),
-                          ])
-                            SizedBox(
-                              width: width,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    label,
-                                    style: theme.textTheme.labelMedium,
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(value),
-                                ],
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: OutlinedButton.icon(
-                      onPressed: _authorized
-                          ? () => context.push('/lgu-admin/account-settings')
-                          : null,
-                      icon: const Icon(
-                        Icons.manage_accounts_outlined,
-                        size: 18,
-                      ),
-                      label: const Text('Account Settings'),
-                    ),
+                  const SizedBox(height: 4),
+                  const Text('Manage your password and recovery options.'),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    onPressed: _authorized ? _accountSettings : null,
+                    icon: const Icon(Icons.manage_accounts_outlined, size: 17),
+                    label: const Text('Account Settings'),
                   ),
                 ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text('Notification Preferences', style: theme.textTheme.titleLarge),
-          const Text(
-            'Saved to your account. Operations notification delivery is not configured.',
-          ),
-          const SizedBox(height: 8),
-          if (_loading || _saving) const LinearProgressIndicator(),
-          if (_saving) const Text('Saving preferences…'),
-          if (_error case final error?)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(error, style: TextStyle(color: colors.error)),
-              trailing: TextButton(
-                onPressed: _loading || _saving ? null : () => _load(),
-                child: const Text('Refresh'),
-              ),
-            ),
-          if (_preferences != null) ...[
-            _SettingsPanel(
-              child: Column(
-                children: [
-                  for (final (index, entry) in _options.entries.indexed) ...[
-                    if (index > 0) const Divider(height: 1),
-                    SwitchListTile(
-                      title: Text(entry.value.$1),
-                      subtitle: Text(entry.value.$2),
-                      value: _preferences![entry.key]!,
-                      onChanged: enabled
-                          ? (value) => _save({entry.key: value})
-                          : null,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: enabled ? _restore : null,
-                child: const Text('Restore Defaults'),
               ),
             ),
           ],
-          if (_authorized) ...[
-            const SizedBox(height: 18),
+        ),
+      ),
+    );
+  }
+
+  Widget _notificationPanel() {
+    final theme = Theme.of(context);
+    final enabled =
+        _authorized && !_loading && !_saving && _preferences != null;
+    return _SettingsPanel(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Text(
+                  'Notification Preferences',
+                  style: theme.textTheme.titleLarge,
+                ),
+                TextButton.icon(
+                  onPressed: enabled ? _restore : null,
+                  icon: const Icon(Icons.restart_alt, size: 17),
+                  label: const Text('Restore Defaults'),
+                ),
+              ],
+            ),
+            const Text('Account preferences for operational alerts.'),
+            const Divider(height: 24),
+            if (_loading || _saving) const LinearProgressIndicator(),
+            if (_saving) const Text('Saving preferences…'),
+            if (_error case final error?)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  error,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                trailing: TextButton(
+                  onPressed: _loading || _saving ? null : _load,
+                  child: const Text('Refresh'),
+                ),
+              ),
+            for (final (index, entry) in _options.entries.indexed) ...[
+              if (index > 0) const Divider(height: 1),
+              if (_preferences case final preferences?)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: Icon(
+                    const [
+                      Icons.notifications_active_outlined,
+                      Icons.event_available_outlined,
+                      Icons.manage_accounts_outlined,
+                    ][index],
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: Text(entry.value.$1),
+                  subtitle: Text(entry.value.$2),
+                  value: preferences[entry.key]!,
+                  onChanged: enabled
+                      ? (value) => _save({entry.key: value})
+                      : null,
+                )
+              else
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(entry.value.$1),
+                  subtitle: Text(entry.value.$2),
+                ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              'Operations notification delivery is not configured.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tileIcon(IconData icon) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Icon(icon, size: 19, color: colors.primary),
+    );
+  }
+
+  Widget _responsibilitiesPanel() {
+    final theme = Theme.of(context);
+    return _SettingsPanel(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Text(
               'Administrator Responsibilities',
               style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: 8),
-            _SettingsPanel(
-              child: Column(
-                children: [
-                  for (final (index, label) in const [
-                    'Organization Monitoring',
-                    'Event Management',
-                    'Participation Monitoring',
-                    'Official Announcements',
-                    'Reports & Analytics',
-                    'Audit Logs',
-                  ].indexed) ...[
-                    if (index > 0) const Divider(height: 1),
-                    ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.check_circle_outline, size: 18),
-                      title: Text(label),
-                    ),
-                  ],
-                ],
+            const Text('What the Operations Administrator oversees'),
+            const Divider(height: 24),
+            for (final (label, description, icon) in const [
+              (
+                'Organization Monitoring',
+                'Review accredited organizations and civic activity.',
+                Icons.apartment,
               ),
-            ),
+              (
+                'Event Management',
+                'Monitor city-wide community events.',
+                Icons.event_outlined,
+              ),
+              (
+                'Participation Monitoring',
+                'Track registrations and recorded attendance.',
+                Icons.groups_outlined,
+              ),
+              (
+                'Official Announcements',
+                'Manage city-wide civic advisories.',
+                Icons.campaign_outlined,
+              ),
+              (
+                'Reports & Analytics',
+                'Review and export operational reports.',
+                Icons.insert_chart_outlined,
+              ),
+              (
+                'Audit Logs',
+                'Review recorded administrative activity.',
+                Icons.history,
+              ),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: ListTile(
+                    dense: true,
+                    leading: _tileIcon(icon),
+                    title: Text(label),
+                    subtitle: Text(description),
+                  ),
+                ),
+              ),
           ],
-        ],
+        ),
       ),
     );
   }
