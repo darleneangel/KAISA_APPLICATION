@@ -38,9 +38,10 @@ class AboutKaisaPage extends StatelessWidget {
                     const Text(
                       'KAISA',
                       style: TextStyle(
+                        fontFamily: 'Outfit',
                         color: Colors.white,
                         fontSize: 38,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const Text(
@@ -57,7 +58,11 @@ class AboutKaisaPage extends StatelessWidget {
               const SizedBox(height: 28),
               const Text(
                 'Building stronger Cavite City communities',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 24),
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 24,
+                ),
               ),
               const SizedBox(height: 12),
               const Text(
@@ -87,7 +92,11 @@ class AboutKaisaPage extends StatelessWidget {
               const SizedBox(height: 32),
               const Text(
                 'About this prototype',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 20,
+                ),
               ),
               const SizedBox(height: 8),
               const Text(

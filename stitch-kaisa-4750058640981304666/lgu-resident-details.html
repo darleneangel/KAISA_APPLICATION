@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KAISA LGU Administration — Resident Directory</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed": "#261900",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#b0f1c8",
+            "surface-tint": "#2c6a4a",
+            "surface-dim": "#d3daea",
+            "on-primary-fixed": "#002111",
+            "on-tertiary-fixed": "#121c2a",
+            "outline-variant": "#c0c9c0",
+            "surface-container": "#e7eefe",
+            "on-secondary-fixed-variant": "#5d4200",
+            "tertiary-container": "#36404f",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "on-error-container": "#93000a",
+            "tertiary": "#202a38",
+            "on-primary-container": "#79b892",
+            "secondary-fixed-dim": "#fdbc19",
+            "on-tertiary-container": "#a1abbd",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#f9f9ff",
+            "on-primary-fixed-variant": "#0e5133",
+            "surface-container-high": "#e2e8f8",
+            "on-surface": "#151c27",
+            "primary-fixed-dim": "#95d4ad",
+            "primary-container": "#00492c",
+            "on-background": "#151c27",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "secondary": "#7b5900",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "on-error": "#ffffff",
+            "on-secondary-container": "#6c4d00",
+            "secondary-container": "#fdbc19",
+            "surface-container-low": "#f0f3ff",
+            "outline": "#707972",
+            "tertiary-fixed": "#d9e3f6",
+            "secondary-fixed": "#ffdea4",
+            "background": "#f9f9ff",
+            "on-surface-variant": "#404942",
+            "surface": "#f9f9ff",
+            "inverse-on-surface": "#ebf1ff",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#dce2f3",
+            "primary": "#00301b",
+            "inverse-surface": "#2a313d",
+            "surface-variant": "#dce2f3",
+            "inverse-primary": "#95d4ad",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem",
+            "margin-sm": "1rem",
+            "gutter-sm": "1rem",
+            "margin-lg": "4rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Outfit"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "display-lg-mobile": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "display-lg": ["Outfit"]
+          },
+          "fontSize": {
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Persistent Left Sidebar (SideNavBar) -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container dark:bg-primary">
+<div class="flex flex-col gap-6">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-1">
+<div class="w-11 h-11 rounded-xl bg-surface-container-lowest flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-primary-container text-2xl" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary dark:text-on-primary tracking-tight leading-none">KAISA</span>
+<span class="font-label-sm text-label-sm text-primary-fixed-dim tracking-wider mt-1">LGU ADMINISTRATION</span>
+</div>
+</div>
+<!-- Assigned Admin Role Card -->
+<div class="rounded-xl bg-surface-tint/40 border border-on-primary/10 p-3.5">
+<div class="flex items-center gap-1.5 text-secondary-container mb-1">
+<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<span class="font-label-sm text-label-sm tracking-wider">ASSIGNED ADMIN ROLE</span>
+</div>
+<p class="font-label-md text-label-md font-semibold text-on-primary leading-snug">Community Affairs Administrator</p>
+<p class="font-label-sm text-label-sm text-primary-fixed-dim/80 mt-1">Verified account assignment</p>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Main Navigation" class="flex flex-col gap-1">
+<span class="px-3 pb-1 font-label-sm text-label-sm text-primary-fixed-dim/70 tracking-wider">WORKSPACE</span>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2.5 rounded-xl text-on-primary dark:text-on-primary font-bold bg-surface-tint dark:bg-primary-container active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">group</span>
+<span>Resident Directory</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">badge</span>
+<span>Identity Verification</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">history</span>
+<span>Verification History</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">apartment</span>
+<span>Organization Registry</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-xl">admin_panel_settings</span>
+<span>Admin Assignments</span>
+</a>
+</nav>
+</div>
+<!-- Footer Governance Card -->
+<div class="pt-4">
+<div class="flex items-center gap-3 p-3 rounded-xl bg-surface-tint/30 border border-on-primary/10">
+<div class="w-9 h-9 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-fixed shrink-0">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">shield_person</span>
+</div>
+<div class="min-w-0">
+<p class="font-label-sm text-label-sm font-semibold text-on-primary truncate">Community Affairs Administrator</p>
+<p class="font-label-sm text-label-sm text-primary-fixed-dim/80 truncate">LGU Administrator</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Shell -->
+<div class="pl-72 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest dark:bg-inverse-surface shadow-[0_2px_4px_rgba(0,0,0,0.03)]">
+<div class="flex flex-col">
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight">Resident Directory</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant">Community Affairs Administrator</p>
+</div>
+<button aria-label="Community Affairs Administrator profile" class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low dark:hover:bg-surface-variant text-on-surface-variant active:scale-98 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-2xl text-primary-container">account_circle</span>
+<span class="material-symbols-outlined text-lg">expand_more</span>
+</button>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 px-8 py-8 max-w-[1280px] w-full mx-auto">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+<div>
+<p class="font-label-sm text-label-sm text-primary-container tracking-wider mb-1">KAISA / RESIDENT MANAGEMENT</p>
+<h2 class="font-headline-lg text-headline-lg text-primary-container tracking-tight">Resident Directory</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Review actual accounts, access tiers and organization affiliations.</p>
+</div>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary-container text-primary-container font-label-md text-label-md font-semibold hover:bg-primary-container/5 transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">refresh</span>
+<span>Refresh</span>
+</button>
+</div>
+<!-- 4 KPI Stat Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-5">
+<p class="font-headline-lg text-headline-lg text-primary-container">35</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Resident accounts</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-5">
+<p class="font-headline-lg text-headline-lg text-primary-container">18</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Tier 1</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-5">
+<p class="font-headline-lg text-headline-lg text-primary-container">17</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Tier 2</p>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-5">
+<p class="font-headline-lg text-headline-lg text-primary-container">21</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Incomplete profiles</p>
+</div>
+</div>
+<!-- Directory List Container -->
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-6">
+<!-- Search Input -->
+<div class="relative mb-4">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl">search</span>
+<input class="w-full h-11 pl-11 pr-4 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="Search name, email, ID or barangay" type="text"/>
+</div>
+<!-- Filter Pills -->
+<div class="flex flex-wrap items-center gap-2 mb-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary-fixed/50 text-primary-container font-label-sm text-label-sm font-semibold" type="button">
+<span class="material-symbols-outlined text-base">check</span>
+<span>All accounts</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-full border border-outline-variant text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-low" type="button">Tier 1</button>
+<button class="px-3.5 py-1.5 rounded-full border border-outline-variant text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-low" type="button">Tier 2</button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">35 matching accounts</p>
+<!-- Resident Rows -->
+<div class="divide-y divide-outline-variant/50">
+<button class="w-full flex items-center justify-between py-4 px-2 hover:bg-surface-container-low/50 rounded-lg transition-colors text-left group" onclick="openModal()" type="button">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-primary-fixed/70 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl">person</span>
+</div>
+<div>
+<p class="font-body-md text-body-md font-semibold text-on-surface group-hover:text-primary-container">Alex Rivera</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">kaisa.demo.01@example.com</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5">Tier 2 · Active · Profile complete</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary-container">chevron_right</span>
+</button>
+<button class="w-full flex items-center justify-between py-4 px-2 hover:bg-surface-container-low/50 rounded-lg transition-colors text-left group" onclick="openModal()" type="button">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-primary-fixed/70 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl">person</span>
+</div>
+<div>
+<p class="font-body-md text-body-md font-semibold text-on-surface group-hover:text-primary-container">Casey Mendoza</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">kaisa.demo.06@example.com</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5">Tier 2 · Active · Profile complete</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary-container">chevron_right</span>
+</button>
+<button class="w-full flex items-center justify-between py-4 px-2 hover:bg-surface-container-low/50 rounded-lg transition-colors text-left group" onclick="openModal()" type="button">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-full bg-primary-fixed/70 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl">person</span>
+</div>
+<div>
+<p class="font-body-md text-body-md font-semibold text-on-surface group-hover:text-primary-container">Cristel Marc Rebucan</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">angel.lustre2005+kaisa-qa07@gmail.com</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant/80 mt-0.5">Tier 1 · Active · Profile complete</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary-container">chevron_right</span>
+</button>
+</div>
+</div>
+</main>
+</div>
+<!-- Resident Details Pop-up Modal -->
+<div aria-labelledby="modalTitle" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px] transition-opacity duration-200" id="residentModal" role="dialog">
+<div class="w-full max-w-2xl bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden border border-outline-variant/40">
+<!-- Deep Community Green Top Accent Bar -->
+<div class="h-1.5 w-full bg-primary-container"></div>
+<!-- 1. Modal Header -->
+<div class="px-6 pt-6 pb-5 border-b border-outline-variant/50 flex items-start justify-between gap-4">
+<div class="flex items-start gap-4">
+<!-- Large Initials Avatar -->
+<div class="w-16 h-16 rounded-2xl bg-primary-container text-on-primary flex items-center justify-center font-headline-md text-headline-md font-bold shrink-0 shadow-sm">
+            AR
+          </div>
+<div>
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight" id="modalTitle">Alex Rivera</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">kaisa.demo.01@example.com</p>
+<!-- Status & Tier Badges -->
+<div class="flex flex-wrap items-center gap-2 mt-3">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span>Tier 2 • Verified</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span>Active</span>
+</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary-container border border-primary-fixed-dim/50 font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+<span>Profile Complete</span>
+</span>
+</div>
+</div>
+</div>
+<button aria-label="Close modal" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" onclick="closeModal()" type="button">
+<span class="material-symbols-outlined text-xl">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-6 space-y-6">
+<!-- 2. Quick Stats / Identity Strip (3 compact cards) -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<div class="p-3.5 rounded-xl bg-surface border border-outline-variant/60">
+<div class="flex items-center justify-between gap-2 mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Account ID</span>
+<button class="text-on-surface-variant hover:text-primary-container transition-colors flex items-center gap-1" onclick="copyAccountId(this)" title="Copy Account ID" type="button">
+<span class="material-symbols-outlined text-base">content_copy</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm font-medium text-on-surface truncate" title="234c5bce-e2e1-4128-8d13-db73e73638e4">234c5bce-e2e1-4128-8d13-db73e73638e4</p>
+</div>
+<div class="p-3.5 rounded-xl bg-surface border border-outline-variant/60">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="material-symbols-outlined text-base text-primary-container">location_on</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Barangay</span>
+</div>
+<p class="font-body-sm text-body-sm font-semibold text-on-surface">Demo Barangay</p>
+</div>
+<div class="p-3.5 rounded-xl bg-surface border border-outline-variant/60">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="material-symbols-outlined text-base text-on-surface-variant">badge</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Identity Application</span>
+</div>
+<p class="font-body-sm text-body-sm font-medium text-on-surface-variant">No application</p>
+</div>
+</div>
+<!-- 3. Structured 2-Column Details Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Left Column: Account & Verification Details -->
+<div class="space-y-3">
+<h3 class="font-label-sm text-label-sm text-primary-container tracking-wider uppercase">Account &amp; Verification Details</h3>
+<div class="rounded-xl border border-outline-variant/60 divide-y divide-outline-variant/40 bg-surface-container-lowest">
+<div class="flex items-center justify-between px-4 py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Access Tier</span>
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Tier 2</span>
+</div>
+<div class="flex items-center justify-between px-4 py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Account Status</span>
+<span class="font-body-sm text-body-sm font-semibold text-primary-container">Active</span>
+</div>
+<div class="flex items-center justify-between px-4 py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Profile Completed</span>
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">True / 100%</span>
+</div>
+<div class="flex items-center justify-between px-4 py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Joined</span>
+<span class="font-body-sm text-body-sm font-medium text-on-surface">Nov 14, 2026 · 2:15 PM PHT</span>
+</div>
+</div>
+</div>
+<!-- Right Column: Approved Organization Memberships -->
+<div class="space-y-3">
+<h3 class="font-label-sm text-label-sm text-primary-container tracking-wider uppercase">Approved Organization Memberships</h3>
+<div class="p-4 rounded-xl border border-outline-variant/60 border-l-4 border-l-primary-container bg-surface flex flex-col justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-xl">apartment</span>
+</div>
+<div>
+<p class="font-body-md text-body-md font-semibold text-on-surface leading-snug">[TEST] Cavite Youth Bayanihan Network</p>
+<div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container/25 text-on-secondary-fixed-variant font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">shield_person</span>
+<span>Admin • Published</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. Modal Footer -->
+<div class="px-6 py-4 bg-surface border-t border-outline-variant/50 flex items-center justify-between gap-3">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary-container text-primary-container font-label-md text-label-md font-semibold hover:bg-primary-container/5 transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">history</span>
+<span>View Activity History</span>
+</button>
+<button class="px-5 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary transition-colors focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2" onclick="closeModal()" type="button">
+          Close
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const modal = document.getElementById('residentModal');
+
+    function openModal() {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyAccountId(btn) {
+      navigator.clipboard?.writeText('234c5bce-e2e1-4128-8d13-db73e73638e4');
+      const icon = btn.querySelector('.material-symbols-outlined');
+      icon.textContent = 'check';
+      icon.classList.add('text-primary-container');
+      setTimeout(() => {
+        icon.textContent = 'content_copy';
+        icon.classList.remove('text-primary-container');
+      }, 1500);
+    }
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+    });
+  </script>
+</body></html>

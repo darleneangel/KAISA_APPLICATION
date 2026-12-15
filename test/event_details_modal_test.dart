@@ -148,9 +148,9 @@ void main() {
       lessThan(tester.getTopLeft(description).dy),
     );
     expect(find.text('No verified feedback yet.'), findsOneWidget);
-    expect(find.text('4.5 / 5 · 2 sample ratings'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(4));
-    expect(find.byIcon(Icons.star_half_rounded), findsOneWidget);
+    expect(find.textContaining('sample ratings'), findsNothing);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    expect(find.byIcon(Icons.star_half_rounded), findsNothing);
     await tester.tap(find.text(event.organization));
     expect(organizerOpened, isTrue);
     expect(find.text('North gate'), findsOneWidget);

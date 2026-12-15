@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -182,9 +182,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     );
     return Theme(
       data: light.copyWith(
-        textTheme: Theme.of(
-          context,
-        ).textTheme.apply(fontFamily: GoogleFonts.inter().fontFamily),
+        textTheme: AppTheme.applyTypography(Theme.of(context).textTheme),
         platform: Theme.of(context).platform,
       ),
       child: Scaffold(
@@ -214,7 +212,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                             _buildHeader(
                               isMobile: mobile,
                               smallPhone: constraints.maxWidth < 390,
-                            ),                            Padding(
+                            ),
+                            Padding(
                               padding: EdgeInsets.symmetric(
                                 vertical: mobile ? 6 : 18,
                               ),
@@ -269,16 +268,18 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               children: [
                 Text(
                   'KAISA',
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
                     fontSize: isMobile ? 21 : 25,
-                    fontWeight: FontWeight.w800,
                     color: Colors.white,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (!smallPhone)
                   Text(
                     'LUNGSOD NG CAVITE',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 9,
                       letterSpacing: 1,
                       color: Colors.white70,
@@ -286,7 +287,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   ),
               ],
             ),
-          ),        ],
+          ),
+        ],
       );
 
   Widget _buildRecoveryCard({required bool isMobile}) {
@@ -324,28 +326,31 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   children: [
                     Text(
                       'ACCOUNT RECOVERY',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: _CivicColors.green,
                         fontSize: 10,
-                        fontWeight: FontWeight.w700,
                         letterSpacing: 1.3,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 7),
                     Text(
                       'Forgot your password?',
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
+                        fontFamily: 'Outfit',
                         color: _CivicColors.forest,
                         fontSize: isMobile ? 22 : 26,
-                        fontWeight: FontWeight.w800,
                         height: 1.1,
                         letterSpacing: -.7,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 7),
                     Text(
                       'Enter your registered email to receive a recovery code.',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: _CivicColors.muted,
                         fontSize: 13,
                         height: 1.45,
@@ -354,7 +359,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     const SizedBox(height: 16),
                     Text(
                       'Email address',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: _CivicColors.ink,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -368,14 +374,16 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       textInputAction: TextInputAction.done,
                       autofillHints: const [AutofillHints.email],
                       autocorrect: false,
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         fontSize: 14,
                         color: _CivicColors.ink,
                       ),
                       onFieldSubmitted: (_) => _sendRecoveryCode(),
                       decoration: InputDecoration(
                         hintText: 'you@example.com',
-                        hintStyle: GoogleFonts.inter(
+                        hintStyle: TextStyle(
+                          fontFamily: 'Inter',
                           fontSize: 13,
                           color: _CivicColors.muted,
                         ),
@@ -445,7 +453,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                                   child: Text(
                                     'Send recovery code',
                                     textAlign: TextAlign.center,
-                                    style: GoogleFonts.inter(
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -470,10 +479,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       child: Text(
                         'Remember your password? Log in',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
+                          fontFamily: 'Plus Jakarta Sans',
                           color: _CivicColors.green,
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -491,7 +501,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         Expanded(
                           child: Text(
                             'Your password can only be changed after verifying your recovery code.',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
+                              fontFamily: 'Inter',
                               color: _CivicColors.muted,
                               fontSize: 11,
                               height: 1.45,
@@ -522,16 +533,21 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         Text(
           slide.title,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: TextStyle(
+            fontFamily: 'Inter',
             color: Colors.white,
-            fontWeight: FontWeight.w600,
             fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
         ),
         Text(
           slide.credit,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(color: Colors.white70, fontSize: 11),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            color: Colors.white70,
+            fontSize: 11,
+          ),
         ),
       ],
     );

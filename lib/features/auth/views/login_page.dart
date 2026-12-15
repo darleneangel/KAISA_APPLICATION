@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -256,7 +257,7 @@ class _LoginPageState extends State<LoginPage> {
     );
     return Theme(
       data: light.copyWith(
-        textTheme: Theme.of(context).textTheme.apply(fontFamily: 'Inter'),
+        textTheme: AppTheme.applyTypography(Theme.of(context).textTheme),
         platform: Theme.of(context).platform,
       ),
       child: Scaffold(
@@ -376,11 +377,11 @@ class _LoginPageState extends State<LoginPage> {
                     Text(
                       'Welcome Back to KAISA',
                       style: TextStyle(
-                        fontFamily: 'Plus Jakarta Sans',
+                        fontFamily: 'Outfit',
                         color: _CivicColors.forest,
                         fontSize: isMobile ? 22 : 26,
                         height: 1.1,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: -1.05,
                       ),
                     ),
@@ -479,9 +480,9 @@ class _LoginPageState extends State<LoginPage> {
                           'Forgot password?',
                           textAlign: TextAlign.end,
                           style: TextStyle(
-                            fontFamily: 'Inter',
+                            fontFamily: 'Plus Jakarta Sans',
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -616,8 +617,9 @@ class _LoginPageState extends State<LoginPage> {
                             child: Text(
                               'Register as a resident',
                               style: const TextStyle(
+                                fontFamily: 'Plus Jakarta Sans',
                                 fontSize: 13,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 decoration: TextDecoration.underline,
                                 decorationColor: _CivicColors.gold,
                                 decorationThickness: 2,

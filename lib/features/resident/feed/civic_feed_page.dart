@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/database_reconciler.dart';
 import '../events/kaisa_events_repository.dart';
 import '../events/resident_event_card.dart';
 import '../organizations/kaisa_organizations_repository.dart';
@@ -35,7 +36,7 @@ class _CivicFeedPageState extends State<FeedPage> {
   final _search = TextEditingController();
   final _focus = FocusNode();
   final _preferences = SharedPreferencesAsync();
-  final _ratings = <String, Future<({double average, bool sample})?>>{};
+  final _ratings = <String, Future<double?>>{};
   List<KaisaEvent> _events = [];
   List<KaisaOrganization> _organizations = [];
   Set<String> _following = {};
@@ -45,6 +46,7 @@ class _CivicFeedPageState extends State<FeedPage> {
   int _savedRevision = 0;
   Map<String, String> _eventOrganizations = {};
   List<Map<String, dynamic>> _followedPosts = [];
+  List<Map<String, dynamic>>? _officialPosts;
   Map<String, DateTime> _creationDates = {};
   List<String> _recent = [];
   Timer? _debounce;
@@ -63,6 +65,7 @@ class _CivicFeedPageState extends State<FeedPage> {
   bool _searching = false;
   bool _showAdvanced = false;
   int _loadGeneration = 0;
+  DatabaseReconciler? _reconciler;
 
   @override
   void initState() {
@@ -72,7 +75,26 @@ class _CivicFeedPageState extends State<FeedPage> {
       _followingChanged,
     );
     unawaited(_load());
-    final user = Supabase.instance.client.auth.currentUser;
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    _reconciler = DatabaseReconciler(
+      client: client,
+      tables: {
+        'kaisa_events': null,
+        'kaisa_organizations': null,
+        'kaisa_feed_posts': null,
+        if (user != null)
+          'kaisa_organization_follows': PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: user.id,
+          ),
+      },
+      refresh: () async {
+        if (!_loading && _saving.isEmpty) await _load(background: true);
+      },
+      visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+    );
     if (user != null) {
       _recentKey = 'kaisa.feed.recentSearches.${user.id}';
       unawaited(_loadRecent());
@@ -84,6 +106,7 @@ class _CivicFeedPageState extends State<FeedPage> {
 
   @override
   void dispose() {
+    _reconciler?.dispose();
     _debounce?.cancel();
     KaisaOrganizationsRepository.instance.followsChanged.removeListener(
       _followingChanged,
@@ -94,14 +117,26 @@ class _CivicFeedPageState extends State<FeedPage> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<List<Map<String, dynamic>>?> _loadOfficialAnnouncements() async {
+    try {
+      final rows = await Supabase.instance.client.rpc<List<dynamic>>(
+        'kaisa_resident_official_announcements',
+      );
+      return rows.map((row) => Map<String, dynamic>.from(row as Map)).toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _load({bool background = false}) async {
     if (!mounted) return;
     final generation = ++_loadGeneration;
     final savedRevision = _savedRevision;
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
+    if (!background)
+      setState(() {
+        _loading = true;
+        _failed = false;
+      });
     try {
       final repository = KaisaEventsRepository.instance;
       final directory = KaisaOrganizationsRepository.instance;
@@ -112,6 +147,7 @@ class _CivicFeedPageState extends State<FeedPage> {
         following,
         eventOrganizations,
         posts,
+        officialPosts,
         saved,
       ) = await (
         repository.listEvents(),
@@ -120,16 +156,19 @@ class _CivicFeedPageState extends State<FeedPage> {
         directory.followedOrganizations(),
         directory.eventOrganizations(),
         directory.followedAnnouncements(),
+        _loadOfficialAnnouncements(),
         repository.savedEvents(),
       ).wait;
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
+        _failed = false;
         _events = events;
         _organizations = organizations;
         _creationDates = dates;
         _following = following ?? {};
         _eventOrganizations = eventOrganizations;
         _followedPosts = posts;
+        _officialPosts = officialPosts;
         if (savedRevision == _savedRevision) {
           _saved = saved;
           if (saved == null) _savedOnly = false;
@@ -838,12 +877,46 @@ class _CivicFeedPageState extends State<FeedPage> {
                                   const Text(
                                     'Discover civic events and opportunities in Cavite City.',
                                   ),
-                                  if (_loading) ...[
-                                    Semantics(
-                                      label: 'Loading events',
-                                      child: const LinearProgressIndicator(),
-                                    ),
-                                    const SizedBox(height: 20),
+                                  if (!_loading &&
+                                      !_failed &&
+                                      !_hasFilters) ...[
+                                    if (_officialPosts == null)
+                                      const Text(
+                                        'Official announcements are unavailable right now.',
+                                      )
+                                    else if (_officialPosts!.isNotEmpty) ...[
+                                      const SizedBox(height: 12),
+                                      _heading(
+                                        'Official Announcements',
+                                        compact: compact,
+                                      ),
+                                      for (final post in _officialPosts!)
+                                        Card(
+                                          child: ExpansionTile(
+                                            leading: const Icon(
+                                              Icons.campaign_outlined,
+                                            ),
+                                            title: Text('${post['title']}'),
+                                            subtitle: Text(
+                                              '${post['category']}',
+                                            ),
+                                            expandedCrossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            childrenPadding:
+                                                const EdgeInsets.fromLTRB(
+                                                  16,
+                                                  0,
+                                                  16,
+                                                  16,
+                                                ),
+                                            children: [
+                                              SelectableText('${post['body']}'),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
+                                  ],
+                                  if (!_loading && !_failed) ...[
                                     if (showFollowing &&
                                         _followedPosts.isNotEmpty) ...[
                                       _heading(
@@ -909,6 +982,13 @@ class _CivicFeedPageState extends State<FeedPage> {
                                         ),
                                       const SizedBox(height: 20),
                                     ],
+                                  ],
+                                  if (_loading) ...[
+                                    Semantics(
+                                      label: 'Loading events',
+                                      child: const LinearProgressIndicator(),
+                                    ),
+                                    const SizedBox(height: 20),
                                     for (var index = 0; index < 2; index++)
                                       Container(
                                         height: 120,

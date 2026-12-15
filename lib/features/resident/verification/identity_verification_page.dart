@@ -189,7 +189,11 @@ class _IdentityVerificationPageState
       backgroundColor: Colors.transparent,
       title: const Text(
         'Identity verification',
-        style: TextStyle(color: _forest, fontWeight: FontWeight.w800),
+        style: TextStyle(
+          fontFamily: 'Outfit',
+          color: _forest,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
     body: SafeArea(
@@ -206,9 +210,10 @@ class _IdentityVerificationPageState
                   const Text(
                     'Become a Tier 2 Resident',
                     style: TextStyle(
+                      fontFamily: 'Outfit',
                       color: _forest,
                       fontSize: 27,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 8),

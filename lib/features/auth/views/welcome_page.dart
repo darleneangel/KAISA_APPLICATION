@@ -323,7 +323,7 @@ class _CatalogContent extends StatelessWidget {
 }
 
 TextStyle _heading(double size, {Color color = _forest}) => TextStyle(
-  fontFamily: 'Plus Jakarta Sans',
+  fontFamily: 'Outfit',
   fontSize: size,
   fontWeight: FontWeight.w700,
   height: 1.12,

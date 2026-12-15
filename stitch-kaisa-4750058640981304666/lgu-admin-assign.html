@@ -1,0 +1,355 @@
+﻿<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KAISA LGU — Assign Administrator Modal</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#0e5133",
+            "on-primary-container": "#79b892",
+            "primary": "#00301b",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed": "#121c2a",
+            "secondary": "#7b5900",
+            "surface-dim": "#d3daea",
+            "inverse-primary": "#95d4ad",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "on-surface-variant": "#404942",
+            "secondary-container": "#fdbc19",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#002111",
+            "inverse-on-surface": "#ebf1ff",
+            "surface-variant": "#dce2f3",
+            "on-tertiary-container": "#a1abbd",
+            "outline-variant": "#c0c9c0",
+            "background": "#f9f9ff",
+            "surface": "#f9f9ff",
+            "on-secondary-container": "#6c4d00",
+            "surface-container-high": "#e2e8f8",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#151c27",
+            "on-secondary-fixed": "#261900",
+            "primary-fixed": "#b0f1c8",
+            "tertiary": "#202a38",
+            "outline": "#707972",
+            "surface-bright": "#f9f9ff",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-background": "#151c27",
+            "tertiary-container": "#36404f",
+            "secondary-fixed": "#ffdea4",
+            "surface-tint": "#2c6a4a",
+            "primary-fixed-dim": "#95d4ad",
+            "surface-container-low": "#f0f3ff",
+            "primary-container": "#00492c",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "tertiary-fixed": "#d9e3f6",
+            "on-secondary-fixed-variant": "#5d4200",
+            "surface-container-highest": "#dce2f3",
+            "on-primary": "#ffffff",
+            "secondary-fixed-dim": "#fdbc19",
+            "inverse-surface": "#2a313d",
+            "surface-container": "#e7eefe"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "gutter-sm": "1rem",
+            "margin-lg": "4rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "display-lg": ["Outfit"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "display-lg-mobile": ["Outfit"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Outfit"],
+            "headline-lg": ["Outfit"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen">
+<!-- SideNavBar -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container dark:bg-primary">
+<div class="flex flex-col gap-6">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-1">
+<div class="w-11 h-11 rounded-xl bg-on-primary/15 flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary dark:text-on-primary leading-tight">KAISA</span>
+<span class="font-label-sm text-label-sm text-on-primary-container tracking-wider">LGU ADMINISTRATION</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Main Navigation" class="flex flex-col gap-1.5">
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Resident Directory</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">badge</span>
+<span>Identity Verification</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Verification History</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+<span>Organization Registry</span>
+</a>
+<a aria-current="page" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary dark:text-on-primary font-bold bg-surface-tint dark:bg-primary-container active:scale-98 transition-all duration-200" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Admin Assignments</span>
+</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+</a>
+</nav>
+</div>
+<!-- Footer Role Card -->
+<div class="pt-4">
+<div class="flex items-center gap-3 px-3.5 py-3 rounded-xl bg-primary/40 text-on-primary">
+<div class="w-9 h-9 rounded-lg bg-secondary-container/20 text-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">shield_person</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-on-primary truncate">Community Affairs Administrator</span>
+<span class="font-body-sm text-body-sm text-on-primary-container text-[12px]">LGU Administrator</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="pl-72 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest dark:bg-inverse-surface shadow-[0_2px_4px_rgba(0,0,0,0.04)]">
+<div class="flex flex-col">
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface">Admin Assignments</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Community Affairs Administrator</p>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Community Affairs Administrator profile" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-surface-container-low text-on-surface-variant transition-colors" type="button">
+<span class="material-symbols-outlined text-[24px]">account_circle</span>
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</button>
+</div>
+</header>
+<!-- Admin Assignments Table Backdrop -->
+<main class="flex-1 px-8 py-8 max-w-[1280px] w-full mx-auto">
+<!-- Page Header -->
+<div class="flex items-end justify-between mb-6">
+<div>
+<p class="font-label-sm text-label-sm text-primary-container tracking-wider mb-1">KAISA / ORGANIZATION MANAGEMENT</p>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Admin Assignments</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Appoint authorized resident administrators to registered community organizations.</p>
+</div>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary-container text-primary-container font-label-md text-label-md hover:bg-primary-container/5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Refresh</span>
+</button>
+</div>
+<!-- Summary Stat Cards -->
+<div class="grid grid-cols-3 gap-6 mb-8">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5">
+<span class="material-symbols-outlined text-primary-container text-[22px] mb-2">apartment</span>
+<div class="font-headline-lg text-headline-lg text-on-surface">12</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Organizations</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5">
+<span class="material-symbols-outlined text-primary-container text-[22px] mb-2">verified_user</span>
+<div class="font-headline-lg text-headline-lg text-on-surface">4</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Active Admin assignments</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-5">
+<span class="material-symbols-outlined text-primary-container text-[22px] mb-2">mail</span>
+<div class="font-headline-lg text-headline-lg text-on-surface">0</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Pending Admin invitations</div>
+</div>
+</div>
+<!-- Organizations Table Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<div class="flex items-center justify-between mb-4">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Organization Registry</h3>
+<span class="font-body-sm text-body-sm text-on-surface-variant">12 matching</span>
+</div>
+<!-- Search & Filter Bar -->
+<div class="flex flex-col gap-3 mb-6">
+<div class="relative">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary-container" placeholder="Search organizations..." type="text"/>
+</div>
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">check</span>
+              All
+            </span>
+</div>
+</div>
+<!-- Registry Rows -->
+<div class="divide-y divide-outline-variant">
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+<div>
+<div class="font-label-md text-label-md font-semibold text-on-surface">[TEST] Cañacao Shoreline Green Patrol</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">published · 0 approved Admin membership(s)</div>
+</div>
+</div>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+<span>Assign admin</span>
+</button>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high text-on-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+<div>
+<div class="font-label-md text-label-md font-semibold text-on-surface">[TEST] Cavite Coastal Mangrove &amp; Marine Watch</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">unpublished · 0 approved Admin membership(s)</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">history</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Centered Pop-up Modal over Dimmed Backdrop -->
+<div aria-labelledby="modal-title" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 backdrop-blur-[2px] p-4" id="assign-admin-modal" role="dialog">
+<div class="bg-surface-container-lowest rounded-xl shadow-[0_12px_32px_rgba(0,48,27,0.18)] border border-outline-variant w-full max-w-xl overflow-hidden">
+<!-- Modal Header -->
+<div class="flex items-start justify-between px-6 pt-6 pb-4 border-b border-outline-variant/60">
+<div>
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface" id="modal-title">Assign administrator</h2>
+<p class="font-label-md text-label-md text-primary-container font-semibold mt-0.5">[TEST] Cañacao Shoreline Green Patrol</p>
+</div>
+<button aria-label="Close modal" class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" id="close-modal-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Form Body -->
+<form class="px-6 py-5 flex flex-col gap-5" onsubmit="event.preventDefault();">
+<!-- 1) Smart Search Input + Button + Hint -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center gap-2.5">
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full h-11 pl-10 pr-3 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-2 focus:border-primary-container" placeholder="Smart search eligible resident name, email, or UUID..." type="text"/>
+</div>
+<button class="h-11 px-4 rounded-lg border-[1.5px] border-primary-container text-primary-container font-label-md text-label-md font-semibold hover:bg-primary-container/5 transition-colors whitespace-nowrap" type="button">
+              Search verified residents
+            </button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-[12px]">Smart search matches verified residents by full name, registered email, or UUID.</p>
+</div>
+<!-- 2) Authorization Evidence Reference * -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md font-semibold text-on-surface" for="evidence-ref">
+            Authorization evidence reference <span class="text-error">*</span>
+</label>
+<input class="w-full h-11 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-2 focus:border-primary-container" id="evidence-ref" maxlength="250" placeholder="Enter memorandum, resolution, or endorsement reference..." type="text"/>
+<div class="flex justify-end">
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="evidence-counter">0/250</span>
+</div>
+</div>
+<!-- 3) Reason * Dropdown Select -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md font-semibold text-on-surface" for="appointment-reason">
+            Reason <span class="text-error">*</span>
+</label>
+<div class="relative">
+<select class="w-full h-11 pl-3 pr-10 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm text-on-surface appearance-none focus:outline-none focus:border-2 focus:border-primary-container" id="appointment-reason">
+<option disabled="" selected="" value="">Select appointment reason...</option>
+<option value="official-lgu-endorsement">Official LGU Endorsement</option>
+<option value="board-resolution-election">Board Resolution / Election</option>
+<option value="interim-oic-appointment">Interim OIC Appointment</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- 4) Confirmation Checkbox Row -->
+<label class="flex items-center justify-between gap-4 p-3.5 rounded-lg bg-surface-container-low border border-outline-variant/60 cursor-pointer hover:border-primary-container/50 transition-colors">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">I have reviewed the evidence and confirmed the resident's authority.</span>
+<input class="w-[18px] h-[18px] rounded border-[1.5px] border-outline text-primary-container focus:ring-2 focus:ring-secondary-container shrink-0" type="checkbox"/>
+</label>
+<!-- 5) Footer Actions -->
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="px-5 py-2.5 rounded-lg font-label-md text-label-md font-semibold text-on-surface-variant hover:bg-surface-container-low transition-colors" id="cancel-modal-btn" type="button">
+            Cancel
+          </button>
+<button class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-secondary-container transition-colors" type="submit">
+            Confirm appointment
+          </button>
+</div>
+</form>
+</div>
+</div>
+<script>
+    const evidenceInput = document.getElementById('evidence-ref');
+    const evidenceCounter = document.getElementById('evidence-counter');
+    if (evidenceInput && evidenceCounter) {
+      evidenceInput.addEventListener('input', () => {
+        evidenceCounter.textContent = `${evidenceInput.value.length}/250`;
+      });
+    }
+  </script>
+</body></html>

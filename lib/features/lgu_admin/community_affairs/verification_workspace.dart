@@ -190,8 +190,9 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
                 Text(
                   '$count',
                   style: const TextStyle(
+                    fontFamily: 'Outfit',
                     fontSize: 27,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: _ink,
                   ),
                 ),
@@ -302,9 +303,10 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
         const Text(
           'Applications directory',
           style: TextStyle(
+            fontFamily: 'Outfit',
             fontSize: 18,
             color: _ink,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 4),
@@ -410,9 +412,10 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
                 child: Text(
                   '${_showArchived ? 'Archived' : 'Active'} applications · ${rows.length}',
                   style: const TextStyle(
+                    fontFamily: 'Outfit',
                     fontSize: 17,
                     color: _ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -713,9 +716,10 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
             const Text(
               'Verification workflow',
               style: TextStyle(
+                fontFamily: 'Outfit',
                 fontSize: 18,
                 color: _ink,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 8),
@@ -777,7 +781,11 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
           children: [
             const Text(
               'Choose an application to inspect',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: TextStyle(
+                fontFamily: 'Outfit',
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 8),
             const Text('Open a record from the Applications section.'),
@@ -810,9 +818,10 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
                   Text(
                     app.name,
                     style: const TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 22,
                       color: _ink,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   _pill(app.status, _statusColor(app.status)),
@@ -1033,9 +1042,10 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
           const Text(
             'Review and archive activity',
             style: TextStyle(
+              fontFamily: 'Outfit',
               fontSize: 18,
               color: _ink,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 7),
@@ -1140,7 +1150,8 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
               const Text(
                 'Application analytics',
                 style: TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.w700,
                   color: _ink,
                   fontSize: 18,
                 ),
@@ -1241,8 +1252,9 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
         const Text(
           'Credential renewals — backend not configured',
           style: TextStyle(
+            fontFamily: 'Outfit',
             fontSize: 19,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: _ink,
           ),
         ),
@@ -1312,9 +1324,10 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
                     Text(
                       _sections[_section],
                       style: const TextStyle(
+                        fontFamily: 'Outfit',
                         color: Colors.white,
                         fontSize: 28,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -1354,8 +1367,9 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
                           selected: _section == i,
                           selectedColor: _mint,
                           labelStyle: TextStyle(
+                            fontFamily: 'Plus Jakarta Sans',
                             color: _section == i ? _forest : _muted,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                           onSelected: (_) => setState(() => _section = i),
                         ),

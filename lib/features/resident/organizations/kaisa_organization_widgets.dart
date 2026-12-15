@@ -52,10 +52,11 @@ class KaisaOrganizationHeading extends StatelessWidget {
       Text(
         title,
         style: TextStyle(
+          fontFamily: 'Outfit',
           color: Theme.of(context).colorScheme.onSurface,
           fontSize: MediaQuery.sizeOf(context).width < 600 ? 29 : 35,
           letterSpacing: -.7,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
         ),
       ),
       const SizedBox(height: 6),
@@ -117,8 +118,9 @@ class KaisaOrganizationHero extends StatelessWidget {
             Text(
               title,
               style: const TextStyle(
+                fontFamily: 'Outfit',
                 color: Colors.white,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 fontSize: 25,
                 height: 1.2,
               ),
@@ -314,7 +316,8 @@ class KaisaOrganizationEmpty extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.w700,
               color: Theme.of(context).colorScheme.onSurface,
               fontSize: 18,
             ),

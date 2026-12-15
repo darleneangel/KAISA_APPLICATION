@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KAISA Org Admin — Organization Profile &amp; Settings</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error-container": "#ffdad6",
+            "surface-tint": "#2c6a4a",
+            "on-secondary-container": "#6c4d00",
+            "on-tertiary-container": "#a1abbd",
+            "inverse-primary": "#95d4ad",
+            "on-primary-fixed-variant": "#0e5133",
+            "on-tertiary-fixed": "#121c2a",
+            "on-background": "#151c27",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#5d4200",
+            "primary-fixed-dim": "#95d4ad",
+            "on-surface-variant": "#404942",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#202a38",
+            "inverse-on-surface": "#ebf1ff",
+            "surface-container-high": "#e2e8f8",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#002111",
+            "outline-variant": "#c0c9c0",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "primary-container": "#00492c",
+            "primary": "#00301b",
+            "tertiary-container": "#36404f",
+            "secondary-fixed-dim": "#fdbc19",
+            "inverse-surface": "#2a313d",
+            "surface": "#f9f9ff",
+            "outline": "#707972",
+            "tertiary-fixed": "#d9e3f6",
+            "surface-variant": "#dce2f3",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#261900",
+            "surface-container-highest": "#dce2f3",
+            "secondary-container": "#fdbc19",
+            "secondary": "#7b5900",
+            "secondary-fixed": "#ffdea4",
+            "on-surface": "#151c27",
+            "background": "#f9f9ff",
+            "primary-fixed": "#b0f1c8",
+            "on-primary-container": "#79b892",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "surface-dim": "#d3daea",
+            "surface-bright": "#f9f9ff",
+            "surface-container": "#e7eefe",
+            "surface-container-low": "#f0f3ff",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-lg": "4rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin-sm": "1rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Outfit"],
+            "display-lg-mobile": ["Outfit"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-lg": ["Outfit"],
+            "headline-lg": ["Outfit"],
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Outfit"]
+          },
+          "fontSize": {
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-secondary-container selection:text-on-secondary-fixed">
+<!-- Persistent Left Sidebar (SideNavBar) -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container text-on-primary">
+<!-- Brand Header -->
+<div class="flex flex-col gap-5 overflow-y-auto sidebar-scroll pr-1">
+<div class="flex items-center gap-3 px-2 pt-1 pb-3 border-b border-on-primary/15">
+<div class="w-10 h-10 rounded-xl bg-secondary-container text-on-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="shield_with_heart" style="font-variation-settings: 'FILL' 1;">shield_with_heart</span>
+</div>
+<div class="min-w-0">
+<div class="font-headline-md text-headline-md font-bold text-on-primary leading-none tracking-tight">KAISA</div>
+<div class="font-label-sm text-label-sm text-on-primary-container mt-1 tracking-wide">ORGANIZATION PORTAL</div>
+</div>
+</div>
+<!-- Navigation Sections -->
+<nav aria-label="Organization Portal Navigation" class="flex flex-col gap-5">
+<!-- OVERVIEW -->
+<div class="flex flex-col gap-1">
+<div class="px-3 pb-1 font-label-sm text-label-sm text-on-primary-container tracking-wider">OVERVIEW</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Dashboard &amp; Analytics</span>
+</a>
+</div>
+<!-- PEOPLE MANAGEMENT -->
+<div class="flex flex-col gap-1">
+<div class="px-3 pb-1 font-label-sm text-label-sm text-on-primary-container tracking-wider">PEOPLE MANAGEMENT</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+<span>Members &amp; Requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="admin_panel_settings">admin_panel_settings</span>
+<span>Staff &amp; Permissions</span>
+</a>
+</div>
+<!-- COMMUNITY OPERATIONS -->
+<div class="flex flex-col gap-1">
+<div class="px-3 pb-1 font-label-sm text-label-sm text-on-primary-container tracking-wider">COMMUNITY OPERATIONS</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="event">event</span>
+<span>Events Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="qr_code_scanner">qr_code_scanner</span>
+<span>Attendance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="workspace_premium">workspace_premium</span>
+<span>E-Certificate Studio</span>
+</a>
+</div>
+<!-- INSIGHTS & GOVERNANCE -->
+<div class="flex flex-col gap-1">
+<div class="px-3 pb-1 font-label-sm text-label-sm text-on-primary-container tracking-wider">INSIGHTS &amp; GOVERNANCE</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="summarize">summarize</span>
+<span>Reports &amp; Exports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="history">history</span>
+<span>Audit Logs</span>
+</a>
+</div>
+<!-- ORGANIZATION -->
+<div class="flex flex-col gap-1">
+<div class="px-3 pb-1 font-label-sm text-label-sm text-on-primary-container tracking-wider">ORGANIZATION</div>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary font-bold bg-surface-tint transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="apartment" style="font-variation-settings: 'FILL' 1;">apartment</span>
+<span>Organization Profile</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="tune">tune</span>
+<span>Workspace Settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="manage_accounts">manage_accounts</span>
+<span>Account Settings</span>
+</a>
+</div>
+</nav>
+</div>
+<!-- Bottom Resident Portal Switch -->
+<div class="pt-3 border-t border-on-primary/15">
+<a class="flex items-center justify-between px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/90 bg-primary/40 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]" data-icon="swap_horiz">swap_horiz</span>
+<span>Resident Portal</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-primary-container" data-icon="open_in_new">open_in_new</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Shell -->
+<div class="pl-72 min-h-screen flex flex-col">
+<!-- Top Header Bar (TopNavBar) -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest border-b border-outline-variant">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined" data-icon="account_balance" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant tracking-wide">KAISA / ORGANIZATION ADMINISTRATION</div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">Organization Profile</h1>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-primary-container text-primary-container font-label-md text-label-md font-semibold hover:bg-primary-container/5 transition-colors" id="previewBtn" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="visibility">visibility</span>
+<span>View Public Preview</span>
+</button>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary transition-colors" id="saveProfileBtn" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="save">save</span>
+<span>Save Public Profile</span>
+</button>
+</div>
+</header>
+<!-- Page Canvas -->
+<main class="flex-1 px-8 py-8 max-w-[1280px] w-full mx-auto space-y-6">
+<!-- 1. Hero Profile Banner Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<!-- Cover Photograph -->
+<div class="relative h-52 w-full bg-primary-container">
+<img class="w-full h-full object-cover" data-alt="A bright, sunlit coastal civic park in Cavite City featuring lush green tropical trees, a clean paved waterfront promenade, and calm bay waters under a clear morning sky. The photography style is crisp, institutional, and welcoming, with natural daylight highlighting deep forest greens and warm golden sunlight accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGThUHxF4lMZUBRXIQCxoudA2LAs8es84t4mjVE-QfciodEZyFXkD7YLb3YxnWtlUda9Y14AR62a2PsiR5kERQG9lyF8UhPXRemXHDCkNYmQqoslvKd1ozzhtK1BuUdcRCbmnDuj5dT9r5Y2qVUv685moAecFmeVYP0aLdtaVjOF8wCBEX0S9RHoTkzJ4ZY8Lu9MqFXjVN36Ht7VN-X21PiVU3LtxYOTrmS83udNg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/70 via-primary/20 to-transparent"></div>
+<button class="absolute top-4 right-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container-lowest/95 text-on-surface font-label-sm text-label-sm border border-outline-variant hover:bg-surface-container-lowest transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="photo_camera">photo_camera</span>
+<span>Edit Cover</span>
+</button>
+</div>
+<!-- Organization Identity & Quick Stats -->
+<div class="px-6 pb-6">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 -mt-10 relative z-10">
+<div class="flex items-end gap-5">
+<div class="w-24 h-24 rounded-2xl bg-surface-container-lowest p-1.5 ring-4 ring-surface-container-lowest border border-outline-variant shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover rounded-xl" data-alt="A clean, modern geometric civic emblem logo for KAISA QA Organization featuring a stylized green leaf and golden sun shield on a crisp white background, rendered in flat minimalist vector style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuConbBTNYDd4vtpFWTsjFqsFaR2rbKcZgP3AU7M0wzSJglFc0GbsgCHLOMGAQUl-deyhXg72ebItXCLs02Dvcnja1FbMAaeKkaV3uSTVxsEkqjkCyg_WOUzjp-rbQ5EKpsKf6jZk4HjloBezi-N02_5JEJlHZ8KXQHesXWprpWHlttXQ7rNrKU32smeWt_6ZNTU_3tVGgiJI08J8bgl0JHgXXECU07IjZNYdSzC0KI"/>
+</div>
+<div class="pb-1">
+<div class="flex flex-wrap items-center gap-2.5">
+<h2 class="font-headline-lg text-headline-lg font-bold text-on-surface">KAISA QA Organization</h2>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+                    Community
+                  </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                    Published
+                  </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]" data-icon="verified" style="font-variation-settings: 'FILL' 1;">verified</span>
+                    Official Record
+                  </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                  Accredited Civic &amp; Community Organization • Cavite City LGU Directory
+                </p>
+</div>
+</div>
+<!-- Quick Stats Strip -->
+<div class="flex items-center gap-3 bg-surface-container-low border border-outline-variant rounded-xl px-4 py-2.5">
+<div class="flex items-center gap-2 pr-3 border-r border-outline-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container" data-icon="group">group</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">42</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Approved Members</span>
+</div>
+<div class="flex items-center gap-2 pr-3 border-r border-outline-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container" data-icon="event_available">event_available</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">10</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Events Hosted</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-secondary" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">4.8</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Avg Rating</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Two-Column Unified Layout -->
+<div class="grid grid-cols-12 gap-6 items-start">
+<!-- Left Column (8 cols — Core Profile & Branding) -->
+<div class="col-span-12 lg:col-span-8 space-y-6">
+<!-- General Information Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+<div class="flex items-center justify-between pb-4 mb-5 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary-container" data-icon="description">description</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">General Information</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Visible in Public Directory</span>
+</div>
+<div class="space-y-5">
+<!-- About the Organization -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold" for="aboutInput">About the Organization</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="aboutCounter">58 / 500</span>
+</div>
+<textarea class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="aboutInput" maxlength="500" rows="3">A temporary organization used for testing KAISA features.</textarea>
+</div>
+<!-- Public Mission -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold" for="missionInput">Public Mission</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="missionCounter">89 / 400</span>
+</div>
+<textarea class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="missionInput" maxlength="400" rows="3">Test the organization dashboard, QR attendance, memberships, invitations, and analytics.</textarea>
+</div>
+<!-- Vision (Optional) -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="font-label-md text-label-md text-on-surface font-semibold" for="visionInput">
+                    Vision <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(Optional)</span>
+</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="visionCounter">0 / 400</span>
+</div>
+<textarea class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:ring-0" id="visionInput" maxlength="400" placeholder="Share your organization's long-term civic vision for Cavite City..." rows="2"></textarea>
+</div>
+</div>
+</section>
+<!-- Contact & Office Details Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+<div class="flex items-center justify-between pb-4 mb-5 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary-container" data-icon="contact_mail">contact_mail</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Contact &amp; Office Details</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Resident Inquiry Channels</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+<!-- Public Contact Email -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface font-semibold mb-1.5" for="emailInput">Public Contact Email</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" data-icon="mail">mail</span>
+<input class="w-full h-11 rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="emailInput" type="email" value="angel.lustre2005@gmail.com"/>
+</div>
+</div>
+<!-- Public Office Location -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface font-semibold mb-1.5" for="locationInput">Public Office Location</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" data-icon="location_on">location_on</span>
+<input class="w-full h-11 rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="locationInput" type="text" value="KAISA Testing Venue"/>
+</div>
+</div>
+<!-- Office Hours -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface font-semibold mb-1.5" for="hoursInput">Office Hours</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" data-icon="schedule">schedule</span>
+<input class="w-full h-11 rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="hoursInput" type="text" value="Mon–Fri, 8:00 AM – 5:00 PM"/>
+</div>
+</div>
+<!-- Website (HTTPS) -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface font-semibold mb-1.5" for="websiteInput">Website (HTTPS)</label>
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" data-icon="language">language</span>
+<input class="w-full h-11 rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="websiteInput" type="url" value="https://kaisa.cavitecity.gov.ph"/>
+</div>
+</div>
+</div>
+</section>
+<!-- Branding & Media Gallery Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+<div class="flex items-center justify-between pb-4 mb-5 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary-container" data-icon="perm_media">perm_media</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Branding &amp; Media Gallery</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">PNG, JPG up to 5MB</span>
+</div>
+<div class="space-y-6">
+<!-- Organization Logo Uploader -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-surface-container-low border border-outline-variant">
+<div class="flex items-center gap-4">
+<div class="w-16 h-16 rounded-xl bg-surface-container-lowest border border-outline-variant p-1 shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover rounded-lg" data-alt="A clean, modern geometric civic emblem logo for KAISA QA Organization featuring a stylized green leaf and golden sun shield on a crisp white background, rendered in flat minimalist vector style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDqFtXhplx1axWoveFLgoz-W9ChYdGWtuUQLQCqm63KceD1du7lG88Bff7o3mfapGQmqqb3VnJRj1Rc8v8Xxd3F4mWG1JS-_KKjwAEjHT-TatsTG3getzSR0yffsCvEmB6RgWE5QiGxH7q-1-JtZwudixZMsRdkF6Zos6hN7xPvlUh7vTTi5lZdzL4H3xXqejmEOFsauvQWNuixGw-jeIURX2oMz3HS8e2ZZ2IWIig"/>
+</div>
+<div>
+<div class="font-label-md text-label-md font-semibold text-on-surface">Organization Logo</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Recommended 512×512px square emblem.</p>
+</div>
+</div>
+<div class="flex items-center gap-2.5">
+<button class="px-3.5 py-2 rounded-lg border border-primary-container text-primary-container font-label-sm text-label-sm hover:bg-primary-container/5 transition-colors" type="button">
+                    Replace
+                  </button>
+<button class="px-3.5 py-2 rounded-lg border border-outline-variant text-error font-label-sm text-label-sm hover:bg-error-container/40 transition-colors" type="button">
+                    Remove
+                  </button>
+</div>
+</div>
+<!-- Photo Gallery (2/6) -->
+<div>
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Photo Gallery (2/6)</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showcase community activities &amp; events</span>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+<!-- Uploaded Photo 1 -->
+<div class="group relative aspect-[4/3] rounded-xl overflow-hidden border border-outline-variant bg-surface-container-low">
+<img class="w-full h-full object-cover" data-alt="Community volunteers in green civic shirts organizing relief and educational supplies inside a bright, modern Cavite City community hall. Warm natural daylight illuminates the collaborative scene, reflecting institutional trust and civic engagement." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNblx-BnsCLdvFGCRZSuFHkYWXSt4R5-UbDu7cGnHosWWz_L2KRTQAiJk76Rsnj3WQRh3kYxI_VObb7kjAzsR0qq4Ko9v_3Fy2rlK-SVBZi086LQztP0Sz_FX8P4zYWISKR94Z9W4mwAakWVPIBESUx_oVBD8Hy-NislCucqE-fArVhAtH8mgSuMWq4OufJ3j8Zh8gVxdFJN9w9B8AQkWhBJNSYfUlTEOdSt7lji4"/>
+<button aria-label="Remove photo" class="opacity-0 group-hover:opacity-100 absolute top-2 right-2 w-7 h-7 rounded-full bg-surface-container-lowest/90 text-error flex items-center justify-center border border-outline-variant transition-opacity" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Uploaded Photo 2 -->
+<div class="group relative aspect-[4/3] rounded-xl overflow-hidden border border-outline-variant bg-surface-container-low">
+<img class="w-full h-full object-cover" data-alt="A coastal tree-planting and clean-up drive along Cavite City bayfront with local residents and youth leaders working together under a clear morning sky, featuring lush greenery and bright natural light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuATO5VIgNFabA9P6av02sUBeWULtTTRfvg4U1j9T7LfnQl5WhuGHPBiQlSDikrrRldqWOAa6v4nBcC4RD0n8749SgGL2ziVo9k8RNe9NPtQeMDXsu3Nbf4Oq6AFG2tzwB56TWmVPKsvqOZMahvhlA-cSnFXvZjMBVy2XIWl_0br-N9Ai1MsaLsM_UJLY0ygfOy98mx6YrcTzbyINIIjioGuEF0nEZCAXX3A7o8AR1c"/>
+<button aria-label="Remove photo" class="opacity-0 group-hover:opacity-100 absolute top-2 right-2 w-7 h-7 rounded-full bg-surface-container-lowest/90 text-error flex items-center justify-center border border-outline-variant transition-opacity" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- 4 Dashed Add Photo Slots -->
+<button class="aspect-[4/3] rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low/50 hover:border-primary-container hover:bg-primary-fixed/20 flex flex-col items-center justify-center gap-1.5 text-on-surface-variant hover:text-primary-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[24px]" data-icon="add_photo_alternate">add_photo_alternate</span>
+<span class="font-label-sm text-label-sm">+ Add Photo</span>
+</button>
+<button class="aspect-[4/3] rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low/50 hover:border-primary-container hover:bg-primary-fixed/20 flex flex-col items-center justify-center gap-1.5 text-on-surface-variant hover:text-primary-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[24px]" data-icon="add_photo_alternate">add_photo_alternate</span>
+<span class="font-label-sm text-label-sm">+ Add Photo</span>
+</button>
+<button class="aspect-[4/3] rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low/50 hover:border-primary-container hover:bg-primary-fixed/20 flex flex-col items-center justify-center gap-1.5 text-on-surface-variant hover:text-primary-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[24px]" data-icon="add_photo_alternate">add_photo_alternate</span>
+<span class="font-label-sm text-label-sm">+ Add Photo</span>
+</button>
+<button class="aspect-[4/3] rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low/50 hover:border-primary-container hover:bg-primary-fixed/20 flex flex-col items-center justify-center gap-1.5 text-on-surface-variant hover:text-primary-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[24px]" data-icon="add_photo_alternate">add_photo_alternate</span>
+<span class="font-label-sm text-label-sm">+ Add Photo</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- SDG Alignment Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+<div class="flex items-center justify-between pb-4 mb-5 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary-container" data-icon="public">public</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">SDG Alignment</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Select UN Sustainable Development Goals</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="sdgGrid">
+<!-- SDG 1 -->
+<button class="sdg-toggle flex items-center justify-between p-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container transition-all text-left" data-sdg="1. No Poverty" type="button">
+<div class="flex items-center gap-2.5">
+<span class="w-7 h-7 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center justify-center shrink-0">1</span>
+<span class="font-label-md text-label-md">No Poverty</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline-variant sdg-check" data-icon="check_circle">check_circle</span>
+</button>
+<!-- SDG 2 -->
+<button class="sdg-toggle flex items-center justify-between p-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container transition-all text-left" data-sdg="2. Zero Hunger" type="button">
+<div class="flex items-center gap-2.5">
+<span class="w-7 h-7 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center justify-center shrink-0">2</span>
+<span class="font-label-md text-label-md">Zero Hunger</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline-variant sdg-check" data-icon="check_circle">check_circle</span>
+</button>
+<!-- SDG 3 (Selected) -->
+<button class="sdg-toggle flex items-center justify-between p-3 rounded-xl border-2 border-primary-container bg-primary-fixed/30 text-on-primary-fixed transition-all text-left" data-sdg="3. Good Health &amp; Well-being" data-selected="true" type="button">
+<div class="flex items-center gap-2.5">
+<span class="w-7 h-7 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm flex items-center justify-center shrink-0">3</span>
+<span class="font-label-md text-label-md font-semibold">Good Health</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-primary-container sdg-check" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<!-- SDG 4 -->
+<button class="sdg-toggle flex items-center justify-between p-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container transition-all text-left" data-sdg="4. Quality Education" type="button">
+<div class="flex items-center gap-2.5">
+<span class="w-7 h-7 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center justify-center shrink-0">4</span>
+<span class="font-label-md text-label-md">Quality Education</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline-variant sdg-check" data-icon="check_circle">check_circle</span>
+</button>
+<!-- SDG 11 (Selected) -->
+<button class="sdg-toggle flex items-center justify-between p-3 rounded-xl border-2 border-primary-container bg-primary-fixed/30 text-on-primary-fixed transition-all text-left" data-sdg="11. Sustainable Cities" data-selected="true" type="button">
+<div class="flex items-center gap-2.5">
+<span class="w-7 h-7 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm flex items-center justify-center shrink-0">11</span>
+<span class="font-label-md text-label-md font-semibold">Sustainable Cities</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-primary-container sdg-check" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<!-- SDG 13 -->
+<button class="sdg-toggle flex items-center justify-between p-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container transition-all text-left" data-sdg="13. Climate Action" type="button">
+<div class="flex items-center gap-2.5">
+<span class="w-7 h-7 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center justify-center shrink-0">13</span>
+<span class="font-label-md text-label-md">Climate Action</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline-variant sdg-check" data-icon="check_circle">check_circle</span>
+</button>
+<!-- SDG 17 (Selected) -->
+<button class="sdg-toggle flex items-center justify-between p-3 rounded-xl border-2 border-primary-container bg-primary-fixed/30 text-on-primary-fixed transition-all text-left" data-sdg="17. Partnerships" data-selected="true" type="button">
+<div class="flex items-center gap-2.5">
+<span class="w-7 h-7 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm flex items-center justify-center shrink-0">17</span>
+<span class="font-label-md text-label-md font-semibold">Partnerships</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-primary-container sdg-check" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+</div>
+</section>
+</div>
+<!-- Right Column (4 cols — Live Public Preview & Quick Status) -->
+<aside class="col-span-12 lg:col-span-4 space-y-6 lg:sticky lg:top-24">
+<!-- Live Public Preview Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-5 py-3.5 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary-container" data-icon="preview">preview</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">Live Public Preview</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm" id="syncStatusPill">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                All changes synced
+              </span>
+</div>
+<!-- Mini Directory Card Preview -->
+<div class="p-5">
+<div class="border border-outline-variant rounded-xl overflow-hidden bg-surface-container-lowest">
+<div class="h-24 bg-primary-container relative">
+<img class="w-full h-full object-cover" data-alt="A bright, sunlit coastal civic park in Cavite City featuring lush green tropical trees, a clean paved waterfront promenade, and calm bay waters under a clear morning sky. The photography style is crisp, institutional, and welcoming, with natural daylight highlighting deep forest greens and warm golden sunlight accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCnxNABJvxbsiNaTUXuZjXsvxNxYi0077zYxtmS-E7x_9coUAI_gM5QWdRP7HR_hc2VTthe4j-OSEsP9BzBvrY1ABtKmle39psyxvbFfVMRVJSfUyTj0RBMAvquEbyJGNQyDuk1hgfjL2Jjs3kwxT4S5X3-N2B76ARTsQCxI0EdpJ133GgffjM4cDTZqsooaHKliJ5HaIt23RZxet8o7502lT_VRrBpvgxn9-ooZr0"/>
+</div>
+<div class="px-4 pb-4">
+<div class="flex items-end gap-3 -mt-6 relative z-10 mb-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container-lowest p-1 border border-outline-variant shrink-0">
+<img class="w-full h-full object-cover rounded-lg" data-alt="A clean, modern geometric civic emblem logo for KAISA QA Organization featuring a stylized green leaf and golden sun shield on a crisp white background, rendered in flat minimalist vector style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJBz8pyE0k03OyIp_3m8nAr58T33kvOiQ-tqUamR-EMuzS6b5q9BJNflNKZxleBVKl3epzVFoRxy_XCMHMM3zmecGKkL7NdFqRwzfYV7ZAhoY5KBRlM4z4alAD5XkBbEGGANnVWJ-MdHeSnF07rxf8MHhANGuGxepOEafpp66pECoInJKR_t1QJuYPfjgmj0WZn6WQgvqgnb02EcrSimgI9-bDz1SvaymYbmYhj5s"/>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1">
+<span class="font-label-md text-label-md font-bold text-on-surface truncate">KAISA QA Organization</span>
+<span class="material-symbols-outlined text-[16px] text-primary-container shrink-0" data-icon="verified" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Community • 42 Members</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-3 mb-3" id="previewMission">
+                    Test the organization dashboard, QR attendance, memberships, invitations, and analytics.
+                  </p>
+<div class="space-y-1.5 mb-4 font-body-sm text-body-sm text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[15px] text-primary-container" data-icon="location_on">location_on</span>
+<span class="truncate" id="previewLocation">KAISA Testing Venue</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[15px] text-primary-container" data-icon="mail">mail</span>
+<span class="truncate" id="previewEmail">angel.lustre2005@gmail.com</span>
+</div>
+</div>
+<!-- Selected SDG Tags -->
+<div class="flex flex-wrap gap-1.5 mb-4" id="previewSdgs">
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">SDG 3</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">SDG 11</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">SDG 17</span>
+</div>
+<button class="w-full py-2 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold" type="button">
+                    Join Organization
+                  </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Official Record & Governance Card -->
+<section class="bg-surface-container-lowest border border-outline-variant border-l-4 border-l-primary-container rounded-xl p-5">
+<div class="flex items-center gap-2 mb-3">
+<span class="material-symbols-outlined text-[20px] text-primary-container" data-icon="gavel">gavel</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Official Record &amp; Governance</h3>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">
+              Official registration remains with Community Affairs. Core accreditation fields are locked by the LGU Administrator.
+            </p>
+<div class="space-y-2.5 pt-3 border-t border-outline-variant font-body-sm text-body-sm">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Accreditation ID</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">LGU-CAV-2025-042</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Registry Status</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">Active</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Last Updated</span>
+<span class="font-label-md text-label-md text-on-surface">Today, 10:24 AM</span>
+</div>
+</div>
+</section>
+</aside>
+</div>
+</main>
+</div>
+<script>
+    (function () {
+      const aboutInput = document.getElementById('aboutInput');
+      const missionInput = document.getElementById('missionInput');
+      const visionInput = document.getElementById('visionInput');
+      const emailInput = document.getElementById('emailInput');
+      const locationInput = document.getElementById('locationInput');
+
+      const aboutCounter = document.getElementById('aboutCounter');
+      const missionCounter = document.getElementById('missionCounter');
+      const visionCounter = document.getElementById('visionCounter');
+
+      const previewMission = document.getElementById('previewMission');
+      const previewEmail = document.getElementById('previewEmail');
+      const previewLocation = document.getElementById('previewLocation');
+      const previewSdgs = document.getElementById('previewSdgs');
+      const syncStatusPill = document.getElementById('syncStatusPill');
+      const saveProfileBtn = document.getElementById('saveProfileBtn');
+
+      function markUnsaved() {
+        syncStatusPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm';
+        syncStatusPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>Unsaved changes';
+      }
+
+      function markSaved() {
+        syncStatusPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm';
+        syncStatusPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>All changes synced';
+      }
+
+      function bindCounter(input, counter, max) {
+        input.addEventListener('input', () => {
+          counter.textContent = `${input.value.length} / ${max}`;
+          markUnsaved();
+        });
+      }
+
+      bindCounter(aboutInput, aboutCounter, 500);
+      bindCounter(missionInput, missionCounter, 400);
+      bindCounter(visionInput, visionCounter, 400);
+
+      missionInput.addEventListener('input', () => {
+        previewMission.textContent = missionInput.value || 'No mission statement provided yet.';
+      });
+      emailInput.addEventListener('input', () => {
+        previewEmail.textContent = emailInput.value;
+        markUnsaved();
+      });
+      locationInput.addEventListener('input', () => {
+        previewLocation.textContent = locationInput.value;
+        markUnsaved();
+      });
+
+      // SDG Toggle Logic
+      const sdgButtons = document.querySelectorAll('.sdg-toggle');
+      function refreshPreviewSdgs() {
+        previewSdgs.innerHTML = '';
+        sdgButtons.forEach((btn) => {
+          if (btn.dataset.selected === 'true') {
+            const num = btn.dataset.sdg.split('.')[0];
+            const tag = document.createElement('span');
+            tag.className = 'px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm';
+            tag.textContent = `SDG ${num}`;
+            previewSdgs.appendChild(tag);
+          }
+        });
+      }
+
+      sdgButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const isSelected = btn.dataset.selected === 'true';
+          const numBadge = btn.querySelector('span:first-child');
+          const labelSpan = btn.querySelector('span:nth-child(2)');
+          const checkIcon = btn.querySelector('.sdg-check');
+
+          if (isSelected) {
+            btn.dataset.selected = 'false';
+            btn.className = 'sdg-toggle flex items-center justify-between p-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary-container transition-all text-left';
+            numBadge.className = 'w-7 h-7 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm flex items-center justify-center shrink-0';
+            labelSpan.classList.remove('font-semibold');
+            checkIcon.className = 'material-symbols-outlined text-[18px] text-outline-variant sdg-check';
+            checkIcon.style.fontVariationSettings = "'FILL' 0";
+          } else {
+            btn.dataset.selected = 'true';
+            btn.className = 'sdg-toggle flex items-center justify-between p-3 rounded-xl border-2 border-primary-container bg-primary-fixed/30 text-on-primary-fixed transition-all text-left';
+            numBadge.className = 'w-7 h-7 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm flex items-center justify-center shrink-0';
+            labelSpan.classList.add('font-semibold');
+            checkIcon.className = 'material-symbols-outlined text-[18px] text-primary-container sdg-check';
+            checkIcon.style.fontVariationSettings = "'FILL' 1";
+          }
+          refreshPreviewSdgs();
+          markUnsaved();
+        });
+      });
+
+      saveProfileBtn.addEventListener('click', () => {
+        markSaved();
+      });
+    })();
+  </script>
+</body></html>

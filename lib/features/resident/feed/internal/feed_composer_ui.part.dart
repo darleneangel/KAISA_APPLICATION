@@ -34,8 +34,10 @@ mixin _FeedComposerUi on _FeedStateCore {
                           : 'Verify your account to join the conversation',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        textStyle: TextStyle(fontSize: 14, color: _muted),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        color: _muted,
                       ),
                     ),
                   ),
@@ -131,12 +133,11 @@ mixin _FeedComposerUi on _FeedStateCore {
                       author,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        textStyle: TextStyle(
-                          color: _forest,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                        ),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: _forest,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 7),
@@ -144,12 +145,11 @@ mixin _FeedComposerUi on _FeedStateCore {
                       excerpt,
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        textStyle: TextStyle(
-                          color: _ink,
-                          height: 1.4,
-                          fontSize: 13,
-                        ),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: _ink,
+                        height: 1.4,
+                        fontSize: 13,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -158,12 +158,11 @@ mixin _FeedComposerUi on _FeedStateCore {
                       children: [
                         Text(
                           'See announcements',
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(
-                              color: _forest,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: _forest,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         SizedBox(width: 6),

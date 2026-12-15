@@ -159,9 +159,10 @@ class _PublicResidentProfilePageState extends State<PublicResidentProfilePage> {
                         Text(
                           name,
                           style: const TextStyle(
+                            fontFamily: 'Inter',
                             color: Colors.white,
                             fontSize: 25,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 6),

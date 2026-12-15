@@ -425,7 +425,7 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                         if (!tiny)
                           Text(
                             'CAVITE CITY',
-                            style: KaisaTypography.body(
+                            style: KaisaTypography.control(
                               TextStyle(
                                 color: Theme.of(
                                   context,
@@ -451,7 +451,7 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                     icon: const Icon(Icons.search_rounded, size: 18),
                     label: Text(
                       'Search KAISA',
-                      style: KaisaTypography.body(
+                      style: KaisaTypography.control(
                         const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,

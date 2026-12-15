@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/services/database_reconciler.dart';
 import '../../../shared/models/organization_membership_model.dart';
 import '../../../shared/repositories/membership_intake_repository.dart';
 import '../../../shared/repositories/organization_membership_repository.dart';
@@ -79,6 +80,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
   final intakeRepository = const MembershipIntakeRepository();
   final searchController = TextEditingController();
   late Future<List<_MemberRecord>> _recordsFuture;
+  DatabaseReconciler? _reconciler;
   _Workspace workspace = _Workspace.requests;
   _HistoryFilter historyFilter = _HistoryFilter.all;
   _Sort sort = _Sort.recent;
@@ -89,6 +91,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
   void initState() {
     super.initState();
     _recordsFuture = _loadRecords();
+    _subscribe();
   }
 
   @override
@@ -101,7 +104,37 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
       sort = _Sort.recent;
       page = 0;
       _recordsFuture = _loadRecords();
+      _subscribe();
     }
+  }
+
+  void _subscribe() {
+    _reconciler?.dispose();
+    final id = widget.organizationId.trim();
+    if (id.isEmpty) return;
+    _reconciler = DatabaseReconciler(
+      client: Supabase.instance.client,
+      tables: {
+        'kaisa_organization_memberships': PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'organization_id',
+          value: id,
+        ),
+      },
+      refresh: () async {
+        if (reviewing || editing || exporting) return;
+        final next = _loadRecords();
+        try {
+          await next;
+        } catch (_) {
+          /* FutureBuilder displays the failed fetch. */
+        }
+        if (mounted && widget.organizationId.trim() == id) {
+          setState(() => _recordsFuture = next);
+        }
+      },
+      visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+    );
   }
 
   Future<List<_MemberRecord>> _loadRecords() async {
@@ -126,6 +159,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
 
   @override
   void dispose() {
+    _reconciler?.dispose();
     searchController.dispose();
     super.dispose();
   }

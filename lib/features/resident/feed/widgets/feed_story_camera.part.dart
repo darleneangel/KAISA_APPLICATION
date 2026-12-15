@@ -120,8 +120,9 @@ class _StoryCameraScreenState extends State<_StoryCameraScreen>
                         child: Text(
                           _error!,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: Colors.white,
                           ),
                         ),
                       )
@@ -164,8 +165,10 @@ class _StoryCameraScreenState extends State<_StoryCameraScreen>
                     onPressed: () => Navigator.pop(context),
                     child: Text(
                       'Cancel',
-                      style: GoogleFonts.inter(
-                        textStyle: TextStyle(color: Colors.white),
+                      style: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
+                        color: Colors.white,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 const _localBuild = bool.fromEnvironment('KAISA_ENABLE_LOCAL_IDENTITY_LAB');
 bool get localIdentityLabEnabled =>
+    !kReleaseMode &&
     _localBuild &&
     (!kIsWeb || const {'127.0.0.1', 'localhost'}.contains(Uri.base.host));
 

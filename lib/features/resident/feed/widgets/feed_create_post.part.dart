@@ -155,20 +155,17 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
       children: [
         Text(
           title,
-          style: GoogleFonts.plusJakartaSans(
-            textStyle: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: _forest,
-            ),
+          style: TextStyle(
+            fontFamily: 'Outfit',
+            fontSize: 15,
+            color: _forest,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 5),
         Text(
           '${selected.length} selected • Choose at least one',
-          style: GoogleFonts.inter(
-            textStyle: TextStyle(fontSize: 12, color: _muted),
-          ),
+          style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: _muted),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -181,11 +178,11 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                 selected: selected.contains(option),
                 selectedColor: _soft,
                 checkmarkColor: _forest,
-                labelStyle: GoogleFonts.inter(
-                  textStyle: TextStyle(
-                    fontSize: 12,
-                    color: selected.contains(option) ? _forest : _muted,
-                  ),
+                labelStyle: TextStyle(
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: 12,
+                  color: selected.contains(option) ? _forest : _muted,
+                  fontWeight: FontWeight.w500,
                 ),
                 onSelected: busy
                     ? null
@@ -239,24 +236,22 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                     children: [
                       Text(
                         'NEW COMMUNITY POST',
-                        style: GoogleFonts.inter(
-                          textStyle: TextStyle(
-                            color: _green,
-                            fontSize: 10,
-                            letterSpacing: 1.2,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          color: _green,
+                          fontSize: 10,
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       SizedBox(height: 2),
                       Text(
                         'Share an update',
-                        style: GoogleFonts.inter(
-                          textStyle: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            color: _forest,
-                          ),
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          fontSize: 22,
+                          color: _forest,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -272,20 +267,21 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
             const SizedBox(height: 14),
             Text(
               'Keep your neighbors informed, connected, and inspired.',
-              style: GoogleFonts.inter(
-                textStyle: TextStyle(color: _muted, fontSize: 13),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: _muted,
+                fontSize: 13,
               ),
             ),
             const SizedBox(height: 22),
             Text(
               'CATEGORY',
-              style: GoogleFonts.inter(
-                textStyle: TextStyle(
-                  color: _forest,
-                  letterSpacing: 1,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11,
-                ),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: _forest,
+                letterSpacing: 1,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 7),
@@ -315,13 +311,12 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
             const SizedBox(height: 15),
             Text(
               'WHO CAN SEE THIS?',
-              style: GoogleFonts.inter(
-                textStyle: TextStyle(
-                  color: _forest,
-                  letterSpacing: 1,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11,
-                ),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: _forest,
+                letterSpacing: 1,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 7),
@@ -364,21 +359,22 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
                 padding: EdgeInsets.symmetric(vertical: 9),
                 child: Text(
                   'Photos are currently available for public posts only.',
-                  style: GoogleFonts.inter(
-                    textStyle: TextStyle(fontSize: 12, color: _muted),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    color: _muted,
                   ),
                 ),
               ),
             const SizedBox(height: 17),
             Text(
               'YOUR MESSAGE',
-              style: GoogleFonts.inter(
-                textStyle: TextStyle(
-                  color: _forest,
-                  letterSpacing: 1,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11,
-                ),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: _forest,
+                letterSpacing: 1,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 7),
@@ -390,8 +386,10 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
               maxLength: 2000,
               decoration: InputDecoration(
                 hintText: 'What would you like to share with your community?',
-                hintStyle: GoogleFonts.inter(
-                  textStyle: TextStyle(color: _muted, fontSize: 14),
+                hintStyle: TextStyle(
+                  fontFamily: 'Inter',
+                  color: _muted,
+                  fontSize: 14,
                 ),
                 filled: true,
                 fillColor: Colors.white,
@@ -412,8 +410,10 @@ class _CreatePostSheetState extends State<_CreatePostSheet> {
             const SizedBox(height: 12),
             Text(
               'Help residents discover your post by choosing relevant topics and skills.',
-              style: GoogleFonts.inter(
-                textStyle: TextStyle(color: _muted, fontSize: 13),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: _muted,
+                fontSize: 13,
               ),
             ),
             const SizedBox(height: 14),

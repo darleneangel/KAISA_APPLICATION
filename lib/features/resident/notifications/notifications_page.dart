@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/services/database_reconciler.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/organization/kaisa_organization_access.dart';
 import '../widgets/kaisa_resident_design.dart';
@@ -19,10 +21,36 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool _loading = true, _busy = false, _more = true, _unreadOnly = false;
   int _generation = 0;
   int? _unread;
+  DatabaseReconciler? _sync;
+
   @override
   void initState() {
     super.initState();
     _load();
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user != null) {
+      _sync = DatabaseReconciler(
+        client: client,
+        tables: {
+          'kaisa_notifications': PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'recipient_id',
+            value: user.id,
+          ),
+        },
+        refresh: () async {
+          await _load();
+        },
+        visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _sync?.dispose();
+    super.dispose();
   }
 
   Future<void> _load({bool append = false}) async {

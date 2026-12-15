@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'dart:ui' show FontFeature;
+
+import '../../../core/theme/app_theme.dart';
 
 /// One source of truth for shared resident-page styling.
 abstract final class KaisaResidentDesign {
@@ -97,46 +98,53 @@ class KaisaResidentSectionHeading extends StatelessWidget {
 
 abstract final class KaisaTypography {
   static TextStyle heading(TextStyle style) => style.copyWith(
-    fontFamily: GoogleFonts.outfit(
-      fontWeight: style.fontWeight ?? FontWeight.w600,
-    ).fontFamily,
-    fontWeight: style.fontWeight ?? FontWeight.w600,
+    fontFamily: AppTheme.headingFont,
+    fontWeight: (style.fontWeight?.value ?? 600) >= 700
+        ? FontWeight.w700
+        : FontWeight.w600,
   );
+
+  static TextStyle control(TextStyle style) => style.copyWith(
+    fontFamily: AppTheme.controlFont,
+    fontWeight: (style.fontWeight?.value ?? 500) >= 600
+        ? FontWeight.w600
+        : FontWeight.w500,
+  );
+
   static TextStyle body(TextStyle style) => style.copyWith(
-    fontFamily: GoogleFonts.plusJakartaSans(
-      fontWeight: style.fontWeight ?? FontWeight.w400,
-    ).fontFamily,
+    fontFamily: AppTheme.bodyFont,
     fontWeight: style.fontWeight ?? FontWeight.w400,
   );
-  static TextStyle data(TextStyle style) => style.copyWith(
-    fontFamily: GoogleFonts.inter(
-      fontWeight: style.fontWeight ?? FontWeight.w400,
-    ).fontFamily,
-    fontWeight: style.fontWeight ?? FontWeight.w400,
-    fontFeatures: const [FontFeature.tabularFigures()],
-  );
+
+  static TextStyle data(TextStyle style) =>
+      body(style).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+  static TextStyle metric(TextStyle style) => heading(
+    style,
+  ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
   static ThemeData homeTheme(BuildContext context) {
     final base = Theme.of(context);
-    final ui = base.textTheme.apply(
-      fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-    );
+    final ui = base.textTheme;
     TextStyle heading(TextStyle? original, double size, FontWeight weight) =>
         (original ?? const TextStyle()).copyWith(
-          fontFamily: GoogleFonts.outfit(fontWeight: weight).fontFamily,
+          fontFamily: AppTheme.headingFont,
           fontSize: size,
           fontWeight: weight,
           height: 1.2,
           letterSpacing: -.25,
         );
-    TextStyle body(TextStyle? original, double size, FontWeight weight) =>
-        (original ?? const TextStyle()).copyWith(
-          fontFamily: GoogleFonts.plusJakartaSans(
-            fontWeight: weight,
-          ).fontFamily,
-          fontSize: size,
-          fontWeight: weight,
-          height: 1.5,
-        );
+    TextStyle body(
+      TextStyle? original,
+      double size,
+      FontWeight weight, {
+      String family = AppTheme.bodyFont,
+    }) => (original ?? const TextStyle()).copyWith(
+      fontFamily: family,
+      fontSize: size,
+      fontWeight: weight,
+      height: 1.5,
+    );
     final residentText = ui.copyWith(
       displayLarge: heading(ui.displayLarge, 48, FontWeight.w700),
       displayMedium: heading(ui.displayMedium, 36, FontWeight.w700),
@@ -145,28 +153,39 @@ abstract final class KaisaTypography {
       headlineMedium: heading(ui.headlineMedium, 24, FontWeight.w600),
       headlineSmall: heading(ui.headlineSmall, 20, FontWeight.w600),
       titleLarge: heading(ui.titleLarge, 20, FontWeight.w600),
-      titleMedium: heading(ui.titleMedium, 16, FontWeight.w600),
-      titleSmall: heading(ui.titleSmall, 14, FontWeight.w600),
+      titleMedium: body(ui.titleMedium, 16, FontWeight.w600),
+      titleSmall: body(ui.titleSmall, 14, FontWeight.w600),
       bodyLarge: body(ui.bodyLarge, 16, FontWeight.w400),
       bodyMedium: body(ui.bodyMedium, 14, FontWeight.w400),
       bodySmall: body(ui.bodySmall, 12, FontWeight.w400),
-      labelLarge: body(ui.labelLarge, 14, FontWeight.w600),
-      labelMedium: body(ui.labelMedium, 12, FontWeight.w500),
-      labelSmall: body(ui.labelSmall, 11, FontWeight.w600),
+      labelLarge: body(
+        ui.labelLarge,
+        14,
+        FontWeight.w600,
+        family: AppTheme.controlFont,
+      ),
+      labelMedium: body(
+        ui.labelMedium,
+        12,
+        FontWeight.w500,
+        family: AppTheme.controlFont,
+      ),
+      labelSmall: body(
+        ui.labelSmall,
+        11,
+        FontWeight.w600,
+        family: AppTheme.controlFont,
+      ),
     );
     return base.copyWith(
       textTheme: residentText,
-      primaryTextTheme: base.primaryTextTheme.apply(
-        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-      ),
+      primaryTextTheme: AppTheme.applyTypography(base.primaryTextTheme),
     );
   }
 
   static ThemeData theme(BuildContext context) {
     final base = Theme.of(context);
-    final ui = base.textTheme.apply(
-      fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-    );
+    final ui = base.textTheme;
     TextStyle h(TextStyle? s) =>
         heading(s ?? const TextStyle(fontWeight: FontWeight.w600));
     TextStyle b(TextStyle? s) => body(s ?? const TextStyle());
@@ -179,18 +198,16 @@ abstract final class KaisaTypography {
         headlineMedium: h(ui.headlineMedium),
         headlineSmall: h(ui.headlineSmall),
         titleLarge: h(ui.titleLarge),
-        titleMedium: h(ui.titleMedium),
-        titleSmall: h(ui.titleSmall),
+        titleMedium: b(ui.titleMedium),
+        titleSmall: b(ui.titleSmall),
         bodyLarge: b(ui.bodyLarge),
         bodyMedium: b(ui.bodyMedium),
         bodySmall: b(ui.bodySmall),
-        labelLarge: b(ui.labelLarge),
-        labelMedium: b(ui.labelMedium),
-        labelSmall: b(ui.labelSmall),
+        labelLarge: control(ui.labelLarge ?? const TextStyle()),
+        labelMedium: control(ui.labelMedium ?? const TextStyle()),
+        labelSmall: control(ui.labelSmall ?? const TextStyle()),
       ),
-      primaryTextTheme: base.primaryTextTheme.apply(
-        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-      ),
+      primaryTextTheme: AppTheme.applyTypography(base.primaryTextTheme),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/database_reconciler.dart';
 import '../../../core/theme/kaisa_responsive_layout.dart';
 import '../events/kaisa_events_repository.dart';
 import '../widgets/kaisa_account_refresh.dart';
@@ -28,16 +29,39 @@ class ResidentHomePage extends StatefulWidget {
 
 class _ResidentHomePageState extends State<ResidentHomePage> {
   late Future<ResidentHomeData?> _dashboard;
+  DatabaseReconciler? _reconciler;
 
   @override
   void initState() {
     super.initState();
     _dashboard = _load();
     kaisaAccountRefresh.addListener(_refresh);
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser?.id;
+    if (user != null) {
+      PostgresChangeFilter own(String column) => PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: column,
+        value: user,
+      );
+      _reconciler = DatabaseReconciler(
+        client: client,
+        tables: {
+          'kaisa_events': null,
+          'kaisa_notifications': own('recipient_id'),
+          'kaisa_event_registrations': own('user_id'),
+          'kaisa_event_attendance': own('user_id'),
+          'kaisa_entitlements': own('user_id'),
+        },
+        refresh: _refresh,
+        visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+      );
+    }
   }
 
   @override
   void dispose() {
+    _reconciler?.dispose();
     kaisaAccountRefresh.removeListener(_refresh);
     super.dispose();
   }
@@ -360,8 +384,8 @@ class _Greeting extends StatelessWidget {
         Text(
           'Magandang araw, ${name.isEmpty ? 'Resident' : name}.',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            fontFamily: 'Plus Jakarta Sans',
-            fontWeight: FontWeight.w800,
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.w700,
           ),
         ),
         if (location.isNotEmpty)
@@ -468,10 +492,7 @@ class _Heading extends StatelessWidget {
               (section
                       ? theme.textTheme.headlineSmall
                       : theme.textTheme.titleLarge)
-                  ?.copyWith(
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontWeight: FontWeight.w800,
-                  ),
+                  ?.copyWith(fontFamily: 'Outfit', fontWeight: FontWeight.w700),
         ),
         if (subtitle case final value?)
           Text(

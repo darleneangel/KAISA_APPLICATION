@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -348,7 +348,11 @@ class _VerificationPageState extends State<VerificationPage> {
               Text(
                 'Verification successful!',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               SizedBox(height: 10),
               Text(
@@ -620,9 +624,7 @@ class _VerificationPageState extends State<VerificationPage> {
     );
     return Theme(
       data: light.copyWith(
-        textTheme: Theme.of(
-          context,
-        ).textTheme.apply(fontFamily: GoogleFonts.inter().fontFamily),
+        textTheme: AppTheme.applyTypography(Theme.of(context).textTheme),
         platform: Theme.of(context).platform,
       ),
       child: Scaffold(
@@ -652,7 +654,8 @@ class _VerificationPageState extends State<VerificationPage> {
                             _buildHeader(
                               isMobile: mobile,
                               smallPhone: constraints.maxWidth < 390,
-                            ),                            Padding(
+                            ),
+                            Padding(
                               padding: EdgeInsets.symmetric(
                                 vertical: mobile ? 6 : 18,
                               ),
@@ -709,16 +712,18 @@ class _VerificationPageState extends State<VerificationPage> {
               children: [
                 Text(
                   'KAISA',
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
                     fontSize: isMobile ? 21 : 25,
-                    fontWeight: FontWeight.w800,
                     color: Colors.white,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (!smallPhone)
                   Text(
                     'LUNGSOD NG CAVITE',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 9,
                       letterSpacing: 1,
                       color: Colors.white70,
@@ -726,7 +731,8 @@ class _VerificationPageState extends State<VerificationPage> {
                   ),
               ],
             ),
-          ),        ],
+          ),
+        ],
       );
 
   Widget _buildVerificationCard({required bool isMobile}) {
@@ -770,28 +776,31 @@ class _VerificationPageState extends State<VerificationPage> {
               children: [
                 Text(
                   'ACCOUNT VERIFICATION',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: _CivicColors.green,
                     fontSize: 10,
-                    fontWeight: FontWeight.w700,
                     letterSpacing: 1.3,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 7),
                 Text(
                   'Verify your email',
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
                     color: _CivicColors.forest,
                     fontSize: isMobile ? 22 : 26,
-                    fontWeight: FontWeight.w800,
                     height: 1.1,
                     letterSpacing: -.7,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 7),
                 Text(
                   'Enter your six-digit verification code to continue.',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: _CivicColors.muted,
                     fontSize: 13,
                     height: 1.45,
@@ -810,7 +819,8 @@ class _VerificationPageState extends State<VerificationPage> {
                       Expanded(
                         child: Text(
                           _email,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: _CivicColors.ink,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -831,7 +841,8 @@ class _VerificationPageState extends State<VerificationPage> {
                     child: Text(
                       _deliveryError ??
                           'No active verification request. Go back and sign in again.',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: const Color(0xFF9B422A),
                         fontSize: 12,
                       ),
@@ -841,7 +852,8 @@ class _VerificationPageState extends State<VerificationPage> {
                 const SizedBox(height: 16),
                 Text(
                   'Verification code',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: _CivicColors.ink,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -867,10 +879,11 @@ class _VerificationPageState extends State<VerificationPage> {
                               FilteringTextInputFormatter.digitsOnly,
                               LengthLimitingTextInputFormatter(6),
                             ],
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
+                              fontFamily: 'Inter',
                               fontSize: 20,
-                              fontWeight: FontWeight.w700,
                               color: _CivicColors.ink,
+                              fontWeight: FontWeight.w700,
                             ),
                             decoration: InputDecoration(
                               counterText: '',
@@ -928,7 +941,8 @@ class _VerificationPageState extends State<VerificationPage> {
                             : 'Resend available in $countdown')
                       : 'You may request another code.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: expired
                         ? const Color(0xFF9B422A)
                         : _CivicColors.muted,
@@ -962,7 +976,8 @@ class _VerificationPageState extends State<VerificationPage> {
                               child: Text(
                                 'Verify & continue',
                                 textAlign: TextAlign.center,
-                                style: GoogleFonts.inter(
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -993,9 +1008,10 @@ class _VerificationPageState extends State<VerificationPage> {
                         ? 'Retry sending code'
                         : 'Didn’t get the code? Resend',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
+                      fontFamily: 'Plus Jakarta Sans',
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -1003,10 +1019,11 @@ class _VerificationPageState extends State<VerificationPage> {
                   onPressed: (_busy || _leaving) ? null : _back,
                   child: Text(
                     'Return to sign in or sign up',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
+                      fontFamily: 'Plus Jakarta Sans',
                       color: _CivicColors.green,
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -1024,7 +1041,8 @@ class _VerificationPageState extends State<VerificationPage> {
                     Expanded(
                       child: Text(
                         'Your account is protected with one-time email verification.',
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
+                          fontFamily: 'Inter',
                           color: _CivicColors.muted,
                           fontSize: 11,
                           height: 1.45,
@@ -1053,16 +1071,21 @@ class _VerificationPageState extends State<VerificationPage> {
         Text(
           slide.title,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: TextStyle(
+            fontFamily: 'Inter',
             color: Colors.white,
-            fontWeight: FontWeight.w600,
             fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
         ),
         Text(
           slide.credit,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(color: Colors.white70, fontSize: 11),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            color: Colors.white70,
+            fontSize: 11,
+          ),
         ),
       ],
     );

@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/security/kaisa_password_policy.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// OTP password recovery; the Supabase Reset Password template uses {{ .Token }}.
 class ResetPasswordPage extends StatefulWidget {
@@ -348,7 +348,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     Widget? suffix,
   }) => InputDecoration(
     hintText: hint,
-    hintStyle: GoogleFonts.inter(fontSize: 13, color: _muted),
+    hintStyle: TextStyle(fontFamily: 'Inter', fontSize: 13, color: _muted),
     errorMaxLines: 3,
     prefixIcon: Icon(icon, color: _forest, size: 20),
     suffixIcon: suffix,
@@ -382,12 +382,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   /// A single editable field renders six visual slots. Keeping one controller
   /// preserves paste, autofill, keyboard editing, and the existing Form validator.
   Widget _buildOtpInput() {
-    final digitStyle = GoogleFonts.inter(
+    final digitStyle = TextStyle(
+      fontFamily: 'Inter',
       fontSize: 20,
-      fontWeight: FontWeight.w700,
       color: _ink,
       fontFeatures: const [FontFeature.tabularFigures()],
       height: 1.2,
+      fontWeight: FontWeight.w700,
     );
     final scaledHeight = MediaQuery.textScalerOf(context).scale(20) * 1.2;
     final boxHeight = scaledHeight + 28 > 50 ? scaledHeight + 28 : 50.0;
@@ -485,7 +486,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     vertical: (boxHeight - scaledHeight) / 2,
                   ),
                   errorMaxLines: 2,
-                  errorStyle: GoogleFonts.inter(fontSize: 11),
+                  errorStyle: TextStyle(fontFamily: 'Inter', fontSize: 11),
                 ),
                 validator: (s) => !_exactSixDigits.hasMatch(s ?? '')
                     ? 'Enter exactly 6 numeric digits'
@@ -497,7 +498,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         const SizedBox(height: 5),
         Text(
           'Six digits only',
-          style: GoogleFonts.inter(fontSize: 11, color: _muted),
+          style: TextStyle(fontFamily: 'Inter', fontSize: 11, color: _muted),
         ),
       ],
     );
@@ -565,9 +566,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     );
     return Theme(
       data: light.copyWith(
-        textTheme: Theme.of(
-          context,
-        ).textTheme.apply(fontFamily: GoogleFonts.inter().fontFamily),
+        textTheme: AppTheme.applyTypography(Theme.of(context).textTheme),
         platform: Theme.of(context).platform,
       ),
       child: Scaffold(
@@ -597,7 +596,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                             _buildHeader(
                               isMobile: mobile,
                               smallPhone: constraints.maxWidth < 390,
-                            ),                            Padding(
+                            ),
+                            Padding(
                               padding: EdgeInsets.symmetric(
                                 vertical: mobile ? 6 : 18,
                               ),
@@ -654,16 +654,18 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               children: [
                 Text(
                   'KAISA',
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
                     fontSize: isMobile ? 21 : 25,
-                    fontWeight: FontWeight.w800,
                     color: Colors.white,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (!smallPhone)
                   Text(
                     'LUNGSOD NG CAVITE',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 9,
                       letterSpacing: 1,
                       color: Colors.white70,
@@ -671,7 +673,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   ),
               ],
             ),
-          ),        ],
+          ),
+        ],
       );
 
   Widget _buildResetCard({required bool isMobile}) => Container(
@@ -707,11 +710,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               children: [
                 Text(
                   'ACCOUNT RECOVERY',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: _forest,
                     fontSize: 10,
-                    fontWeight: FontWeight.w700,
                     letterSpacing: 1.3,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 7),
@@ -719,12 +723,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   _otpVerified
                       ? 'Create a new password'
                       : 'Verify your identity',
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
                     color: _CivicColors.forest,
                     fontSize: isMobile ? 22 : 26,
-                    fontWeight: FontWeight.w800,
                     height: 1.1,
                     letterSpacing: -.7,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 7),
@@ -732,7 +737,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   _otpVerified
                       ? 'Your recovery code is verified. Choose a strong new password.'
                       : 'Enter the six-digit code sent to your registered email.',
-                  style: GoogleFonts.inter(
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: _muted,
                     fontSize: 13,
                     height: 1.45,
@@ -923,7 +929,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     onPressed: _busy ? null : () => _leave('/login'),
                     child: const Text(
                       'Back to login',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -974,16 +983,21 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         Text(
           slide.title,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: TextStyle(
+            fontFamily: 'Inter',
             color: Colors.white,
-            fontWeight: FontWeight.w600,
             fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
         ),
         Text(
           slide.credit,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(color: Colors.white70, fontSize: 11),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            color: Colors.white70,
+            fontSize: 11,
+          ),
         ),
       ],
     );

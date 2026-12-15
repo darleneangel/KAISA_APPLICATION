@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/database_reconciler.dart';
 import '../../../shared/organization/kaisa_organization_access.dart';
 
 class KaisaOrgAdminAccessScope extends InheritedWidget {
@@ -29,7 +30,13 @@ class KaisaOrgAdminAccessScope extends InheritedWidget {
 }
 
 class KaisaOrgAdminGate extends StatefulWidget {
-  const KaisaOrgAdminGate({super.key, required this.uri, required this.child});
+  const KaisaOrgAdminGate({
+    super.key,
+    required this.uri,
+    required this.child,
+    this.reconcile = true,
+  });
+  final bool reconcile;
   final Uri uri;
   final Widget child;
 
@@ -39,6 +46,7 @@ class KaisaOrgAdminGate extends StatefulWidget {
 
 class _KaisaOrgAdminGateState extends State<KaisaOrgAdminGate> {
   late Future<KaisaOrgStaffAccessContext?> _access;
+  DatabaseReconciler? _reconciler;
   String? get _organizationId => widget.uri.queryParameters['organizationId'];
   String get _path => widget.uri.path;
 
@@ -46,6 +54,59 @@ class _KaisaOrgAdminGateState extends State<KaisaOrgAdminGate> {
   void initState() {
     super.initState();
     _access = _check();
+    _subscribe();
+  }
+
+  void _subscribe() {
+    _reconciler?.dispose();
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser?.id;
+    if (!widget.reconcile || user == null || _organizationId == null) return;
+    _reconciler = DatabaseReconciler(
+      client: client,
+      tables: {
+        'kaisa_organization_memberships': PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'user_id',
+          value: user,
+        ),
+      },
+      refresh: _revalidate,
+      visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+    );
+  }
+
+  Future<void> _revalidate() async {
+    final previous = _access;
+    final next = _check();
+    try {
+      final fresh = await next;
+      KaisaOrgStaffAccessContext? old;
+      try {
+        old = await previous;
+      } catch (_) {
+        if (mounted && identical(previous, _access))
+          setState(() => _access = next);
+        return;
+      }
+      if (old?.role == fresh?.role &&
+          old?.isAdmin == fresh?.isAdmin &&
+          old?.canAccess == fresh?.canAccess &&
+          old?.permissions.length == fresh?.permissions.length &&
+          (old == null ||
+              (fresh != null &&
+                  old.permissions.containsAll(fresh.permissions))))
+        return;
+    } catch (_) {
+      // FutureBuilder exposes unavailable access and retry.
+    }
+    if (mounted && identical(previous, _access)) setState(() => _access = next);
+  }
+
+  @override
+  void dispose() {
+    _reconciler?.dispose();
+    super.dispose();
   }
 
   @override
@@ -54,6 +115,8 @@ class _KaisaOrgAdminGateState extends State<KaisaOrgAdminGate> {
     if (oldWidget.uri.path != _path ||
         oldWidget.uri.queryParameters['organizationId'] != _organizationId) {
       _access = _check();
+      if (oldWidget.uri.queryParameters['organizationId'] != _organizationId)
+        _subscribe();
     }
   }
 

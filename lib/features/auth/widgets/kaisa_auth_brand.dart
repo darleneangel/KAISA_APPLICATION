@@ -35,9 +35,9 @@ class KaisaAuthBrand extends StatelessWidget {
               Text(
                 'KAISA',
                 style: TextStyle(
-                  fontFamily: 'Plus Jakarta Sans',
+                  fontFamily: 'Outfit',
                   fontSize: compact ? 23 : 27,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
               ),

@@ -220,13 +220,7 @@ class EventDetailsModal extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      _FeedbackPanel(
-                        feedback: feedback,
-                        sampleRatings: eventSampleRatings(
-                          data,
-                          info?['instructions'] as String?,
-                        ),
-                      ),
+                      _FeedbackPanel(feedback: feedback),
                       const SizedBox(height: 16),
                       LayoutBuilder(
                         builder: (context, constraints) {
@@ -509,36 +503,33 @@ class _ModalPanel extends StatelessWidget {
 }
 
 class _FeedbackPanel extends StatelessWidget {
-  const _FeedbackPanel({required this.feedback, required this.sampleRatings});
+  const _FeedbackPanel({required this.feedback});
 
   final List<Map<String, dynamic>>? feedback;
-  final List<int> sampleRatings;
 
   @override
   Widget build(BuildContext context) {
     final reviews = feedback ?? const <Map<String, dynamic>>[];
     final scores = reviews.map((review) => review['rating'] as num).toList();
-    final useSample = scores.isEmpty && sampleRatings.isNotEmpty;
-    if (useSample) scores.addAll(sampleRatings);
     final average = scores.isEmpty
         ? 0.0
         : scores.fold<num>(0, (total, score) => total + score) / scores.length;
     return _ModalPanel(
       title: 'Event ratings & verified participant feedback',
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _RatingStars(rating: average),
-            if (scores.isNotEmpty)
+        if (scores.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _RatingStars(rating: average),
               Text(
-                '${average.toStringAsFixed(1)} / 5 · ${scores.length} ${useSample ? 'sample ratings' : 'verified'}',
+                '${average.toStringAsFixed(1)} / 5 · ${scores.length} verified',
                 style: Theme.of(context).textTheme.labelMedium,
               ),
-          ],
-        ),
+            ],
+          ),
         if (reviews.isEmpty)
           Text(
             feedback == null

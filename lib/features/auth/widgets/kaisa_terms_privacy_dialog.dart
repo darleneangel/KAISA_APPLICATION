@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Project draft; requires operator/data protection officer approval.
 /// Returns explicit consent only; does not modify authentication or Supabase.
@@ -71,10 +70,11 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
                   Expanded(
                     child: Text(
                       'Terms & Privacy Notice',
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
+                        fontFamily: 'Outfit',
                         color: _forest,
                         fontSize: compact ? 19 : 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -100,7 +100,8 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
                       children: [
                         Text(
                           'Please review how KAISA accounts work and how resident information is handled before creating your account.',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: _muted,
                             fontSize: 13,
                             height: 1.55,
@@ -109,7 +110,8 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
                         const SizedBox(height: 12),
                         Text(
                           'Policy draft — subject to KAISA project/operator review',
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: const Color(0xFF795600),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -150,7 +152,8 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
                           onTap: () => setState(() => _accepted = !_accepted),
                           child: Text(
                             "I have read and agree to KAISA's Terms of Use and Privacy Notice.",
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
+                              fontFamily: 'Inter',
                               color: _ink,
                               fontSize: 12,
                               height: 1.4,
@@ -171,7 +174,10 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
                         ),
                         child: Text(
                           'Decline',
-                          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontFamily: 'Plus Jakarta Sans',
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -190,9 +196,10 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
                           ),
                           child: Text(
                             'Accept',
-                            style: GoogleFonts.inter(
-                              fontWeight: FontWeight.w700,
+                            style: TextStyle(
+                              fontFamily: 'Plus Jakarta Sans',
                               fontSize: 14,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -210,7 +217,8 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
 
   Widget _heading(String title) => Text(
     title,
-    style: GoogleFonts.outfit(
+    style: TextStyle(
+      fontFamily: 'Outfit',
       color: _forest,
       fontSize: 19,
       fontWeight: FontWeight.w700,
@@ -224,7 +232,8 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
       children: [
         Text(
           section.$1,
-          style: GoogleFonts.outfit(
+          style: TextStyle(
+            fontFamily: 'Outfit',
             color: _ink,
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -233,7 +242,12 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
         const SizedBox(height: 6),
         Text(
           section.$2,
-          style: GoogleFonts.inter(color: _muted, fontSize: 13, height: 1.65),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            color: _muted,
+            fontSize: 13,
+            height: 1.65,
+          ),
         ),
       ],
     ),

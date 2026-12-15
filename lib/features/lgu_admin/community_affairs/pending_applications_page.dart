@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
+import '../../resident/widgets/kaisa_resident_design.dart';
+import 'identity_review_page.dart';
+import 'verification_review_design.dart';
 import '../../../shared/repositories/verification_case_repository.dart';
 
 // KAISA / LGU Verification — applications queue PROTOTYPE.
 // Fictional records only. No database reads, document access, credential
 // decisions, role changes, approval, or security-sensitive mutations.
 const _forest = Color(0xFF00492C);
-const _deep = Color(0xFF0D3325);
 const _green = Color(0xFF267C55);
 const _gold = Color(0xFFFBBA16);
-const _paper = Color(0xFFF6F8F5);
+const _paper = Color(0xFFF9F9FF);
 const _ink = Color(0xFF173D2B);
 const _muted = Color(0xFF6B7D71);
 const _stroke = Color(0xFFE1EAE4);
@@ -165,15 +166,8 @@ class _PendingApplicationsPageState extends State<PendingApplicationsPage> {
     padding: padding,
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(9),
       border: Border.all(color: _stroke),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0900492C),
-          blurRadius: 20,
-          offset: Offset(0, 6),
-        ),
-      ],
     ),
     child: child,
   );
@@ -183,10 +177,12 @@ class _PendingApplicationsPageState extends State<PendingApplicationsPage> {
     children: [
       Text(
         title,
-        style: const TextStyle(
-          fontWeight: FontWeight.w900,
-          fontSize: 18,
-          color: _ink,
+        style: KaisaTypography.heading(
+          const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
+            color: _ink,
+          ),
         ),
       ),
       const SizedBox(height: 4),
@@ -194,80 +190,68 @@ class _PendingApplicationsPageState extends State<PendingApplicationsPage> {
     ],
   );
 
-  Widget _banner(bool mobile) => Container(
-    padding: EdgeInsets.all(mobile ? 21 : 30),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [_deep, _forest, Color(0xFF288259)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderRadius: BorderRadius.circular(23),
-    ),
-    child: Column(
+  Widget _banner(bool mobile) {
+    final actions = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _clearFilters,
+          icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+          label: const Text('Reset filters'),
+        ),
+        FilledButton.icon(
+          onPressed: () => _copyCsv(_filtered),
+          icon: const Icon(Icons.content_copy_rounded, size: 17),
+          label: const Text('Copy CSV'),
+        ),
+      ],
+    );
+    final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
-          children: [
-            Icon(Icons.verified_user_outlined, color: _gold, size: 19),
-            SizedBox(width: 9),
-            Flexible(
-              child: Text(
-                'KAISA / LGU VERIFICATION',
-                style: TextStyle(
-                  color: _gold,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.3,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text(
-          'Verification Applications',
+        const Text(
+          'KAISA / LGU VERIFICATION',
           style: TextStyle(
-            color: Colors.white,
-            fontSize: mobile ? 26 : 33,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -.4,
+            color: _forest,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1,
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Prioritize resident Tier 2 and organization accreditation '
-          'requests in one review queue.',
-          style: TextStyle(color: Color(0xFFE1EFE6), height: 1.5, fontSize: 13),
+        Text(
+          'Verification Applications',
+          style: KaisaTypography.heading(
+            TextStyle(
+              color: _ink,
+              fontSize: mobile ? 27 : 32,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
-        const SizedBox(height: 18),
-        Wrap(
-          spacing: 9,
-          runSpacing: 9,
-          children: [
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: _forest,
-              ),
-              onPressed: _clearFilters,
-              icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
-              label: const Text('Reset filters'),
-            ),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color.fromARGB(255, 0, 0, 0),
-                side: const BorderSide(color: Colors.white54),
-              ),
-              onPressed: () => _copyCsv(_filtered),
-              icon: const Icon(Icons.content_copy_rounded, size: 18),
-              label: const Text('Copy CSV'),
-            ),
-          ],
+        const SizedBox(height: 5),
+        const Text(
+          'Review resident Tier 2 and organization accreditation requests.',
+          style: TextStyle(color: _muted),
         ),
       ],
-    ),
-  );
+    );
+    if (mobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [heading, const SizedBox(height: 13), actions],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(child: heading),
+        const SizedBox(width: 12),
+        actions,
+      ],
+    );
+  }
 
   Widget _metric(
     String label,
@@ -275,58 +259,73 @@ class _PendingApplicationsPageState extends State<PendingApplicationsPage> {
     String detail,
     IconData icon,
     double width,
-  ) => Tooltip(
-    message: '$label: $number\n$detail\nPrototype records only.',
-    child: SizedBox(
+  ) {
+    final highlighted = label == 'Needs action' || label == 'High priority';
+    final accent = highlighted ? _gold : _forest;
+    return SizedBox(
       width: width,
-      child: _surface(
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _mint,
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(icon, color: _forest, size: 23),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    number,
-                    style: const TextStyle(
-                      color: _forest,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      color: _ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    detail,
-                    style: const TextStyle(color: _muted, fontSize: 10),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ],
+      child: Container(
+        foregroundDecoration: BoxDecoration(
+          border: Border(left: BorderSide(color: accent, width: 4)),
+          borderRadius: BorderRadius.circular(8),
         ),
-        padding: const EdgeInsets.all(17),
+        child: _surface(
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 100),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        number,
+                        style: KaisaTypography.metric(
+                          const TextStyle(
+                            color: _ink,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: Icon(
+                          icon,
+                          color: highlighted ? _amber : _forest,
+                          size: 19,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  detail,
+                  style: const TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          padding: const EdgeInsets.all(14),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _metrics() {
     final active = _applications.where((x) => !x.archived).toList();
@@ -337,9 +336,9 @@ class _PendingApplicationsPageState extends State<PendingApplicationsPage> {
         .length;
     return LayoutBuilder(
       builder: (context, c) {
-        final n = c.maxWidth >= 1120
+        final n = c.maxWidth >= 920
             ? 5
-            : c.maxWidth >= 620
+            : c.maxWidth >= 340
             ? 2
             : 1;
         const gap = 12.0;
@@ -668,92 +667,76 @@ class _PendingApplicationsPageState extends State<PendingApplicationsPage> {
   );
 
   Future<void> _details(VerificationApplication app) async {
-    await showDialog<void>(
+    final action = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
+      builder: (dialog) => VerificationReviewDialog(
+        title: app.name,
+        subtitle: 'Fictional application',
+        width: 560,
+        onClose: () => Navigator.pop(dialog),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
           children: [
-            const Icon(Icons.fact_check_outlined, color: _forest),
-            const SizedBox(width: 10),
-            Expanded(child: Text(app.name, overflow: TextOverflow.ellipsis)),
-          ],
-        ),
-        content: SizedBox(
-          width: 480,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'FICTIONAL APPLICATION',
-                  style: TextStyle(
-                    color: _green,
-                    letterSpacing: 1,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                _detailRow('Application ID', app.id),
-                _detailRow('Applicant', app.name),
-                _detailRow('Request', app.type),
-                _detailRow('Submission platform', app.platform),
-                _detailRow('Submitted', _dateTime(app.submitted)),
-                _detailRow('Priority', app.priority),
-                _detailRow('Status', app.status),
-                _detailRow('Archived', app.archived ? 'Yes' : 'No'),
+            VerificationFacts(
+              fields: [
+                ('Application ID', app.id),
+                ('Applicant', app.name),
+                ('Request', app.type),
+                ('Submission platform', app.platform),
+                ('Submitted', _dateTime(app.submitted)),
+                ('Priority', app.priority),
+                ('Status', app.status),
+                ('Archived', app.archived ? 'Yes' : 'No'),
                 if (app.archiveReason != null)
-                  _detailRow('Archive reason', app.archiveReason!),
-                _detailRow('Review purpose', app.purpose),
-                const SizedBox(height: 13),
-                const Text(
-                  'No actual credentials, identity images or private '
-                  'documents are loaded. Tier upgrades and accreditation '
-                  'decisions require a protected backend.',
-                  style: TextStyle(color: _muted, fontSize: 12, height: 1.5),
-                ),
+                  ('Archive reason', app.archiveReason!),
+                ('Review purpose', app.purpose),
               ],
             ),
-          ),
+            const VerificationNotice(
+              'Development preview. This summary contains fictional application data.',
+            ),
+          ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialog),
             child: const Text('Close'),
           ),
           if (!app.archived && app.needsAction)
             FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: _forest),
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                context.go('/lgu-admin/verification/review/${app.id}');
-              },
+              onPressed: () => Navigator.pop(dialog, 'review'),
               icon: const Icon(Icons.arrow_forward, size: 17),
               label: const Text('Open Review'),
             ),
           if (!app.archived && !app.needsAction)
             TextButton.icon(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _archive(app);
-              },
+              onPressed: () => Navigator.pop(dialog, 'archive'),
               icon: const Icon(Icons.archive_outlined),
               label: const Text('Archive'),
             ),
           if (app.archived)
             TextButton.icon(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _restore(app);
-              },
+              onPressed: () => Navigator.pop(dialog, 'restore'),
               icon: const Icon(Icons.unarchive_outlined),
               label: const Text('Restore'),
             ),
         ],
       ),
     );
+    if (!mounted) return;
+    switch (action) {
+      case 'review':
+        await showDialog<void>(
+          context: context,
+          builder: (_) =>
+              IdentityReviewPage(applicationId: app.id, asDialog: true),
+        );
+      case 'archive':
+        await _archive(app);
+      case 'restore':
+        await _restore(app);
+    }
   }
 
   Future<void> _archive(VerificationApplication app) async {
@@ -833,32 +816,6 @@ class _PendingApplicationsPageState extends State<PendingApplicationsPage> {
       ).showSnackBar(const SnackBar(content: Text('Application restored.')));
     }
   }
-
-  Widget _detailRow(String label, String value) => Padding(
-    padding: const EdgeInsets.only(bottom: 11),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 145,
-          child: Text(
-            label,
-            style: const TextStyle(color: _muted, fontSize: 12),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              color: _ink,
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 
   Widget _directory(bool compact) {
     final all = _filtered;
@@ -992,7 +949,7 @@ class _PendingApplicationsPageState extends State<PendingApplicationsPage> {
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: SizedBox(
-                    width: bounds.maxWidth > 1170 ? bounds.maxWidth : 1170,
+                    width: bounds.maxWidth > 920 ? bounds.maxWidth : 920,
                     child: DataTable(
                       dataRowMinHeight: 62,
                       dataRowMaxHeight: 72,

@@ -188,6 +188,7 @@ void main() {
       routes: [
         ShellRoute(
           builder: (context, state, child) => KaisaOrgAdminGate(
+            reconcile: false,
             uri: state.uri,
             child: KaisaOrgAdminShell(child: child),
           ),

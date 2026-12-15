@@ -17,11 +17,13 @@ class ResidentVerificationRequest {
     required this.decision,
     this.submittedAt,
     this.reviewedAt,
+    this.reason,
   });
 
   final ResidentVerificationDecision decision;
   final DateTime? submittedAt;
   final DateTime? reviewedAt;
+  final String? reason;
 
   static Future<ResidentVerificationRequest?> latest(
     SupabaseClient client,
@@ -32,7 +34,7 @@ class ResidentVerificationRequest {
 
     final row = await client
         .from('kaisa_identity_requests')
-        .select('status, submitted_at, reviewed_at')
+        .select('status, submitted_at, reviewed_at, review_note')
         .eq('user_id', account.id)
         .order('submitted_at', ascending: false)
         .order('id', ascending: false)
@@ -45,6 +47,7 @@ class ResidentVerificationRequest {
         row['status'] as String,
       ),
       submittedAt: DateTime.tryParse('${row['submitted_at']}'),
+      reason: row['review_note'] as String?,
       reviewedAt: DateTime.tryParse('${row['reviewed_at']}'),
     );
   }

@@ -1,0 +1,335 @@
+<!DOCTYPE html><html lang="en"><head></head><body class="bg-background text-on-background font-body-md text-body-md antialiased selection:bg-secondary-container selection:text-on-secondary-fixed"><svg class="inline-defs-container" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"></svg>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>KAISA — Community Affairs Dashboard</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline": "#707972",
+            "on-secondary-container": "#6c4d00",
+            "on-error-container": "#93000a",
+            "background": "#f9f9ff",
+            "on-primary-fixed": "#002111",
+            "surface-tint": "#2c6a4a",
+            "secondary": "#7b5900",
+            "on-surface": "#151c27",
+            "on-secondary-fixed": "#261900",
+            "tertiary-container": "#36404f",
+            "on-surface-variant": "#404942",
+            "on-tertiary-container": "#a1abbd",
+            "secondary-container": "#fdbc19",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "inverse-surface": "#2a313d",
+            "on-tertiary": "#ffffff",
+            "surface-variant": "#dce2f3",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "surface-bright": "#f9f9ff",
+            "on-tertiary-fixed": "#121c2a",
+            "primary": "#00301b",
+            "secondary-fixed-dim": "#fdbc19",
+            "secondary-fixed": "#ffdea4",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#ebf1ff",
+            "surface-container-highest": "#dce2f3",
+            "on-error": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#b0f1c8",
+            "outline-variant": "#c0c9c0",
+            "surface-container-high": "#e2e8f8",
+            "primary-fixed-dim": "#95d4ad",
+            "on-secondary-fixed-variant": "#5d4200",
+            "inverse-primary": "#95d4ad",
+            "surface-container-low": "#f0f3ff",
+            "on-primary-container": "#79b892",
+            "surface": "#f9f9ff",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "surface-dim": "#d3daea",
+            "tertiary": "#202a38",
+            "tertiary-fixed": "#d9e3f6",
+            "primary-container": "#00492c",
+            "surface-container": "#e7eefe",
+            "on-background": "#151c27",
+            "on-primary-fixed-variant": "#0e5133"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "gutter-sm": "1rem",
+            "gutter": "1.5rem",
+            "margin-lg": "4rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "display-lg-mobile": ["Outfit"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Outfit"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-lg": ["Outfit"],
+            "headline-lg": ["Outfit"]
+          },
+          "fontSize": {
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon-fill {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+
+
+<!-- Persistent Left Sidebar (SideNavBar) -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container dark:bg-primary text-on-primary">
+<div class="flex flex-col gap-5 overflow-y-auto pr-1">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-1">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest flex items-center justify-center shrink-0">
+<img alt="KAISA LGU Administration emblem logo" class="w-7 h-7 object-contain" data-alt="KAISA LGU Administration emblem logo featuring a clean geometric crest in deep forest green and golden yellow on a crisp white circular badge, institutional civic style" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAg00V8eSP70bG7-5ZCX17yoIoRvlMrCIdpTXN4TS4pWbqc2Nvjp-Nz_4xn2joUuKDJ5FvQc9HZECGjpWmVSeSgXS0vV-3GKW5VNNDEpwsbRgWbkI_8mZ-dk1daj0HSGe093FfNvDsi8_BIWUFsBQZ_zHr-WDt23bby3whMGqS_nb5yrODjDqOCGVwP8me4KrneJvmhgRYJMuA35oHSP2B5F7UFPycAQXx4nUcpD4U">
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary tracking-tight leading-none">KAISA</span>
+<span class="font-label-sm text-label-sm text-on-primary/70 tracking-widest mt-1">LGU ADMINISTRATION</span>
+</div>
+</div>
+<!-- Assigned Admin Role Card -->
+<div class="rounded-xl bg-surface-tint/40 border border-on-primary/15 p-3.5">
+<div class="flex items-center gap-2 text-secondary-container mb-1.5">
+<span class="material-symbols-outlined text-[16px] icon-fill">verified_user</span>
+<span class="font-label-sm text-label-sm tracking-wider uppercase">ASSIGNED ADMIN ROLE</span>
+</div>
+<p class="font-label-md text-label-md font-bold text-on-primary leading-snug">Community Affairs Administrator</p>
+<p class="font-body-sm text-body-sm text-on-primary/75 mt-1">Verified account assignment</p>
+</div>
+<!-- Navigation Groups -->
+<nav aria-label="Sidebar Navigation" class="flex flex-col gap-5">
+<div>
+<p class="px-3 mb-2 font-label-sm text-label-sm text-on-primary/55 tracking-wider">WORKSPACE</p>
+<p class="px-3 mb-1.5 font-label-sm text-label-sm text-on-primary/70 tracking-wider">OVERVIEW</p>
+<a class="flex items-center justify-between px-3 py-2.5 text-on-primary dark:text-on-primary font-bold bg-surface-tint dark:bg-primary-container rounded-xl active:scale-98 transition-all duration-200" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-secondary-container icon-fill">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+</a>
+</div>
+<div>
+<p class="px-3 mb-1.5 font-label-sm text-label-sm text-on-primary/70 tracking-wider">RESIDENT MANAGEMENT</p>
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span class="font-label-md text-label-md">Resident Directory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">badge</span>
+<span class="font-label-md text-label-md">Identity Verification</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span class="font-label-md text-label-md">Verification History</span>
+</a>
+</div>
+</div>
+<div>
+<p class="px-3 mb-1.5 font-label-sm text-label-sm text-on-primary/70 tracking-wider">ORGANIZATION MANAGEMENT</p>
+<div class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+<span class="font-label-md text-label-md">Organization Registry</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span class="font-label-md text-label-md">Admin Assignments</span>
+</a>
+</div>
+</div>
+</nav>
+</div>
+<!-- Governance Footer Card -->
+<div class="pt-3">
+<p class="px-2 mb-2 font-label-sm text-label-sm text-on-primary/70 tracking-wider">GOVERNANCE</p>
+<div class="flex items-center gap-3 p-3 rounded-xl bg-surface-tint/40 border border-on-primary/15">
+<div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px] icon-fill">shield_person</span>
+</div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md font-bold text-on-primary truncate">Community Affairs Administrator</p>
+<p class="font-body-sm text-body-sm text-on-primary/75 truncate">LGU Administrator</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="pl-72 min-h-screen flex flex-col">
+<!-- Top Header (TopNavBar) -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest dark:bg-inverse-surface shadow-sm">
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight">Dashboard</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Community Affairs Administrator</p>
+</div>
+<div class="relative">
+<button aria-label="Community Affairs Administrator profile" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface transition-all duration-200 active:scale-98" id="profileMenuBtn" type="button">
+<span class="material-symbols-outlined text-[22px] text-primary-container">account_circle</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<div class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg py-2 z-50" id="profileMenu">
+<div class="px-4 py-2 border-b border-outline-variant/60">
+<p class="font-label-md text-label-md font-semibold text-on-surface">Community Affairs Admin</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">LGU Administrator</p>
+</div>
+<a class="block px-4 py-2 font-body-sm text-body-sm text-on-surface hover:bg-surface-container-low" href="#">Account Settings</a>
+<a class="block px-4 py-2 font-body-sm text-body-sm text-error hover:bg-error-container/30" href="#">Sign Out</a>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-[1280px] mx-auto px-8 py-8 space-y-10">
+<!-- 3. Hero Banner -->
+<section class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-outline-variant/60"><div><p class="font-label-sm text-label-sm text-primary-container tracking-wider uppercase mb-1.5">KAISA / COMMUNITY AFFAIRS / OVERVIEW</p><h2 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Community Affairs Dashboard</h2><p class="font-body-md text-body-md text-on-surface-variant mt-1 max-w-2xl">Manage resident records, organization governance and administrative activity.</p></div><div class="flex flex-col sm:items-end gap-2 shrink-0"><button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-lowest border border-primary-container text-primary-container font-label-md text-label-md font-semibold hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-secondary-container active:scale-98 transition-all duration-200" id="refreshBtn" type="button"><span class="material-symbols-outlined text-[18px]" id="refreshIcon">refresh</span><span>Refresh data</span></button><span class="font-body-sm text-body-sm text-on-surface-variant" id="snapshotText">Snapshot: Dec 15, 2026 · 3:04 AM PHT</span></div></section>
+<!-- 4. Community at a glance (4-column KPI grid) -->
+<section>
+<div class="mb-5">
+<h3 class="font-headline-sm text-headline-sm text-primary-container">Community at a glance</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Current records across all barangays and organization categories.</p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"><a class="group rounded-xl bg-surface-container-lowest border border-outline-variant/70 border-l-4 border-l-primary-container p-6 hover:border-primary-container hover:-translate-y-0.5 transition-all duration-200" href="#"><div class="flex items-center justify-between mb-4"><span class="w-10 h-10 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-[22px]">group</span></span><span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:text-primary-container transition-colors">arrow_outward</span></div><p class="font-display-lg text-display-lg text-primary-container leading-none">14</p><p class="font-label-md text-label-md font-semibold text-on-surface mt-3">Resident profiles</p><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Current profile records</p></a><a class="group rounded-xl bg-surface-container-lowest border border-outline-variant/70 border-l-4 border-l-secondary-container p-6 hover:border-secondary-container hover:-translate-y-0.5 transition-all duration-200" href="#"><div class="flex items-center justify-between mb-4"><span class="w-10 h-10 rounded-lg bg-secondary-container/20 text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[22px]">verified_user</span></span><span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:text-secondary transition-colors">arrow_outward</span></div><p class="font-display-lg text-display-lg text-primary-container leading-none">8</p><p class="font-label-md text-label-md font-semibold text-on-surface mt-3">Tier 2 residents</p><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">57.1% of profiles</p></a><a class="group rounded-xl bg-surface-container-lowest border border-outline-variant/70 border-l-4 border-l-primary-container p-6 hover:border-primary-container hover:-translate-y-0.5 transition-all duration-200" href="#"><div class="flex items-center justify-between mb-4"><span class="w-10 h-10 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-[22px]">apartment</span></span><span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:text-primary-container transition-colors">arrow_outward</span></div><p class="font-display-lg text-display-lg text-primary-container leading-none">10</p><p class="font-label-md text-label-md font-semibold text-on-surface mt-3">Published organizations</p><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Of 11 registered organizations</p></a><a class="group rounded-xl bg-surface-container-lowest border border-outline-variant/70 border-l-4 border-l-secondary-container p-6 hover:border-secondary-container hover:-translate-y-0.5 transition-all duration-200" href="#"><div class="flex items-center justify-between mb-4"><span class="w-10 h-10 rounded-lg bg-secondary-container/20 text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[22px]">admin_panel_settings</span></span><span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:text-secondary transition-colors">arrow_outward</span></div><p class="font-display-lg text-display-lg text-primary-container leading-none">3</p><p class="font-label-md text-label-md font-semibold text-on-surface mt-3">Organizations with assigned admin</p><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">27.3% of registry</p></a></div>
+</section>
+<!-- 5. Governance follow-up -->
+<section>
+<div class="mb-5">
+<h3 class="font-headline-sm text-headline-sm text-primary-container">Governance follow-up</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Review records that may require administrative attention.</p>
+</div>
+<div class="rounded-xl bg-surface-container-lowest border border-outline-variant/70 divide-y divide-outline-variant/60 overflow-hidden">
+<a class="flex items-center justify-between px-6 py-5 hover:bg-surface-container-low/60 transition-colors" href="#">
+<div class="flex items-start gap-4">
+<span class="material-symbols-outlined text-[22px] text-primary-container mt-0.5">manage_accounts</span>
+<div>
+<p class="font-label-md text-label-md font-semibold text-on-surface">Organizations without assigned admin</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">All registry statuses; review assignment eligibility.</p>
+</div>
+</div>
+<div class="flex items-center gap-2 text-primary-container font-headline-sm text-headline-sm">
+<span>8</span>
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</div>
+</a>
+<a class="flex items-center justify-between px-6 py-5 hover:bg-surface-container-low/60 transition-colors" href="#">
+<div class="flex items-start gap-4">
+<span class="material-symbols-outlined text-[22px] text-primary-container mt-0.5">visibility_off</span>
+<div>
+<p class="font-label-md text-label-md font-semibold text-on-surface">Unpublished organizations</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Review publication status; not necessarily an issue.</p>
+</div>
+</div>
+<div class="flex items-center gap-2 text-primary-container font-headline-sm text-headline-sm">
+<span>1</span>
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</div>
+</a>
+<div class="flex items-center justify-between px-6 py-5 bg-surface-container-lowest">
+<div class="flex items-start gap-4">
+<span class="material-symbols-outlined text-[22px] text-on-surface-variant mt-0.5">fact_check</span>
+<div>
+<p class="font-label-md text-label-md font-semibold text-on-surface">Identity review queue</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Live verification workflow not connected yet.</p>
+</div>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface-variant">—</span>
+</div>
+</div>
+</section>
+<!-- 6. Registration activity -->
+<section>
+<div class="mb-5">
+<h3 class="font-headline-sm text-headline-sm text-primary-container">Registration activity</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Last 90 calendar days · Sep 17, 2026 to Dec 15, 2026 (PHT)</p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6"><div class="rounded-xl bg-surface-container-lowest border border-outline-variant/70 p-6 flex flex-col justify-between"><div><h4 class="font-headline-sm text-headline-sm text-primary-container">New resident profiles by month</h4><p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">New records by month in the selected period</p></div><div class="relative mt-8 mb-6 h-44 px-2"><div class="absolute inset-x-2 top-2 bottom-7 flex flex-col justify-between pointer-events-none"><div class="border-b border-dashed border-outline-variant/50 w-full"></div><div class="border-b border-dashed border-outline-variant/50 w-full"></div><div class="border-b border-dashed border-outline-variant/50 w-full"></div><div class="border-b border-outline-variant/70 w-full"></div></div><div class="relative z-10 grid grid-cols-4 gap-4 items-end h-full"><div class="group flex flex-col items-center justify-end h-full"><span class="font-label-md text-label-md font-semibold text-on-surface-variant mb-2">0</span><div class="w-9 h-1 rounded-t-md bg-outline-variant/60"></div><span class="font-label-sm text-label-sm text-on-surface-variant mt-2">2026-09</span></div><div class="group flex flex-col items-center justify-end h-full"><span class="font-label-md text-label-md font-semibold text-primary-container mb-2">3</span><div class="w-9 h-9 rounded-t-lg bg-gradient-to-t from-primary-container to-surface-tint group-hover:from-secondary-container group-hover:to-secondary-container transition-all duration-200 shadow-sm"></div><span class="font-label-sm text-label-sm text-on-surface-variant mt-2">2026-10</span></div><div class="group flex flex-col items-center justify-end h-full"><span class="font-label-md text-label-md font-semibold text-primary-container mb-2">11</span><div class="w-9 h-32 rounded-t-lg bg-gradient-to-t from-primary-container to-surface-tint group-hover:from-secondary-container group-hover:to-secondary-container transition-all duration-200 shadow-sm"></div><span class="font-label-sm text-label-sm text-on-surface-variant mt-2">2026-11</span></div><div class="group flex flex-col items-center justify-end h-full"><span class="font-label-md text-label-md font-semibold text-on-surface-variant mb-2">0</span><div class="w-9 h-1 rounded-t-md bg-outline-variant/60"></div><span class="font-label-sm text-label-sm text-on-surface-variant mt-2">2026-12</span></div></div></div><div class="pt-4 border-t border-outline-variant/50 flex items-center justify-between"><p class="font-body-sm text-body-sm text-on-surface-variant">Total in period: <span class="font-semibold text-on-surface">14</span></p><span class="text-label-sm font-semibold text-primary-container bg-primary-container/10 px-2.5 py-1 rounded-full">Peak: Nov (11)</span></div></div><div class="rounded-xl bg-surface-container-lowest border border-outline-variant/70 p-6 flex flex-col justify-between"><div><h4 class="font-headline-sm text-headline-sm text-primary-container">New organizations by month</h4><p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">New records by month in the selected period</p></div><div class="relative mt-8 mb-6 h-44 px-2"><div class="absolute inset-x-2 top-2 bottom-7 flex flex-col justify-between pointer-events-none"><div class="border-b border-dashed border-outline-variant/50 w-full"></div><div class="border-b border-dashed border-outline-variant/50 w-full"></div><div class="border-b border-dashed border-outline-variant/50 w-full"></div><div class="border-b border-outline-variant/70 w-full"></div></div><div class="relative z-10 grid grid-cols-4 gap-4 items-end h-full"><div class="group flex flex-col items-center justify-end h-full"><span class="font-label-md text-label-md font-semibold text-on-surface-variant mb-2">0</span><div class="w-9 h-1 rounded-t-md bg-outline-variant/60"></div><span class="font-label-sm text-label-sm text-on-surface-variant mt-2">2026-09</span></div><div class="group flex flex-col items-center justify-end h-full"><span class="font-label-md text-label-md font-semibold text-on-surface-variant mb-2">0</span><div class="w-9 h-1 rounded-t-md bg-outline-variant/60"></div><span class="font-label-sm text-label-sm text-on-surface-variant mt-2">2026-10</span></div><div class="group flex flex-col items-center justify-end h-full"><span class="font-label-md text-label-md font-semibold text-primary-container mb-2">8</span><div class="w-9 h-28 rounded-t-lg bg-gradient-to-t from-primary-container to-surface-tint group-hover:from-secondary-container group-hover:to-secondary-container transition-all duration-200 shadow-sm"></div><span class="font-label-sm text-label-sm text-on-surface-variant mt-2">2026-11</span></div><div class="group flex flex-col items-center justify-end h-full"><span class="font-label-md text-label-md font-semibold text-primary-container mb-2">3</span><div class="w-9 h-11 rounded-t-lg bg-gradient-to-t from-primary-container to-surface-tint group-hover:from-secondary-container group-hover:to-secondary-container transition-all duration-200 shadow-sm"></div><span class="font-label-sm text-label-sm text-on-surface-variant mt-2">2026-12</span></div></div></div><div class="pt-4 border-t border-outline-variant/50 flex items-center justify-between"><p class="font-body-sm text-body-sm text-on-surface-variant">Total in period: <span class="font-semibold text-on-surface">11</span></p><span class="text-label-sm font-semibold text-primary-container bg-primary-container/10 px-2.5 py-1 rounded-full">Peak: Nov (8)</span></div></div></div>
+<div class="mt-4 flex justify-end">
+<a class="inline-flex items-center gap-1.5 font-label-md text-label-md font-semibold text-primary-container hover:text-surface-tint transition-colors" href="#">
+<span>Open Reports &amp; Analytics</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+</div>
+</section>
+<!-- 7. Recent administrative activity -->
+<section>
+<div class="mb-5">
+<h3 class="font-headline-sm text-headline-sm text-primary-container">Recent administrative activity</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Latest recorded registry and representative actions.</p>
+</div>
+<div class="rounded-xl bg-surface-container-lowest border border-outline-variant/70 divide-y divide-outline-variant/60"><a class="group flex items-center justify-between gap-4 px-6 py-5 cursor-pointer hover:bg-surface-container-low transition-colors" href="#"><div class="flex items-start gap-4"><span class="material-symbols-outlined text-[22px] text-primary-container mt-0.5">history</span><div><p class="font-label-md text-label-md font-semibold text-on-surface">Registered</p><p class="font-body-md text-body-md text-on-surface mt-0.5">[test] SAMAHAN NG ULIRANG AMA</p><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Dec 11, 2026 · 3:52 PM PHT</p></div></div><div class="flex items-center gap-1.5 text-label-sm font-semibold text-primary-container opacity-80 group-hover:opacity-100 transition-opacity shrink-0"><span>View in Audit Log</span><span class="material-symbols-outlined text-[18px]">arrow_forward</span></div></a><a class="group flex items-center justify-between gap-4 px-6 py-5 cursor-pointer hover:bg-surface-container-low transition-colors" href="#"><div class="flex items-start gap-4"><span class="material-symbols-outlined text-[22px] text-primary-container mt-0.5">history</span><div><p class="font-label-md text-label-md font-semibold text-on-surface">Appointed</p><p class="font-body-md text-body-md text-on-surface mt-0.5">[TEST] Dalahican Preparedness Volunteers</p><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Dec 10, 2026 · 10:15 AM PHT</p></div></div><div class="flex items-center gap-1.5 text-label-sm font-semibold text-primary-container opacity-80 group-hover:opacity-100 transition-opacity shrink-0"><span>View in Audit Log</span><span class="material-symbols-outlined text-[18px]">arrow_forward</span></div></a></div>
+</section>
+</main>
+</div>
+<script>
+    const profileMenuBtn = document.getElementById('profileMenuBtn');
+    const profileMenu = document.getElementById('profileMenu');
+
+    profileMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      profileMenu.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', () => {
+      profileMenu.classList.add('hidden');
+    });
+
+    const refreshBtn = document.getElementById('refreshBtn');
+    const refreshIcon = document.getElementById('refreshIcon');
+    const snapshotText = document.getElementById('snapshotText');
+
+    refreshBtn.addEventListener('click', () => {
+      refreshIcon.classList.add('animate-spin');
+      setTimeout(() => {
+        refreshIcon.classList.remove('animate-spin');
+        snapshotText.textContent = 'Snapshot: Dec 15, 2026 · 3:04 AM PHT';
+      }, 600);
+    });
+  </script>
+
+
+
+
+</body></html>

@@ -269,7 +269,11 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
         foregroundColor: _forest,
         title: const Text(
           'Resident profile',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+          style: TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.w700,
+            fontSize: 17,
+          ),
         ),
         leading: IconButton(
           tooltip: 'Back to community',
@@ -334,8 +338,9 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                                 child: Text(
                                   _name,
                                   style: const TextStyle(
+                                    fontFamily: 'Outfit',
                                     color: Colors.white,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 25,
                                   ),
                                 ),
@@ -387,8 +392,9 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                         child: Text(
                           'Community posts',
                           style: TextStyle(
+                            fontFamily: 'Outfit',
                             fontSize: 22,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: _forest,
                           ),
                         ),

@@ -248,7 +248,8 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                                 Text(
                                   'Say hello!',
                                   style: TextStyle(
-                                    fontWeight: FontWeight.w800,
+                                    fontFamily: 'Outfit',
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 18,
                                   ),
                                 ),

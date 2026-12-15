@@ -22,7 +22,11 @@ class _FeedPreferencesDialogState extends State<_FeedPreferencesDialog> {
           selected: selected.contains(value),
           label: Text(
             value,
-            style: GoogleFonts.inter(textStyle: TextStyle(fontSize: 12)),
+            style: TextStyle(
+              fontFamily: 'Plus Jakarta Sans',
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
           ),
           selectedColor: const Color(0xFFDDEFE3),
           checkmarkColor: _forest,
@@ -57,12 +61,11 @@ class _FeedPreferencesDialogState extends State<_FeedPreferencesDialog> {
                 Expanded(
                   child: Text(
                     'Personalize your feed',
-                    style: GoogleFonts.inter(
-                      textStyle: TextStyle(
-                        color: _forest,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                      ),
+                    style: TextStyle(
+                      fontFamily: 'Outfit',
+                      color: _forest,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -76,12 +79,11 @@ class _FeedPreferencesDialogState extends State<_FeedPreferencesDialog> {
             Text(
               'Choose the same interests and skills used in KAISA Profile Setup. '
               'These help order posts that you already have permission to view.',
-              style: GoogleFonts.inter(
-                textStyle: TextStyle(
-                  fontSize: 12.5,
-                  color: _muted,
-                  height: 1.45,
-                ),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                color: _muted,
+                height: 1.45,
               ),
             ),
             const SizedBox(height: 13),
@@ -92,13 +94,12 @@ class _FeedPreferencesDialogState extends State<_FeedPreferencesDialog> {
                   children: [
                     Text(
                       'COMMUNITY INTERESTS',
-                      style: GoogleFonts.inter(
-                        textStyle: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: _green,
-                          letterSpacing: 1,
-                          fontSize: 11,
-                        ),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: _green,
+                        letterSpacing: 1,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -106,13 +107,12 @@ class _FeedPreferencesDialogState extends State<_FeedPreferencesDialog> {
                     const SizedBox(height: 18),
                     Text(
                       'YOUR SKILLS',
-                      style: GoogleFonts.inter(
-                        textStyle: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: _green,
-                          letterSpacing: 1,
-                          fontSize: 11,
-                        ),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: _green,
+                        letterSpacing: 1,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 8),
