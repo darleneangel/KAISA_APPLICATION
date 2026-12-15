@@ -95,9 +95,6 @@ flutter:
     - family: Outfit
       fonts:
         - asset: assets/fonts/Outfit-Variable.ttf
-    - family: Playfair Display
-      fonts:
-        - asset: assets/fonts/PlayfairDisplay-Variable.ttf
     - family: Plus Jakarta Sans
       fonts:
         - asset: assets/fonts/PlusJakartaSans-Variable.ttf
@@ -107,14 +104,6 @@ flutter:
     - family: Noto Sans Tagalog
       fonts:
         - asset: assets/fonts/NotoSansTagalog-Regular.ttf
-    - family: Montserrat
-      fonts:
-        - asset: assets/fonts/Montserrat-Regular.ttf
-        - asset: assets/fonts/Montserrat-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/Montserrat-Italic.ttf
-          style: italic
-
     - family: MontserratBlack
       fonts:
         - asset: assets/fonts/Montserrat-Black.ttf

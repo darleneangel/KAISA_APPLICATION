@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/services/database_reconciler.dart';
 import '../widgets/kaisa_resident_design.dart';
 import 'kaisa_event_widgets.dart';
 import 'kaisa_events_repository.dart';
@@ -16,28 +19,53 @@ class _EventsPageState extends State<EventsPage> {
   String _category = 'All';
   bool _loading = true;
   String? _error;
+  DatabaseReconciler? _reconciler;
 
   @override
   void initState() {
     super.initState();
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser?.id;
+    _reconciler = DatabaseReconciler(
+      client: client,
+      tables: {
+        'kaisa_events': null,
+        if (user != null)
+          'kaisa_event_registrations': PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: user,
+          ),
+      },
+      refresh: () async {
+        if (!_loading) await _reload(background: true);
+      },
+      visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+    );
     _reload();
   }
 
   @override
   void dispose() {
+    _reconciler?.dispose();
     _search.dispose();
     super.dispose();
   }
 
-  Future<void> _reload() async {
+  Future<void> _reload({bool background = false}) async {
     if (!mounted) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (!background)
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
     try {
       final result = await KaisaEventsRepository.instance.listEvents();
-      if (mounted) setState(() => _events = result);
+      if (mounted)
+        setState(() {
+          _events = result;
+          _error = null;
+        });
     } catch (e) {
       debugPrint('KAISA events load: $e');
       if (mounted) {

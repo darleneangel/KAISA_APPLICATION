@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/kaisa_backdrop.dart';
 
 class AuthResponsivePage extends StatelessWidget {
@@ -299,9 +300,10 @@ class AuthBrandHeader extends StatelessWidget {
             Text(
               'KAISA',
               style: TextStyle(
+                fontFamily: 'Outfit',
                 color: titleColor,
                 fontSize: 22,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 1.0,
                 height: 1.0,
               ),
@@ -536,7 +538,7 @@ class AuthFormSurface extends StatelessWidget {
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: 'Montserrat',
+      fontFamily: AppTheme.bodyFont,
     );
     return Theme(
       data: base.copyWith(
@@ -544,7 +546,7 @@ class AuthFormSurface extends StatelessWidget {
           seedColor: AppColors.forest,
           brightness: Brightness.light,
         ),
-        textTheme: base.textTheme.apply(
+        textTheme: AppTheme.applyTypography(base.textTheme).apply(
           bodyColor: const Color(0xFF183B2D),
           displayColor: const Color(0xFF183B2D),
         ),
@@ -555,7 +557,10 @@ class AuthFormSurface extends StatelessWidget {
             horizontal: 16,
             vertical: 17,
           ),
-          labelStyle: const TextStyle(color: Color(0xFF52695A)),
+          labelStyle: const TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            color: Color(0xFF52695A),
+          ),
           hintStyle: const TextStyle(color: Color(0xFF819287)),
           prefixIconColor: AppColors.forest,
           suffixIconColor: AppColors.forest,

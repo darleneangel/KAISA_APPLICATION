@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/services.dart';
@@ -525,7 +525,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           title: const Text(
             'You\'re all set!',
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w900),
+            style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700),
           ),
           content: Text(
             age != null
@@ -633,16 +633,18 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
               children: [
                 Text(
                   'KAISA',
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
                     fontSize: isMobile ? 19 : 22,
-                    fontWeight: FontWeight.w800,
                     color: Colors.white,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (!smallPhone)
                   Text(
                     'LUNGSOD NG CAVITE',
-                    style: GoogleFonts.inter(
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 9,
                       letterSpacing: 1,
                       color: Colors.white70,
@@ -650,7 +652,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   ),
               ],
             ),
-          ),        ],
+          ),
+        ],
       );
 
   Widget _buildFooter({required bool isMobile}) {
@@ -665,16 +668,21 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
         Text(
           slide.title,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: TextStyle(
+            fontFamily: 'Inter',
             color: Colors.white,
-            fontWeight: FontWeight.w600,
             fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
         ),
         Text(
           slide.credit,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(color: Colors.white70, fontSize: 11),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            color: Colors.white70,
+            fontSize: 11,
+          ),
         ),
       ],
     );
@@ -693,29 +701,31 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           borderSide: BorderSide(color: color, width: width),
         );
     final theme = light.copyWith(
-      textTheme: Theme.of(context).textTheme
-          .apply(fontFamily: GoogleFonts.inter().fontFamily)
-          .copyWith(
-            headlineLarge: GoogleFonts.outfit(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-            ),
-            headlineMedium: GoogleFonts.outfit(
-              fontSize: 21,
-              fontWeight: FontWeight.w700,
-            ),
-            titleMedium: GoogleFonts.outfit(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-            bodyLarge: GoogleFonts.inter(fontSize: 13),
-            bodyMedium: GoogleFonts.inter(fontSize: 12),
-            bodySmall: GoogleFonts.inter(fontSize: 11),
-            labelLarge: GoogleFonts.inter(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+      textTheme: AppTheme.applyTypography(Theme.of(context).textTheme).copyWith(
+        headlineLarge: TextStyle(
+          fontFamily: 'Outfit',
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+        ),
+        headlineMedium: TextStyle(
+          fontFamily: 'Outfit',
+          fontSize: 21,
+          fontWeight: FontWeight.w700,
+        ),
+        titleMedium: TextStyle(
+          fontFamily: 'Outfit',
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+        bodyLarge: TextStyle(fontFamily: 'Inter', fontSize: 13),
+        bodyMedium: TextStyle(fontFamily: 'Inter', fontSize: 12),
+        bodySmall: TextStyle(fontFamily: 'Inter', fontSize: 11),
+        labelLarge: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
       platform: Theme.of(context).platform,
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -726,8 +736,13 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           minHeight: 40,
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        labelStyle: GoogleFonts.inter(fontSize: 12),
-        errorStyle: GoogleFonts.inter(
+        labelStyle: TextStyle(
+          fontFamily: 'Plus Jakarta Sans',
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+        errorStyle: TextStyle(
+          fontFamily: 'Inter',
           fontSize: 11,
           color: const Color(0xFFB42318),
         ),
@@ -743,9 +758,10 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           backgroundColor: _CivicColors.forest,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(44),
-          textStyle: GoogleFonts.inter(
+          textStyle: TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
             fontSize: 14,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
@@ -778,7 +794,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                             isMobile: mobile,
                             smallPhone: constraints.maxWidth < 390,
                           ),
-                        ),                      Expanded(
+                        ),
+                      Expanded(
                         child: SingleChildScrollView(
                           controller: _scroll,
                           keyboardDismissBehavior:
@@ -969,11 +986,12 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
 
         Text(
           'Tell us about yourself.',
-          style: GoogleFonts.outfit(
+          style: TextStyle(
+            fontFamily: 'Outfit',
             color: _CivicColors.ink,
             fontSize: MediaQuery.sizeOf(context).width < 700 ? 21 : 24,
-            fontWeight: FontWeight.w900,
             letterSpacing: -.7,
+            fontWeight: FontWeight.w700,
           ),
         ),
 
@@ -1120,10 +1138,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                     const SizedBox(width: 7),
                     Text(
                       '+63',
-                      style: GoogleFonts.inter(
-                        fontWeight: FontWeight.w600,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         fontSize: 13,
                         color: _CivicColors.ink,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1574,10 +1593,11 @@ class _ProfileCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.outfit(
+                      style: TextStyle(
+                        fontFamily: 'Outfit',
                         color: _CivicColors.ink,
                         fontSize: 14,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 2),

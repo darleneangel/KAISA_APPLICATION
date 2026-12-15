@@ -141,11 +141,10 @@ class _CreateStoryDialogState extends State<_CreateStoryDialog> {
               Expanded(
                 child: Text(
                   'Create a story',
-                  style: GoogleFonts.inter(
-                    textStyle: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
+                    fontSize: 21,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
@@ -157,7 +156,7 @@ class _CreateStoryDialogState extends State<_CreateStoryDialog> {
           ),
           Text(
             'Visible for 24 hours',
-            style: GoogleFonts.inter(textStyle: TextStyle(color: _muted)),
+            style: TextStyle(fontFamily: 'Inter', color: _muted),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(

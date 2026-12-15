@@ -449,7 +449,10 @@ class _StaffPermissionsWorkspaceState
           selected: _tab == tab,
           selectedColor: _forest,
           checkmarkColor: Colors.white,
-          labelStyle: TextStyle(color: _tab == tab ? Colors.white : _ink),
+          labelStyle: TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            color: _tab == tab ? Colors.white : _ink,
+          ),
           onSelected: _busy ? null : (_) => _selectTab(tab),
         ),
     ],
@@ -556,7 +559,11 @@ class _StaffPermissionsWorkspaceState
             side: BorderSide.none,
             label: Text(
               _permissionLabel(permission),
-              style: const TextStyle(color: _forest, fontSize: 11),
+              style: const TextStyle(
+                fontFamily: 'Plus Jakarta Sans',
+                color: _forest,
+                fontSize: 11,
+              ),
             ),
           ),
       ],
@@ -725,6 +732,7 @@ class _StaffPermissionsWorkspaceState
               Text(
                 preset.key,
                 style: const TextStyle(
+                  fontFamily: 'Outfit',
                   color: _ink,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -1441,6 +1449,7 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
               selectedColor: _forest,
               checkmarkColor: Colors.white,
               labelStyle: TextStyle(
+                fontFamily: 'Plus Jakarta Sans',
                 color: _preset == preset ? Colors.white : _ink,
               ),
               onSelected: (selected) {

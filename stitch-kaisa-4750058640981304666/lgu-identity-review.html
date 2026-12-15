@@ -1,0 +1,395 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>KAISA LGU — Identity &amp; Credential Review</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#dce2f3",
+            "on-secondary-fixed": "#261900",
+            "surface": "#f9f9ff",
+            "secondary-container": "#fdbc19",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "tertiary-container": "#36404f",
+            "secondary-fixed": "#ffdea4",
+            "inverse-on-surface": "#ebf1ff",
+            "on-surface-variant": "#404942",
+            "on-primary-container": "#79b892",
+            "on-primary-fixed-variant": "#0e5133",
+            "on-secondary-fixed-variant": "#5d4200",
+            "secondary-fixed-dim": "#fdbc19",
+            "surface-dim": "#d3daea",
+            "secondary": "#7b5900",
+            "primary-fixed-dim": "#95d4ad",
+            "on-error": "#ffffff",
+            "on-background": "#151c27",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#00301b",
+            "on-surface": "#151c27",
+            "on-secondary": "#ffffff",
+            "tertiary-fixed": "#d9e3f6",
+            "primary-fixed": "#b0f1c8",
+            "surface-bright": "#f9f9ff",
+            "outline-variant": "#c0c9c0",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#95d4ad",
+            "on-tertiary-container": "#a1abbd",
+            "on-error-container": "#93000a",
+            "surface-container": "#e7eefe",
+            "on-primary-fixed": "#002111",
+            "error-container": "#ffdad6",
+            "outline": "#707972",
+            "on-tertiary-fixed": "#121c2a",
+            "background": "#f9f9ff",
+            "primary-container": "#00492c",
+            "surface-container-high": "#e2e8f8",
+            "on-tertiary": "#ffffff",
+            "surface-container-low": "#f0f3ff",
+            "tertiary": "#202a38",
+            "error": "#ba1a1a",
+            "on-secondary-container": "#6c4d00",
+            "surface-container-highest": "#dce2f3",
+            "inverse-surface": "#2a313d",
+            "surface-tint": "#2c6a4a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "gutter-sm": "1rem",
+            "gutter": "1.5rem",
+            "margin-lg": "4rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Outfit"],
+            "body-lg": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "headline-md": ["Outfit"],
+            "label-sm": ["Inter"],
+            "display-lg": ["Outfit"],
+            "body-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary">
+<!-- SideNavBar (Persistent Left Sidebar) -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container dark:bg-primary">
+<div class="flex flex-col gap-6">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-2">
+<div class="w-11 h-11 rounded-xl bg-surface-container-lowest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary tracking-tight">KAISA</span>
+<span class="font-label-sm text-label-sm text-on-primary-container tracking-wider">LGU ADMINISTRATION</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Primary Navigation" class="flex flex-col gap-1.5">
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Resident Directory</span>
+</a>
+<a aria-current="page" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-on-primary dark:text-on-primary font-bold bg-surface-tint dark:bg-primary-container transition-all duration-200 font-label-md text-label-md" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">badge</span>
+<span>Identity Verification</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Verification History</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+<span>Organization Registry</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Admin Assignments</span>
+</a>
+</nav>
+</div>
+<!-- Footer Role Card -->
+<div class="pt-4 border-t border-surface-tint/40">
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-surface-tint/30 text-on-primary">
+<div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">shield_person</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md font-semibold truncate">Community Affairs Administrator</span>
+<span class="font-label-sm text-label-sm text-on-primary-container truncate">LGU Administrator</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Workspace Area -->
+<div class="pl-72 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex flex-col">
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight">Identity Verification</h1>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Community Affairs Administrator</span>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Community Affairs Administrator profile" class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-primary-container text-[22px]">account_circle</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">expand_more</span>
+</button>
+</div>
+</header>
+<!-- Background Content: Application Directory -->
+<main class="flex-1 p-8 max-w-[1280px] w-full mx-auto">
+<div class="flex items-start justify-between mb-6">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Application directory</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Inspect, archive completed cases, or restore archived records.</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-3">Showing 6 of 6 active records</p>
+</div>
+</div>
+<!-- Registry Table Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant">
+<th class="py-3.5 px-5 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Application</th>
+<th class="py-3.5 px-5 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Request</th>
+<th class="py-3.5 px-5 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Submitted</th>
+<th class="py-3.5 px-5 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Priority</th>
+<th class="py-3.5 px-5 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60">
+<tr class="hover:bg-surface-container-low/50">
+<td class="py-4 px-5">
+<div class="font-label-md text-label-md font-semibold text-on-surface">Demo Resident B</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">VER-DEMO-002</div>
+</td>
+<td class="py-4 px-5 font-body-sm text-body-sm text-on-surface">Resident Tier 2</td>
+<td class="py-4 px-5 font-body-sm text-body-sm text-on-surface-variant">Nov 16, 2026 · 10:20 AM</td>
+<td class="py-4 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-primary-container/10 text-primary-container">Normal</span>
+</td>
+<td class="py-4 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-surface-container-high text-on-tertiary-fixed-variant">Under Review</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50">
+<td class="py-4 px-5">
+<div class="font-label-md text-label-md font-semibold text-on-surface">Demo Youth Council</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">ORG-DEMO-001</div>
+</td>
+<td class="py-4 px-5 font-body-sm text-body-sm text-on-surface">Organization Accreditation</td>
+<td class="py-4 px-5 font-body-sm text-body-sm text-on-surface-variant">Nov 16, 2026 · 9:40 AM</td>
+<td class="py-4 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-container/20 text-on-secondary-container">High</span>
+</td>
+<td class="py-4 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-container/20 text-on-secondary-container">Pending</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50">
+<td class="py-4 px-5">
+<div class="font-label-md text-label-md font-semibold text-on-surface">Demo Resident A</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">VER-DEMO-001</div>
+</td>
+<td class="py-4 px-5 font-body-sm text-body-sm text-on-surface">Resident Tier 2</td>
+<td class="py-4 px-5 font-body-sm text-body-sm text-on-surface-variant">Nov 16, 2026 · 9:10 AM</td>
+<td class="py-4 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-container/20 text-on-secondary-container">High</span>
+</td>
+<td class="py-4 px-5">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-container/20 text-on-secondary-container">Pending</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+<!-- Dimmed Translucent Backdrop & Centered Modal -->
+<div aria-labelledby="modal-title" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/55 backdrop-blur-sm overflow-y-auto" id="review-modal-backdrop" role="dialog">
+<div class="w-full max-w-3xl bg-surface-container-lowest rounded-2xl shadow-[0_2px_4px_rgba(0,0,0,0.04),0_12px_32px_rgba(0,48,27,0.18)] border border-outline-variant/60 overflow-hidden my-auto">
+<!-- 1. Modal Header -->
+<div class="flex items-center justify-between px-6 py-5 border-b border-outline-variant/60 bg-surface-container-lowest">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-bold shrink-0">
+            DB
+          </div>
+<div>
+<div class="flex items-center gap-3 flex-wrap">
+<h2 class="font-headline-sm text-headline-sm text-on-surface" id="modal-title">Demo Resident B</h2>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-surface-container-high text-on-tertiary-fixed-variant">
+                Under Review
+              </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">VER-DEMO-002 · KAISA LGU Verification</p>
+</div>
+</div>
+<button aria-label="Close modal" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" id="close-modal-btn" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-6 space-y-6 max-h-[calc(100vh-12rem)] overflow-y-auto">
+<!-- 2. Compact Demo Notice -->
+<div class="flex items-start gap-3 px-4 py-3 rounded-xl bg-secondary-container/15 border-l-4 border-secondary-container text-on-secondary-fixed-variant">
+<span class="material-symbols-outlined text-[20px] text-secondary shrink-0 mt-0.5">info</span>
+<p class="font-body-sm text-body-sm">
+            Demo case only. Image comparison, actual identity-document inspection, and tier/accreditation changes are not connected.
+          </p>
+</div>
+<!-- 3. Organized 2-Column Details & Evidence Section -->
+<div class="space-y-4">
+<!-- Metadata Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+<div class="p-3.5 rounded-xl bg-surface-container-low/70 border border-outline-variant/50">
+<span class="block font-label-sm text-label-sm text-on-surface-variant">Request type</span>
+<span class="block font-label-md text-label-md font-semibold text-on-surface mt-1">Resident Tier 2</span>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-low/70 border border-outline-variant/50 sm:col-span-2 lg:col-span-2">
+<span class="block font-label-sm text-label-sm text-on-surface-variant">Purpose</span>
+<span class="block font-label-md text-label-md font-semibold text-on-surface mt-1">Supporting identity-evidence review</span>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-low/70 border border-outline-variant/50">
+<span class="block font-label-sm text-label-sm text-on-surface-variant">Submission platform</span>
+<span class="block font-label-md text-label-md font-semibold text-on-surface mt-1">Mobile</span>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-low/70 border border-outline-variant/50">
+<span class="block font-label-sm text-label-sm text-on-surface-variant">Submitted</span>
+<span class="block font-label-md text-label-md font-semibold text-on-surface mt-1">Nov 16, 2026 · 10:20 AM</span>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-low/70 border border-outline-variant/50">
+<span class="block font-label-sm text-label-sm text-on-surface-variant">Priority</span>
+<span class="inline-flex items-center mt-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-primary-container/10 text-primary-container">Normal</span>
+</div>
+</div>
+<!-- Submitted Evidence Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div class="flex flex-col items-center justify-center gap-2 py-6 px-4 rounded-xl bg-primary-fixed/30 border border-outline-variant/60 text-on-primary-fixed-variant">
+<span class="material-symbols-outlined text-[24px]">lock</span>
+<span class="font-label-md text-label-md font-medium">ID evidence unavailable</span>
+</div>
+<div class="flex flex-col items-center justify-center gap-2 py-6 px-4 rounded-xl bg-primary-fixed/30 border border-outline-variant/60 text-on-primary-fixed-variant">
+<span class="material-symbols-outlined text-[24px]">lock</span>
+<span class="font-label-md text-label-md font-medium">Selfie evidence unavailable</span>
+</div>
+</div>
+</div>
+<!-- 4. Manual Review Decision Section -->
+<details class="rounded-xl bg-surface-container-low/70 border border-outline-variant/50 overflow-hidden"><summary class="flex items-center justify-between px-4 py-3 cursor-pointer select-none hover:bg-surface-container-low transition-colors list-none"><div class="flex items-center gap-2.5 text-primary-container"><span class="material-symbols-outlined text-[20px]">info</span><span class="font-label-md text-label-md font-semibold">View Full Resident &amp; Application Details</span></div><span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_more</span></summary><div class="px-4 pb-4 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5"><div><span class="block font-label-sm text-label-sm text-on-surface-variant">Full Name</span><span class="block font-body-sm text-body-sm font-medium text-on-surface mt-0.5">Demo Resident B</span></div><div><span class="block font-label-sm text-label-sm text-on-surface-variant">Email</span><span class="block font-body-sm text-body-sm font-medium text-on-surface mt-0.5">demo.resident.b@kaisa.gov.ph</span></div><div><span class="block font-label-sm text-label-sm text-on-surface-variant">Barangay</span><span class="block font-body-sm text-body-sm font-medium text-on-surface mt-0.5">Barangay Poblacion</span></div><div><span class="block font-label-sm text-label-sm text-on-surface-variant">Contact Number</span><span class="block font-body-sm text-body-sm font-medium text-on-surface mt-0.5">+63 917 555 0142</span></div><div><span class="block font-label-sm text-label-sm text-on-surface-variant">Date of Birth</span><span class="block font-body-sm text-body-sm font-medium text-on-surface mt-0.5">May 14, 1994</span></div><div><span class="block font-label-sm text-label-sm text-on-surface-variant">Account Tier</span><span class="block font-body-sm text-body-sm font-medium text-on-surface mt-0.5">Tier 1 (Pending Tier 2)</span></div><div><span class="block font-label-sm text-label-sm text-on-surface-variant">Submitted Documents</span><span class="block font-body-sm text-body-sm font-medium text-on-surface mt-0.5">National ID (Front &amp; Back), Selfie</span></div><div><span class="block font-label-sm text-label-sm text-on-surface-variant">Audit Notes</span><span class="block font-body-sm text-body-sm font-medium text-on-surface mt-0.5">Initial automated screening passed; awaiting manual LGU verification.</span></div></div></details><div class="pt-4 border-t border-outline-variant/60 space-y-4">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Manual review decision</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+              Only check items after authorized evidence inspection. Demo checkboxes do not verify documents.
+            </p>
+</div>
+<!-- 3 Checkbox Rows -->
+<div class="space-y-2.5">
+<label class="flex items-center justify-between p-3.5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest hover:bg-surface-container-low/50 cursor-pointer transition-colors">
+<span class="font-body-md text-body-md text-on-surface">Submitted material was reviewed</span>
+<input class="w-[18px] h-[18px] rounded border-outline text-primary-container focus:ring-primary-container focus:ring-offset-0" type="checkbox">
+</label>
+<label class="flex items-center justify-between p-3.5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest hover:bg-surface-container-low/50 cursor-pointer transition-colors">
+<span class="font-body-md text-body-md text-on-surface">Required fields are consistent</span>
+<input class="w-[18px] h-[18px] rounded border-outline text-primary-container focus:ring-primary-container focus:ring-offset-0" type="checkbox">
+</label>
+<label class="flex items-center justify-between p-3.5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest hover:bg-surface-container-low/50 cursor-pointer transition-colors">
+<span class="font-body-md text-body-md text-on-surface">Applicable verification policy was checked</span>
+<input class="w-[18px] h-[18px] rounded border-outline text-primary-container focus:ring-primary-container focus:ring-offset-0" type="checkbox">
+</label>
+</div>
+<!-- Decision Dropdown -->
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5" for="decision-select">Decision</label>
+<select class="w-full h-11 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:border-2 focus:border-primary-container focus:ring-0" id="decision-select">
+<option selected="" value="Resubmission">Resubmission</option>
+<option value="Approved">Approved</option>
+<option value="Rejected">Rejected</option>
+</select>
+</div>
+<!-- Decision Reason Textarea -->
+<div>
+<textarea class="w-full p-3 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md placeholder:text-on-surface-variant/70 focus:border-2 focus:border-primary-container focus:ring-0 resize-none" id="decision-reason" maxlength="400" placeholder="Decision reason (min 10 characters)" rows="3"></textarea>
+<div class="flex justify-end mt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="char-count">0/400</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 5. Modal Footer -->
+<div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/60 bg-surface-container-low/40">
+<button class="px-5 py-2.5 rounded-lg border-[1.5px] border-primary-container text-primary-container font-label-md text-label-md font-semibold hover:bg-primary-container/5 transition-colors" id="cancel-modal-btn" type="button">
+          Cancel
+        </button>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2 transition-colors" id="save-decision-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>Save decision &amp; return to applications</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+    (function () {
+      const reasonInput = document.getElementById('decision-reason');
+      const charCount = document.getElementById('char-count');
+
+      if (reasonInput && charCount) {
+        reasonInput.addEventListener('input', function () {
+          charCount.textContent = `${this.value.length}/400`;
+        });
+      }
+    })();
+  </script>
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span></body></html>

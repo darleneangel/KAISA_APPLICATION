@@ -32,7 +32,8 @@ class KaisaEventsHeading extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontWeight: FontWeight.w900,
+                fontFamily: 'Outfit',
+                fontWeight: FontWeight.w700,
                 letterSpacing: -0.6,
                 fontSize: MediaQuery.sizeOf(context).width < 600 ? 28 : 35,
                 color: Theme.of(context).colorScheme.onSurface,
@@ -105,8 +106,9 @@ class KaisaEventsHero extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
+                  fontFamily: 'Outfit',
                   fontSize: narrow ? 23 : 28,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: Colors.white,
                   height: 1.18,
                 ),
@@ -193,8 +195,9 @@ class KaisaEventCard extends StatelessWidget {
                         Text(
                           '${event.startsAt.day}',
                           style: TextStyle(
+                            fontFamily: 'Outfit',
                             fontSize: 23,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: Theme.of(
                               context,
                             ).colorScheme.onSecondaryContainer,

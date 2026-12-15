@@ -93,12 +93,11 @@ mixin _FeedStories on _FeedStateCore {
                           '${story['author_name'] ?? 'Resident'}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -138,12 +137,11 @@ mixin _FeedStories on _FeedStateCore {
                           child: Text(
                             '${story['caption']}',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              textStyle: TextStyle(
-                                color: Colors.white,
-                                height: 1.5,
-                                fontSize: 14,
-                              ),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: Colors.white,
+                              height: 1.5,
+                              fontSize: 14,
                             ),
                           ),
                         ),
@@ -176,19 +174,20 @@ mixin _FeedStories on _FeedStateCore {
             Expanded(
               child: Text(
                 'Community stories',
-                style: GoogleFonts.plusJakartaSans(
-                  textStyle: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: _ink,
-                  ),
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  fontSize: 20,
+                  color: _ink,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
             Text(
               '${stories.length} active · 24h',
-              style: GoogleFonts.inter(
-                textStyle: TextStyle(fontSize: 12, color: _muted),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                color: _muted,
               ),
             ),
           ],
@@ -248,12 +247,11 @@ mixin _FeedStories on _FeedStateCore {
                         tier2 ? 'Your story' : 'Verify first',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
-                          textStyle: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: _ink,
-                          ),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          color: _ink,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -299,12 +297,11 @@ mixin _FeedStories on _FeedStateCore {
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: _ink,
-                            ),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            color: _ink,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],

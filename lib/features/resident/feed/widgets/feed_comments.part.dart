@@ -103,12 +103,11 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                 Expanded(
                   child: Text(
                     'Comments',
-                    style: GoogleFonts.inter(
-                      textStyle: TextStyle(
-                        color: _forest,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                      ),
+                    style: TextStyle(
+                      fontFamily: 'Outfit',
+                      color: _forest,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -137,20 +136,21 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                           SizedBox(height: 12),
                           Text(
                             'No comments yet',
-                            style: GoogleFonts.inter(
-                              textStyle: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                                color: _ink,
-                              ),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 16,
+                              color: _ink,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           SizedBox(height: 6),
                           Text(
                             'Start the conversation with your community.',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              textStyle: TextStyle(color: _muted, fontSize: 12),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: _muted,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -190,11 +190,10 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                                   author.isEmpty
                                       ? 'R'
                                       : author[0].toUpperCase(),
-                                  style: GoogleFonts.inter(
-                                    textStyle: TextStyle(
-                                      color: _forest,
-                                      fontWeight: FontWeight.w900,
-                                    ),
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    color: _forest,
+                                    fontWeight: FontWeight.w900,
                                   ),
                                 ),
                               ),
@@ -217,35 +216,32 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                                           },
                                     child: Text(
                                       author,
-                                      style: GoogleFonts.inter(
-                                        textStyle: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
-                                          color: _forest,
-                                        ),
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 13,
+                                        color: _forest,
+                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
                                     '${item['body'] ?? ''}',
-                                    style: GoogleFonts.inter(
-                                      textStyle: TextStyle(
-                                        fontSize: 13.5,
-                                        color: _ink,
-                                        height: 1.45,
-                                      ),
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13.5,
+                                      color: _ink,
+                                      height: 1.45,
                                     ),
                                   ),
                                   if (when != null) ...[
                                     const SizedBox(height: 5),
                                     Text(
                                       _relativeTime(when),
-                                      style: GoogleFonts.inter(
-                                        textStyle: TextStyle(
-                                          fontSize: 11,
-                                          color: _muted,
-                                        ),
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 11,
+                                        color: _muted,
                                       ),
                                     ),
                                   ],

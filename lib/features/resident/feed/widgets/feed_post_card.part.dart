@@ -35,11 +35,10 @@ class _PostCard extends StatelessWidget {
                   padding: EdgeInsets.all(14),
                   child: Text(
                     'Residents who liked this post',
-                    style: GoogleFonts.inter(
-                      textStyle: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                      ),
+                    style: TextStyle(
+                      fontFamily: 'Outfit',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -200,8 +199,9 @@ class _PostCard extends StatelessWidget {
                         ? Text(
                             safeAuthor.substring(0, 1).toUpperCase(),
                             style: TextStyle(
+                              fontFamily: 'Outfit',
                               color: _categoryInk(category),
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                               fontSize: 18,
                             ),
                           )
@@ -227,12 +227,11 @@ class _PostCard extends StatelessWidget {
                           safeAuthor,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(
-                              color: _forest,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                            ),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: _forest,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -242,11 +241,10 @@ class _PostCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               _relativeTime(date),
-                              style: GoogleFonts.inter(
-                                textStyle: TextStyle(
-                                  color: _muted,
-                                  fontSize: 12,
-                                ),
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                color: _muted,
+                                fontSize: 12,
                               ),
                             ),
                           ),
@@ -272,11 +270,10 @@ class _PostCard extends StatelessWidget {
                                   ? 'Friends'
                                   : 'Public',
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                textStyle: TextStyle(
-                                  color: _muted,
-                                  fontSize: 12,
-                                ),
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                color: _muted,
+                                fontSize: 12,
                               ),
                             ),
                           ),
@@ -382,8 +379,11 @@ class _PostCard extends StatelessWidget {
                       ),
                       label: Text(tag),
                       backgroundColor: _soft,
-                      labelStyle: GoogleFonts.inter(
-                        textStyle: TextStyle(color: _forest, fontSize: 11),
+                      labelStyle: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
+                        color: _forest,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   for (final tag in _readTags(post['skill_tags']))
@@ -395,8 +395,11 @@ class _PostCard extends StatelessWidget {
                       ),
                       label: Text(tag),
                       backgroundColor: const Color(0xFFFFF2D5),
-                      labelStyle: GoogleFonts.inter(
-                        textStyle: TextStyle(color: _forest, fontSize: 11),
+                      labelStyle: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
+                        color: _forest,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                 ],
@@ -413,8 +416,10 @@ class _PostCard extends StatelessWidget {
                     padding: EdgeInsets.only(right: 2, top: 4),
                     child: Text(
                       'Relevant to you',
-                      style: GoogleFonts.inter(
-                        textStyle: TextStyle(color: _muted, fontSize: 10.5),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: _muted,
+                        fontSize: 10.5,
                       ),
                     ),
                   ),
@@ -430,12 +435,11 @@ class _PostCard extends StatelessWidget {
                       ),
                       child: Text(
                         tag,
-                        style: GoogleFonts.inter(
-                          textStyle: TextStyle(
-                            color: _green,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          color: _green,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -447,13 +451,12 @@ class _PostCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(17, 12, 17, 0),
               child: Text(
                 postTitle,
-                style: GoogleFonts.plusJakartaSans(
-                  textStyle: TextStyle(
-                    color: _ink,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    height: 1.3,
-                  ),
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  color: _ink,
+                  fontSize: 20,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -467,8 +470,11 @@ class _PostCard extends StatelessWidget {
               ),
               child: SelectableText(
                 postText,
-                style: GoogleFonts.inter(
-                  textStyle: TextStyle(color: _ink, fontSize: 16, height: 1.55),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: _ink,
+                  fontSize: 16,
+                  height: 1.55,
                 ),
               ),
             ),
@@ -491,12 +497,11 @@ class _PostCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           'Shared from ${post['shared_author_name'] ?? 'Resident'}',
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: _green,
-                              fontSize: 13,
-                            ),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: _green,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -505,12 +510,11 @@ class _PostCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     '${post['shared_body'] ?? ''}',
-                    style: GoogleFonts.inter(
-                      textStyle: TextStyle(
-                        color: _ink,
-                        fontSize: 13.5,
-                        height: 1.45,
-                      ),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: _ink,
+                      fontSize: 13.5,
+                      height: 1.45,
                     ),
                   ),
                 ],
@@ -556,11 +560,10 @@ class _PostCard extends StatelessWidget {
                                     SizedBox(height: 6),
                                     Text(
                                       'Image unavailable',
-                                      style: GoogleFonts.inter(
-                                        textStyle: TextStyle(
-                                          color: _muted,
-                                          fontSize: 11,
-                                        ),
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        color: _muted,
+                                        fontSize: 11,
                                       ),
                                     ),
                                   ],
@@ -596,19 +599,20 @@ class _PostCard extends StatelessWidget {
                         const SizedBox(width: 5),
                         Text(
                           '$likes',
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(
-                              color: _ink,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: _ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(width: 5),
                         Text(
                           'likes',
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(color: _muted, fontSize: 11.5),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: _muted,
+                            fontSize: 11.5,
                           ),
                         ),
                       ],
@@ -620,8 +624,10 @@ class _PostCard extends StatelessWidget {
                   onTap: onComments,
                   child: Text(
                     '$comments comments',
-                    style: GoogleFonts.inter(
-                      textStyle: TextStyle(color: _muted, fontSize: 11.5),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: _muted,
+                      fontSize: 11.5,
                     ),
                   ),
                 ),
@@ -648,11 +654,10 @@ class _PostCard extends StatelessWidget {
                       foregroundColor: liked
                           ? const Color(0xFFB64959)
                           : _forest,
-                      textStyle: GoogleFonts.inter(
-                        textStyle: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      textStyle: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -664,11 +669,10 @@ class _PostCard extends StatelessWidget {
                     label: const Text('Comment'),
                     style: TextButton.styleFrom(
                       foregroundColor: _forest,
-                      textStyle: GoogleFonts.inter(
-                        textStyle: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      textStyle: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -685,11 +689,10 @@ class _PostCard extends StatelessWidget {
                     label: const Text('Share'),
                     style: TextButton.styleFrom(
                       foregroundColor: _forest,
-                      textStyle: GoogleFonts.inter(
-                        textStyle: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      textStyle: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

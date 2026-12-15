@@ -14,7 +14,11 @@ class OrganizationAdminShell extends StatelessWidget {
     ('Members', Icons.groups_rounded, '/organization-admin/members'),
     ('Events', Icons.event_rounded, '/organization-admin/events'),
     ('Attendance', Icons.fact_check_rounded, '/organization-admin/attendance'),
-    ('Certificate Studio', Icons.workspace_premium_rounded, '/organization-admin/certificates'),
+    (
+      'Certificate Studio',
+      Icons.workspace_premium_rounded,
+      '/organization-admin/certificates',
+    ),
     ('Reports', Icons.bar_chart_rounded, '/organization-admin/reports'),
     ('Settings', Icons.settings_rounded, '/organization-admin/settings'),
   ];
@@ -30,9 +34,25 @@ class OrganizationAdminShell extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('KAISA', style: TextStyle(color: AppColors.blue, fontSize: 25, fontWeight: FontWeight.w900)),
+              Text(
+                'KAISA',
+                style: TextStyle(
+                  fontFamily: 'Outfit',
+                  color: AppColors.blue,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               SizedBox(height: 5),
-              Text('ORGANIZATION ADMIN', style: TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+              Text(
+                'ORGANIZATION ADMIN',
+                style: TextStyle(
+                  fontFamily: 'Plus Jakarta Sans',
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           ),
         ),
@@ -42,12 +62,34 @@ class OrganizationAdminShell extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 5),
             child: ListTile(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               selected: location == destination.$3,
               selectedTileColor: AppColors.blueLight,
-              leading: Icon(destination.$2, color: location == destination.$3 ? AppColors.blue : AppColors.textSecondary),
-              title: Text(destination.$1),
-              onTap: () => context.go(Uri(path: destination.$3, queryParameters: uri.queryParameters.isEmpty ? null : uri.queryParameters).toString()),
+              leading: Icon(
+                destination.$2,
+                color: location == destination.$3
+                    ? AppColors.blue
+                    : AppColors.textSecondary,
+              ),
+              title: Text(
+                destination.$1,
+                style: TextStyle(
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontWeight: location == destination.$3
+                      ? FontWeight.w600
+                      : FontWeight.w500,
+                ),
+              ),
+              onTap: () => context.go(
+                Uri(
+                  path: destination.$3,
+                  queryParameters: uri.queryParameters.isEmpty
+                      ? null
+                      : uri.queryParameters,
+                ).toString(),
+              ),
             ),
           ),
       ],
@@ -56,18 +98,32 @@ class OrganizationAdminShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final desktop = constraints.maxWidth >= 900;
-      return Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(backgroundColor: Colors.white, title: const Text('KAISA Organization Workspace')),
-        drawer: desktop ? null : Drawer(child: _navigation(context)),
-        body: Row(children: [
-          if (desktop) SizedBox(width: 260, child: Material(color: Colors.white, child: _navigation(context))),
-          Expanded(child: child),
-        ]),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final desktop = constraints.maxWidth >= 900;
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            title: const Text('KAISA Organization Workspace'),
+          ),
+          drawer: desktop ? null : Drawer(child: _navigation(context)),
+          body: Row(
+            children: [
+              if (desktop)
+                SizedBox(
+                  width: 260,
+                  child: Material(
+                    color: Colors.white,
+                    child: _navigation(context),
+                  ),
+                ),
+              Expanded(child: child),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 

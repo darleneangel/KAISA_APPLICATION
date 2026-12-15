@@ -18,11 +18,10 @@ mixin _FeedNavigationUi on _FeedStateCore {
       child: avatarPath.isEmpty
           ? Text(
               fallback,
-              style: GoogleFonts.inter(
-                textStyle: TextStyle(
-                  color: _forest,
-                  fontWeight: FontWeight.w800,
-                ),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: _forest,
+                fontWeight: FontWeight.w800,
               ),
             )
           : null,
@@ -36,12 +35,11 @@ mixin _FeedNavigationUi on _FeedStateCore {
     leading: Icon(icon, color: _forest, size: 23),
     title: Text(
       text,
-      style: GoogleFonts.inter(
-        textStyle: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: _ink,
-          fontSize: 13,
-        ),
+      style: TextStyle(
+        fontFamily: 'Inter',
+        color: _ink,
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
       ),
     ),
     onTap: () => context.push(route),
@@ -139,12 +137,11 @@ mixin _FeedNavigationUi on _FeedStateCore {
                   const SizedBox(height: 10),
                   Text(
                     'Stronger communities start with you.',
-                    style: GoogleFonts.inter(
-                      textStyle: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -184,12 +181,11 @@ mixin _FeedNavigationUi on _FeedStateCore {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             title,
-            style: GoogleFonts.plusJakartaSans(
-              textStyle: TextStyle(
-                color: _ink,
-                fontWeight: FontWeight.w600,
-                fontSize: 20,
-              ),
+            style: TextStyle(
+              fontFamily: 'Outfit',
+              color: _ink,
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -198,8 +194,10 @@ mixin _FeedNavigationUi on _FeedStateCore {
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
             child: Text(
               subtitle,
-              style: GoogleFonts.inter(
-                textStyle: TextStyle(color: _muted, fontSize: 12),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: _muted,
+                fontSize: 12,
               ),
             ),
           ),

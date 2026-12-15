@@ -82,9 +82,10 @@ class _KaisaFriendsPageState extends State<KaisaFriendsPage> {
           const Text(
             'Friends & Requests',
             style: TextStyle(
+              fontFamily: 'Outfit',
               fontSize: 27,
               color: KaisaResidentDesign.forest,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),

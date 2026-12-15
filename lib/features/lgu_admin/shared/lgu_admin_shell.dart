@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../systems/systems_dashboard_page.dart';
 import '../../../shared/models/lgu_admin_role.dart';
 
 // KAISA | LGU shared layout. Planned modules are explicitly non-operational.
@@ -21,19 +20,54 @@ class LguAdminShell extends StatelessWidget {
   const LguAdminShell({super.key, required this.child});
 
   static const _operationsItems = <_NavItem>[
-    _NavItem('Dashboard', Icons.dashboard_rounded, '/lgu-admin/dashboard', 'OVERVIEW'),
-    _NavItem('Organization Monitoring', Icons.apartment_rounded, '/lgu-admin/operations/organization-monitoring', 'COMMUNITY OPERATIONS'),
     _NavItem(
-  'Event Management',
-  Icons.event_available_rounded,
-  '/lgu-admin/events',
-  'COMMUNITY OPERATIONS',
-),
-    _NavItem('Participation Monitoring', Icons.groups_rounded, '/lgu-admin/operations/participation', 'COMMUNITY OPERATIONS'),
-    _NavItem('Official Announcements', Icons.campaign_rounded, '/lgu-admin/operations/announcements', 'COMMUNITY OPERATIONS'),
-    _NavItem('Reports & Analytics', Icons.bar_chart_rounded, '/lgu-admin/reports', 'GOVERNANCE'),
-    _NavItem('Audit Logs', Icons.history_rounded, '/lgu-admin/audit-logs', 'GOVERNANCE'),
-    _NavItem('Settings', Icons.settings_rounded, '/lgu-admin/settings', 'GOVERNANCE'),
+      'Dashboard',
+      Icons.dashboard_rounded,
+      '/lgu-admin/dashboard',
+      'OVERVIEW',
+    ),
+    _NavItem(
+      'Organization Monitoring',
+      Icons.apartment_rounded,
+      '/lgu-admin/operations/organization-monitoring',
+      'COMMUNITY OPERATIONS',
+    ),
+    _NavItem(
+      'Event Management',
+      Icons.event_available_rounded,
+      '/lgu-admin/events',
+      'COMMUNITY OPERATIONS',
+    ),
+    _NavItem(
+      'Participation Monitoring',
+      Icons.groups_rounded,
+      '/lgu-admin/operations/participation',
+      'COMMUNITY OPERATIONS',
+    ),
+    _NavItem(
+      'Official Announcements',
+      Icons.campaign_rounded,
+      '/lgu-admin/operations/announcements',
+      'COMMUNITY OPERATIONS',
+    ),
+    _NavItem(
+      'Reports & Analytics',
+      Icons.bar_chart_rounded,
+      '/lgu-admin/reports',
+      'GOVERNANCE',
+    ),
+    _NavItem(
+      'Audit Logs',
+      Icons.history_rounded,
+      '/lgu-admin/audit-logs',
+      'GOVERNANCE',
+    ),
+    _NavItem(
+      'Settings',
+      Icons.settings_rounded,
+      '/lgu-admin/settings',
+      'GOVERNANCE',
+    ),
     _NavItem(
       'Account Settings',
       Icons.tune_rounded,
@@ -43,13 +77,48 @@ class LguAdminShell extends StatelessWidget {
   ];
 
   static const _itItems = <_NavItem>[
-    _NavItem('Dashboard', Icons.dashboard_rounded, '/lgu-admin/dashboard', 'OVERVIEW'),
-    _NavItem('Account Management', Icons.manage_accounts_rounded, '/lgu-admin/it/accounts', 'ACCESS MANAGEMENT'),
-    _NavItem('Roles & Permissions', Icons.admin_panel_settings_rounded, '/lgu-admin/it/roles', 'ACCESS MANAGEMENT'),
-    _NavItem('System Health', Icons.monitor_heart_outlined, '/lgu-admin/it/system-health', 'SYSTEM ADMINISTRATION'),
-    _NavItem('Security Management', Icons.security_rounded, '/lgu-admin/it/security', 'SYSTEM ADMINISTRATION'),
-    _NavItem('Security & Audit Logs', Icons.history_rounded, '/lgu-admin/it/security-logs', 'GOVERNANCE'),
-    _NavItem('Settings', Icons.settings_rounded, '/lgu-admin/it/system-settings', 'GOVERNANCE'),
+    _NavItem(
+      'Dashboard',
+      Icons.dashboard_rounded,
+      '/lgu-admin/dashboard',
+      'OVERVIEW',
+    ),
+    _NavItem(
+      'Account Management',
+      Icons.manage_accounts_rounded,
+      '/lgu-admin/it/accounts',
+      'ACCESS MANAGEMENT',
+    ),
+    _NavItem(
+      'Roles & Permissions',
+      Icons.admin_panel_settings_rounded,
+      '/lgu-admin/it/roles',
+      'ACCESS MANAGEMENT',
+    ),
+    _NavItem(
+      'System Health',
+      Icons.monitor_heart_outlined,
+      '/lgu-admin/it/system-health',
+      'SYSTEM ADMINISTRATION',
+    ),
+    _NavItem(
+      'Security Management',
+      Icons.security_rounded,
+      '/lgu-admin/it/security',
+      'SYSTEM ADMINISTRATION',
+    ),
+    _NavItem(
+      'Security & Audit Logs',
+      Icons.history_rounded,
+      '/lgu-admin/it/security-logs',
+      'GOVERNANCE',
+    ),
+    _NavItem(
+      'Settings',
+      Icons.settings_rounded,
+      '/lgu-admin/it/system-settings',
+      'GOVERNANCE',
+    ),
     _NavItem(
       'Account Settings',
       Icons.tune_rounded,
@@ -59,15 +128,60 @@ class LguAdminShell extends StatelessWidget {
   ];
 
   static const _verificationItems = <_NavItem>[
-    _NavItem('Dashboard', Icons.dashboard_rounded, '/lgu-admin/verification/dashboard', 'OVERVIEW'),
-    _NavItem('Resident Directory', Icons.groups_rounded, '/lgu-admin/verification/residents', 'RESIDENT MANAGEMENT'),
-    _NavItem('Identity Verification', Icons.pending_actions_rounded, '/lgu-admin/verification/applications', 'RESIDENT MANAGEMENT'),
-    _NavItem('Verification History', Icons.pageview_rounded, '/lgu-admin/verification/history', 'RESIDENT MANAGEMENT'),
-    _NavItem('Organization Registry', Icons.apartment_rounded, '/lgu-admin/verification/organizations', 'ORGANIZATION MANAGEMENT'),
-    _NavItem('Admin Assignments', Icons.admin_panel_settings_rounded, '/lgu-admin/verification/assignments', 'ORGANIZATION MANAGEMENT'),
-    _NavItem('Reports & Analytics', Icons.bar_chart_rounded, '/lgu-admin/verification/reports', 'GOVERNANCE'),
-    _NavItem('Audit Logs', Icons.history_rounded, '/lgu-admin/verification/audit-logs', 'GOVERNANCE'),
-    _NavItem('Settings', Icons.settings_rounded, '/lgu-admin/verification/settings', 'GOVERNANCE'),
+    _NavItem(
+      'Dashboard',
+      Icons.dashboard_rounded,
+      '/lgu-admin/verification/dashboard',
+      'OVERVIEW',
+    ),
+    _NavItem(
+      'Resident Directory',
+      Icons.groups_rounded,
+      '/lgu-admin/verification/residents',
+      'RESIDENT MANAGEMENT',
+    ),
+    _NavItem(
+      'Identity Verification',
+      Icons.pending_actions_rounded,
+      '/lgu-admin/verification/applications',
+      'RESIDENT MANAGEMENT',
+    ),
+    _NavItem(
+      'Verification History',
+      Icons.pageview_rounded,
+      '/lgu-admin/verification/history',
+      'RESIDENT MANAGEMENT',
+    ),
+    _NavItem(
+      'Organization Registry',
+      Icons.apartment_rounded,
+      '/lgu-admin/verification/organizations',
+      'ORGANIZATION MANAGEMENT',
+    ),
+    _NavItem(
+      'Admin Assignments',
+      Icons.admin_panel_settings_rounded,
+      '/lgu-admin/verification/assignments',
+      'ORGANIZATION MANAGEMENT',
+    ),
+    _NavItem(
+      'Reports & Analytics',
+      Icons.bar_chart_rounded,
+      '/lgu-admin/verification/reports',
+      'GOVERNANCE',
+    ),
+    _NavItem(
+      'Audit Logs',
+      Icons.history_rounded,
+      '/lgu-admin/verification/audit-logs',
+      'GOVERNANCE',
+    ),
+    _NavItem(
+      'Settings',
+      Icons.settings_rounded,
+      '/lgu-admin/verification/settings',
+      'GOVERNANCE',
+    ),
     _NavItem(
       'Account Settings',
       Icons.tune_rounded,
@@ -92,90 +206,110 @@ class LguAdminShell extends StatelessWidget {
       _ => null,
     };
     if (authenticatedRole == null) {
-      return Scaffold(body: Center(child: TextButton(
-        onPressed: () => context.go('/resident/home'),
-        child: const Text('LGU administrator access required. Return home.'),
-      )));
+      return Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => context.go('/resident/home'),
+            child: const Text(
+              'LGU administrator access required. Return home.',
+            ),
+          ),
+        ),
+      );
     }
     final role = authenticatedRole;
-        final path = GoRouterState.of(context).uri.path;
-        final desktop = MediaQuery.sizeOf(context).width >= 1000;
-        final items = switch (role) {
-          LguAdminRole.it => _itItems,
-          LguAdminRole.verification => _verificationItems,
-          LguAdminRole.operations => _operationsItems,
-        };
-        final matching = items.where((item) => item.path == path);
+    final path = GoRouterState.of(context).uri.path;
+    final desktop = MediaQuery.sizeOf(context).width >= 1000;
+    final items = switch (role) {
+      LguAdminRole.it => _itItems,
+      LguAdminRole.verification => _verificationItems,
+      LguAdminRole.operations => _operationsItems,
+    };
+    final matching = items.where((item) => item.path == path);
 
-        String title = 'Overview';
+    String title = 'Overview';
 
-        if (path == '/lgu-admin/profile') {
-          title = 'Administrator Profile';
-        } else if (path.startsWith('/lgu-admin/verification/review/')) {
-          title = 'Identity Review';
-        } else if (matching.isNotEmpty) {
-          title = matching.first.title;
-        }
+    if (path == '/lgu-admin/profile') {
+      title = 'Administrator Profile';
+    } else if (path.startsWith('/lgu-admin/verification/review/')) {
+      title = 'Identity Review';
+    } else if (matching.isNotEmpty) {
+      title = matching.first.title;
+    }
 
-        final allowed = matching.isNotEmpty ||
-            (role == LguAdminRole.verification &&
-             path.startsWith('/lgu-admin/verification/review/'));
-        final Widget content = !allowed
-            ? const _PreviewUnavailable()
-            : role == LguAdminRole.it && path == '/lgu-admin/dashboard'
-                ? const LguItDashboardPage() : child;
+    final allowed =
+        matching.isNotEmpty ||
+        (role == LguAdminRole.verification &&
+            path.startsWith('/lgu-admin/verification/review/'));
+    final Widget content = !allowed
+        ? const _PreviewUnavailable()
+        : role == LguAdminRole.it && path == '/lgu-admin/dashboard'
+        ? const LguPlannedModulePage(
+            title: 'Systems Dashboard',
+            description:
+                'Live system metrics are unavailable in this workspace.',
+          )
+        : child;
 
-        final theme = Theme.of(context);
-        final accountSettings = path == '/lgu-admin/account-settings';
-        return Scaffold(
-          backgroundColor: _paper,
-          drawer: desktop
-              ? null
-              : Drawer(
-                  width: 292,
-                  backgroundColor: _deep,
-                  child: _sidebar(
-                    context,
-                    path,
-                    role,
-                    items,
-                    authenticatedRole: authenticatedRole,
-                    mobile: true,
-                  ),
-                ),
-          body: Row(
-            children: [
-              if (desktop)
-                SizedBox(
-                  width: 280,
-                  child: _sidebar(
-                    context,
-                    path,
-                    role,
-                    items,
-                    authenticatedRole: authenticatedRole,
-                    mobile: false,
-                  ),
-                ),
-              Expanded(
-                child: Column(
-                  children: [
-                    _topBar(title, role, desktop, user?.email),
-                    Expanded(child: Material(
-                      color: accountSettings ? theme.colorScheme.surface : _paper,
-                      child: DefaultTextStyle(
-                        style: (Theme.of(context).textTheme.bodyMedium ??
-                            const TextStyle(fontSize: 14)).copyWith(
-                              decoration: TextDecoration.none, color: accountSettings ? theme.colorScheme.onSurface : _ink),
-                        child: content,
-                      ),
-                    )),
-                  ],
-                ),
+    final theme = Theme.of(context);
+    final accountSettings = path == '/lgu-admin/account-settings';
+    return Scaffold(
+      backgroundColor: _paper,
+      drawer: desktop
+          ? null
+          : Drawer(
+              width: 292,
+              backgroundColor: _deep,
+              child: _sidebar(
+                context,
+                path,
+                role,
+                items,
+                authenticatedRole: authenticatedRole,
+                mobile: true,
               ),
-            ],
+            ),
+      body: Row(
+        children: [
+          if (desktop)
+            SizedBox(
+              width: 280,
+              child: _sidebar(
+                context,
+                path,
+                role,
+                items,
+                authenticatedRole: authenticatedRole,
+                mobile: false,
+              ),
+            ),
+          Expanded(
+            child: Column(
+              children: [
+                _topBar(title, role, desktop, user?.email),
+                Expanded(
+                  child: Material(
+                    color: accountSettings ? theme.colorScheme.surface : _paper,
+                    child: DefaultTextStyle(
+                      style:
+                          (Theme.of(context).textTheme.bodyMedium ??
+                                  const TextStyle(fontSize: 14))
+                              .copyWith(
+                                decoration: TextDecoration.none,
+                                color: accountSettings
+                                    ? theme.colorScheme.onSurface
+                                    : _ink,
+                              ),
+                      child: content,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        );
+        ],
+      ),
+    );
   }
 
   Widget _sidebar(
@@ -228,7 +362,8 @@ class LguAdminShell extends StatelessWidget {
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 25,
-                            fontWeight: FontWeight.w900,
+                            fontFamily: 'Outfit',
+                            fontWeight: FontWeight.w700,
                             letterSpacing: .6,
                           ),
                         ),
@@ -238,7 +373,8 @@ class LguAdminShell extends StatelessWidget {
                           style: TextStyle(
                             color: Color(0xFFA9CFBA),
                             fontSize: 9,
-                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Plus Jakarta Sans',
+                            fontWeight: FontWeight.w600,
                             letterSpacing: 1.5,
                           ),
                         ),
@@ -289,8 +425,11 @@ class LguAdminShell extends StatelessWidget {
                     const SizedBox(height: 10),
                     Text(
                       _roleLabel(role),
-                      style: const TextStyle(color: Colors.white,
-                        fontWeight: FontWeight.w800, fontSize: 14),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -425,7 +564,8 @@ class LguAdminShell extends StatelessWidget {
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 13,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                      fontFamily: 'Plus Jakarta Sans',
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -477,7 +617,8 @@ class LguAdminShell extends StatelessWidget {
                     style: const TextStyle(
                       color: _ink,
                       fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Outfit',
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -490,7 +631,7 @@ class LguAdminShell extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             PopupMenuButton<String>(
               tooltip: 'Administrator account',
               offset: const Offset(0, 48),
@@ -618,9 +759,10 @@ class _PreviewUnavailable extends StatelessWidget {
             'Not part of this administrator workspace',
             textAlign: TextAlign.center,
             style: TextStyle(
+              fontFamily: 'Outfit',
               color: _ink,
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -652,7 +794,6 @@ class _PreviewUnavailable extends StatelessWidget {
   );
 }
 
-
 const bool lguPreviewEnabled = false;
 
 String _roleLabel(LguAdminRole role) => switch (role) {
@@ -663,29 +804,53 @@ String _roleLabel(LguAdminRole role) => switch (role) {
 
 Widget _sectionHeading(String label) => Padding(
   padding: const EdgeInsets.fromLTRB(12, 12, 8, 6),
-  child: Text(label, style: const TextStyle(color: Color(0xFFA9CFBA),
-    fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .5)),
+  child: Text(
+    label,
+    style: const TextStyle(
+      color: Color(0xFFA9CFBA),
+      fontSize: 10,
+      fontWeight: FontWeight.w800,
+      letterSpacing: .5,
+    ),
+  ),
 );
 
 /// Navigation-only placeholder, deliberately contains no live data or mutations.
 class LguPlannedModulePage extends StatelessWidget {
-  const LguPlannedModulePage({super.key, required this.title,
-    this.description = 'This module will be implemented in the next development stage.'});
+  const LguPlannedModulePage({
+    super.key,
+    required this.title,
+    this.description =
+        'This module will be implemented in the next development stage.',
+  });
   final String title;
   final String description;
   @override
-  Widget build(BuildContext context) => Center(child: SingleChildScrollView(
-    padding: const EdgeInsets.all(24),
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Icon(Icons.construction_rounded, color: _green, size: 42),
-      const SizedBox(height: 12),
-      Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 8),
-      Text(description, textAlign: TextAlign.center),
-      const SizedBox(height: 8),
-      const Text('Planned module · No live administrative actions',
-        style: TextStyle(color: _muted)),
-    ]),
-  ));
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.construction_rounded, color: _green, size: 42),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'Outfit',
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(description, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          const Text(
+            'Planned module · No live administrative actions',
+            style: TextStyle(color: _muted),
+          ),
+        ],
+      ),
+    ),
+  );
 }
-

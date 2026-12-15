@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 import '../widgets/kaisa_account_refresh.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -89,9 +88,6 @@ class _FeedPageState extends State<LegacySocialFeedPage>
     final theme = Theme.of(context);
     return Theme(
       data: theme.copyWith(
-        textTheme: Theme.of(
-          context,
-        ).textTheme.apply(fontFamily: GoogleFonts.inter().fontFamily),
         colorScheme: theme.colorScheme.copyWith(
           primary: _forest,
           secondary: _yellow,
@@ -196,19 +192,16 @@ class _FeedPageState extends State<LegacySocialFeedPage>
     children: [
       Text(
         value,
-        style: GoogleFonts.plusJakartaSans(
-          textStyle: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w700,
-            color: _forest,
-          ),
+        style: TextStyle(
+          fontFamily: 'Outfit',
+          fontSize: 28,
+          color: _forest,
+          fontWeight: FontWeight.w700,
         ),
       ),
       Text(
         label,
-        style: GoogleFonts.inter(
-          textStyle: TextStyle(fontSize: 12, color: _muted),
-        ),
+        style: TextStyle(fontFamily: 'Inter', fontSize: 12, color: _muted),
       ),
     ],
   );

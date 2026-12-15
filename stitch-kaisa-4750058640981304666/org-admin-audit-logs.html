@@ -1,0 +1,576 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>KAISA Organization Portal — Audit Logs</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#6c4d00",
+            "primary-fixed-dim": "#95d4ad",
+            "on-primary": "#ffffff",
+            "on-background": "#151c27",
+            "on-error": "#ffffff",
+            "tertiary-container": "#36404f",
+            "background": "#f9f9ff",
+            "secondary-fixed": "#ffdea4",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "surface-container-high": "#e2e8f8",
+            "on-secondary-fixed-variant": "#5d4200",
+            "outline": "#707972",
+            "primary": "#00301b",
+            "inverse-on-surface": "#ebf1ff",
+            "on-secondary-fixed": "#261900",
+            "surface-container-highest": "#dce2f3",
+            "outline-variant": "#c0c9c0",
+            "error": "#ba1a1a",
+            "on-surface": "#151c27",
+            "on-tertiary-container": "#a1abbd",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed-variant": "#0e5133",
+            "on-surface-variant": "#404942",
+            "surface-dim": "#d3daea",
+            "on-primary-fixed": "#002111",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "surface-container-low": "#f0f3ff",
+            "secondary-container": "#fdbc19",
+            "tertiary": "#202a38",
+            "on-primary-container": "#79b892",
+            "surface-tint": "#2c6a4a",
+            "surface-variant": "#dce2f3",
+            "surface-bright": "#f9f9ff",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "inverse-surface": "#2a313d",
+            "primary-fixed": "#b0f1c8",
+            "secondary-fixed-dim": "#fdbc19",
+            "error-container": "#ffdad6",
+            "inverse-primary": "#95d4ad",
+            "on-tertiary-fixed": "#121c2a",
+            "primary-container": "#00492c",
+            "surface": "#f9f9ff",
+            "tertiary-fixed": "#d9e3f6",
+            "secondary": "#7b5900",
+            "surface-container": "#e7eefe"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "gutter-sm": "1rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2.5rem",
+            "margin": "2rem",
+            "margin-lg": "4rem",
+            "margin-sm": "1rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "display-lg-mobile": ["Outfit"],
+            "headline-lg": ["Outfit"],
+            "body-sm": ["Inter"],
+            "display-lg": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Outfit"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      font-size: 20px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- SideNavBar -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container text-on-primary">
+<div class="flex flex-col gap-6 overflow-y-auto pr-1">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2">
+<div class="flex items-center justify-center w-10 h-10 rounded-xl bg-surface-container-lowest text-primary-container shrink-0">
+<span class="material-symbols-outlined" style="font-variation-settings: &quot;FILL&quot; 1;">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary leading-tight">KAISA</span>
+<span class="font-label-sm text-label-sm text-primary-fixed-dim tracking-wider">ORGANIZATION PORTAL</span>
+</div>
+</div>
+<!-- Navigation Groups -->
+<nav aria-label="Organization Navigation" class="flex flex-col gap-5">
+<!-- OVERVIEW -->
+<div class="flex flex-col gap-1">
+<span class="px-3 font-label-sm text-label-sm text-primary-fixed-dim/80 tracking-wider">OVERVIEW</span>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Dashboard &amp; Analytics</span>
+</a>
+</div>
+<!-- PEOPLE MANAGEMENT -->
+<div class="flex flex-col gap-1">
+<span class="px-3 font-label-sm text-label-sm text-primary-fixed-dim/80 tracking-wider">PEOPLE MANAGEMENT</span>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">group</span>
+<span>Members &amp; Requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">admin_panel_settings</span>
+<span>Staff &amp; Permissions</span>
+</a>
+</div>
+<!-- COMMUNITY OPERATIONS -->
+<div class="flex flex-col gap-1">
+<span class="px-3 font-label-sm text-label-sm text-primary-fixed-dim/80 tracking-wider">COMMUNITY OPERATIONS</span>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">event</span>
+<span>Events Management</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">fact_check</span>
+<span>Attendance</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">workspace_premium</span>
+<span>E-Certificate Studio</span>
+</a>
+</div>
+<!-- INSIGHTS & GOVERNANCE -->
+<div class="flex flex-col gap-1">
+<span class="px-3 font-label-sm text-label-sm text-primary-fixed-dim/80 tracking-wider">INSIGHTS &amp; GOVERNANCE</span>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">bar_chart</span>
+<span>Reports &amp; Exports</span>
+</a>
+<a aria-current="page" class="flex items-center justify-between px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary font-bold bg-surface-tint transition-all duration-200" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-secondary-container" style="font-variation-settings: &quot;FILL&quot; 1;">history</span>
+<span>Audit Logs</span>
+</span>
+<span class="material-symbols-outlined text-primary-fixed-dim">chevron_right</span>
+</a>
+</div>
+<!-- ORGANIZATION -->
+<div class="flex flex-col gap-1">
+<span class="px-3 font-label-sm text-label-sm text-primary-fixed-dim/80 tracking-wider">ORGANIZATION</span>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">storefront</span>
+<span>Organization Profile</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">tune</span>
+<span>Workspace Settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span>Account Settings</span>
+</a>
+</div>
+</nav>
+</div>
+<!-- Footer Link -->
+<div class="pt-4 border-t border-surface-tint/50">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/90 hover:bg-surface-tint/60 hover:text-on-primary transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-secondary-container">swap_horiz</span>
+<span>Resident Portal</span>
+</a>
+</div>
+</aside>
+<!-- Main Workspace Wrapper -->
+<div class="pl-72 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest border-b border-outline-variant">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2 font-label-sm text-label-sm text-primary-container tracking-wider">
+<span>KAISA</span>
+<span>/</span>
+<span>INSIGHTS &amp; GOVERNANCE</span>
+</div>
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface">Audit Logs</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Track organization-scoped logins, logouts, and administrative actions.</p>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Community Affairs Administrator profile" class="flex items-center gap-2 px-3 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-primary-container">account_circle</span>
+<span class="font-label-md text-label-md text-on-surface hidden sm:inline">KAISA QA Organization</span>
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-8 py-6 max-w-7xl w-full mx-auto flex flex-col gap-6">
+<!-- Filter & Action Toolbar -->
+<section aria-label="Audit Log Filters and Actions" class="flex flex-wrap items-center justify-between gap-4">
+<!-- Left side dropdown filters -->
+<div class="flex flex-wrap items-center gap-3">
+<div class="relative">
+<select class="h-11 pl-3 pr-9 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface focus:border-primary-container focus:ring-0 cursor-pointer" id="filter-user">
+<option value="all">User: All Users</option>
+<option value="Kuhh Jane Valenzuela">Kuhh Jane Valenzuela</option>
+<option value="Marco Antonio Reyes">Marco Antonio Reyes</option>
+<option value="Elena Santos">Elena Santos</option>
+</select>
+</div>
+<div class="relative">
+<select class="h-11 pl-3 pr-9 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface focus:border-primary-container focus:ring-0 cursor-pointer" id="filter-action">
+<option value="all">Action: All Actions</option>
+<option value="Logged In">Logged In</option>
+<option value="Logged Out">Logged Out</option>
+<option value="Created">Created</option>
+<option value="Updated">Updated</option>
+<option value="Deleted">Deleted</option>
+<option value="Exported">Exported</option>
+</select>
+</div>
+<div class="relative">
+<select class="h-11 pl-3 pr-9 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface focus:border-primary-container focus:ring-0 cursor-pointer" id="filter-browser">
+<option value="all">Browser: All Browsers</option>
+<option value="Chrome">Chrome</option>
+<option value="Safari">Safari</option>
+<option value="Edge">Edge</option>
+</select>
+</div>
+<button class="h-11 px-3.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-on-surface-variant">calendar_today</span>
+<span>Date Range</span>
+<span class="material-symbols-outlined text-on-surface-variant">expand_more</span>
+</button>
+</div>
+<!-- Right side search & export -->
+<div class="flex flex-wrap items-center gap-3">
+<div class="relative w-72">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary-container focus:ring-0" id="search-logs" placeholder="Search logs by user, action, or subject..." type="text">
+</div>
+<button class="h-11 px-5 bg-primary-container text-on-primary rounded-lg font-label-md text-label-md font-semibold flex items-center gap-2 hover:bg-primary focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2 transition-colors" type="button">
+<span class="material-symbols-outlined">download</span>
+<span>Export Logs</span>
+</button>
+</div>
+</section>
+<!-- Audit Logs Data Table -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low/60">
+<th class="font-label-sm text-label-sm text-on-surface-variant tracking-wider py-2.5 px-3">USER</th><th class="px-3 font-label-sm text-label-sm text-on-surface-variant tracking-wider py-2.5">ROLE</th>
+<th class="px-3 font-label-sm text-label-sm text-on-surface-variant tracking-wider py-2.5">ACTION</th>
+<th class="font-label-sm text-label-sm text-on-surface-variant tracking-wider py-2.5 px-3">DATE &amp; TIME</th>
+<th class="font-label-sm text-label-sm text-on-surface-variant tracking-wider py-2.5 px-3">SUBJECT</th>
+<th class="font-label-sm text-label-sm text-on-surface-variant tracking-wider py-2.5 px-3">BROWSER / DEVICE</th>
+<th class="font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right py-2.5 px-3">ACTIONS</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60" id="audit-table-body"><tr class="hover:bg-surface-container-low/40 transition-colors" data-action="Logged In" data-browser="Chrome" data-user="Kuhh Jane Valenzuela">
+<td class="py-2.5 px-3">
+<div class="flex flex-col whitespace-nowrap">
+<span class="text-xs font-semibold text-on-surface">Kuhh Jane Valenzuela</span>
+<span class="text-[11px] text-on-surface-variant">angel.lustre2005+kaisa-tier2@gmail.com</span>
+</div>
+</td><td class="px-3 whitespace-nowrap py-2.5"><span class="text-[11px] font-medium text-on-primary-fixed-variant">Admin</span></td>
+<td class="px-3 whitespace-nowrap py-2.5"><span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-on-primary-fixed-variant">Logged In</span></td>
+<td class="whitespace-nowrap py-2.5 px-3">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Dec 15, 2026</span>
+<span class="text-[11px] text-on-surface-variant">09:14 AM</span>
+</div>
+</td>
+<td class="text-xs text-on-surface py-2.5 px-3">
+                  "Signed in to Organization Portal"
+                </td>
+<td class="text-[11px] text-on-surface-variant whitespace-nowrap py-2.5 px-3">
+                  Chrome · Desktop
+                </td>
+<td class="text-right py-2.5 px-3">
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary-container transition-colors" onclick="openLogModal('Kuhh Jane Valenzuela', 'Logged In', 'Dec 15, 2026 · 09:14 AM', 'Signed in to Organization Portal', 'Chrome · Desktop', '192.168.1.42')" title="View details" type="button">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-action="Created" data-browser="Chrome" data-user="Kuhh Jane Valenzuela">
+<td class="py-2.5 px-3">
+<div class="flex flex-col whitespace-nowrap">
+<span class="text-xs font-semibold text-on-surface">Kuhh Jane Valenzuela</span>
+<span class="text-[11px] text-on-surface-variant">angel.lustre2005+kaisa-tier2@gmail.com</span>
+</div>
+</td><td class="px-3 whitespace-nowrap py-2.5"><span class="text-[11px] font-medium text-on-primary-fixed-variant">Admin</span></td>
+<td class="px-3 whitespace-nowrap py-2.5"><span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-on-secondary-fixed-variant">Created</span></td>
+<td class="whitespace-nowrap py-2.5 px-3">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Dec 15, 2026</span>
+<span class="text-[11px] text-on-surface-variant">09:28 AM</span>
+</div>
+</td>
+<td class="text-xs text-on-surface py-2.5 px-3">
+                  "Created event: Coastal Mangrove Planting Drive"
+                </td>
+<td class="text-[11px] text-on-surface-variant whitespace-nowrap py-2.5 px-3">
+                  Chrome · Desktop
+                </td>
+<td class="text-right py-2.5 px-3">
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary-container transition-colors" onclick="openLogModal('Kuhh Jane Valenzuela', 'Created', 'Dec 15, 2026 · 09:28 AM', 'Created event: Coastal Mangrove Planting Drive', 'Chrome · Desktop', '192.168.1.42')" title="View details" type="button">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-action="Updated" data-browser="Safari" data-user="Marco Antonio Reyes">
+<td class="py-2.5 px-3">
+<div class="flex flex-col whitespace-nowrap">
+<span class="text-xs font-semibold text-on-surface">Marco Antonio Reyes</span>
+<span class="text-[11px] text-on-surface-variant">marco.reyes@cavite.ph</span>
+</div>
+</td><td class="px-3 whitespace-nowrap py-2.5"><span class="text-[11px] font-medium text-on-tertiary-fixed-variant">Event Coordinator</span></td>
+<td class="px-3 whitespace-nowrap py-2.5"><span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-on-tertiary-fixed-variant">Updated</span></td>
+<td class="whitespace-nowrap py-2.5 px-3">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Dec 15, 2026</span>
+<span class="text-[11px] text-on-surface-variant">10:05 AM</span>
+</div>
+</td>
+<td class="text-xs text-on-surface py-2.5 px-3">
+                  "Approved 3 pending membership requests"
+                </td>
+<td class="text-[11px] text-on-surface-variant whitespace-nowrap py-2.5 px-3">
+                  Safari · macOS
+                </td>
+<td class="text-right py-2.5 px-3">
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary-container transition-colors" onclick="openLogModal('Marco Antonio Reyes', 'Updated', 'Dec 15, 2026 · 10:05 AM', 'Approved 3 pending membership requests', 'Safari · macOS', '172.16.0.18')" title="View details" type="button">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-action="Exported" data-browser="Edge" data-user="Elena Santos">
+<td class="py-2.5 px-3">
+<div class="flex flex-col whitespace-nowrap">
+<span class="text-xs font-semibold text-on-surface">Elena Santos</span>
+<span class="text-[11px] text-on-surface-variant">elena.santos@cavite.ph</span>
+</div>
+</td><td class="px-3 whitespace-nowrap py-2.5"><span class="text-[11px] font-medium text-on-tertiary-fixed-variant">Membership Officer</span></td>
+<td class="px-3 whitespace-nowrap py-2.5"><span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-on-surface-variant">Exported</span></td>
+<td class="whitespace-nowrap py-2.5 px-3">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Dec 14, 2026</span>
+<span class="text-[11px] text-on-surface-variant">04:42 PM</span>
+</div>
+</td>
+<td class="text-xs text-on-surface py-2.5 px-3">
+                  "Exported attendance CSV for Youth Summit"
+                </td>
+<td class="text-[11px] text-on-surface-variant whitespace-nowrap py-2.5 px-3">
+                  Edge · Windows
+                </td>
+<td class="text-right py-2.5 px-3">
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary-container transition-colors" onclick="openLogModal('Elena Santos', 'Exported', 'Dec 14, 2026 · 04:42 PM', 'Exported attendance CSV for Youth Summit', 'Edge · Windows', '10.0.4.105')" title="View details" type="button">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-action="Logged Out" data-browser="Safari" data-user="Marco Antonio Reyes">
+<td class="py-2.5 px-3">
+<div class="flex flex-col whitespace-nowrap">
+<span class="text-xs font-semibold text-on-surface">Marco Antonio Reyes</span>
+<span class="text-[11px] text-on-surface-variant">marco.reyes@cavite.ph</span>
+</div>
+</td><td class="px-3 whitespace-nowrap py-2.5"><span class="text-[11px] font-medium text-on-tertiary-fixed-variant">Event Coordinator</span></td>
+<td class="px-3 whitespace-nowrap py-2.5"><span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-on-surface-variant">Logged Out</span></td>
+<td class="whitespace-nowrap py-2.5 px-3">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Dec 14, 2026</span>
+<span class="text-[11px] text-on-surface-variant">05:15 PM</span>
+</div>
+</td>
+<td class="text-xs text-on-surface py-2.5 px-3">
+                  "Signed out of Organization Portal"
+                </td>
+<td class="text-[11px] text-on-surface-variant whitespace-nowrap py-2.5 px-3">
+                  Safari · macOS
+                </td>
+<td class="text-right py-2.5 px-3">
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary-container transition-colors" onclick="openLogModal('Marco Antonio Reyes', 'Logged Out', 'Dec 14, 2026 · 05:15 PM', 'Signed out of Organization Portal', 'Safari · macOS', '172.16.0.18')" title="View details" type="button">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/40 transition-colors" data-action="Deleted" data-browser="Chrome" data-user="Kuhh Jane Valenzuela">
+<td class="py-2.5 px-3">
+<div class="flex flex-col whitespace-nowrap">
+<span class="text-xs font-semibold text-on-surface">Kuhh Jane Valenzuela</span>
+<span class="text-[11px] text-on-surface-variant">angel.lustre2005+kaisa-tier2@gmail.com</span>
+</div>
+</td><td class="px-3 whitespace-nowrap py-2.5"><span class="text-[11px] font-medium text-on-primary-fixed-variant">Admin</span></td>
+<td class="px-3 whitespace-nowrap py-2.5"><span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-on-error-container">Deleted</span></td>
+<td class="whitespace-nowrap py-2.5 px-3">
+<div class="flex flex-col">
+<span class="text-xs font-medium text-on-surface">Dec 13, 2026</span>
+<span class="text-[11px] text-on-surface-variant">02:30 PM</span>
+</div>
+</td>
+<td class="text-xs text-on-surface py-2.5 px-3">
+                  "Removed draft event: Barangay Cleanup Test"
+                </td>
+<td class="text-[11px] text-on-surface-variant whitespace-nowrap py-2.5 px-3">
+                  Chrome · Desktop
+                </td>
+<td class="text-right py-2.5 px-3">
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-primary-container transition-colors" onclick="openLogModal('Kuhh Jane Valenzuela', 'Deleted', 'Dec 13, 2026 · 02:30 PM', 'Removed draft event: Barangay Cleanup Test', 'Chrome · Desktop', '192.168.1.42')" title="View details" type="button">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</td>
+</tr></tbody>
+</table>
+</div>
+<!-- Pagination Footer -->
+<div class="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 border-t border-outline-variant bg-surface-container-low/40">
+<span class="font-body-sm text-body-sm text-on-surface-variant" id="pagination-info">
+            Showing <span class="font-semibold text-on-surface">1–6</span> of <span class="font-semibold text-on-surface">48</span> audit records
+          </span>
+<div class="flex items-center gap-2">
+<button class="px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface-variant/50 cursor-not-allowed flex items-center gap-1" disabled="" type="button">
+<span class="material-symbols-outlined">chevron_left</span>
+<span>Previous</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface hover:bg-surface-container-low transition-colors flex items-center gap-1" type="button">
+<span>Next</span>
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Log Details Modal -->
+<div aria-labelledby="modal-title" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-on-surface/40 backdrop-blur-xs p-4" id="log-modal" role="dialog">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl max-w-lg w-full p-6 shadow-lg flex flex-col gap-5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-4">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary-container">receipt_long</span>
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface" id="modal-title">Audit Record Details</h2>
+</div>
+<button class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" onclick="closeLogModal()" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="grid grid-cols-2 gap-4 font-body-sm text-body-sm">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">ACTOR</span>
+<span class="font-semibold text-on-surface" id="modal-user"></span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">ACTION</span>
+<span class="font-semibold text-primary-container" id="modal-action"></span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">TIMESTAMP</span>
+<span class="text-on-surface" id="modal-time"></span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">BROWSER / DEVICE</span>
+<span class="text-on-surface" id="modal-browser"></span>
+</div>
+<div class="col-span-2 flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">SUBJECT</span>
+<span class="p-3 rounded-lg bg-surface-container-low text-on-surface border border-outline-variant/60" id="modal-subject"></span>
+</div>
+<div class="col-span-2 flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">IP ADDRESS</span>
+<span class="font-mono text-on-surface-variant" id="modal-ip"></span>
+</div>
+</div>
+<div class="flex justify-end pt-2 border-t border-outline-variant">
+<button class="px-5 py-2 bg-primary-container text-on-primary rounded-lg font-label-md text-label-md font-semibold hover:bg-primary transition-colors" onclick="closeLogModal()" type="button">
+          Close
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const searchInput = document.getElementById('search-logs');
+    const userFilter = document.getElementById('filter-user');
+    const actionFilter = document.getElementById('filter-action');
+    const browserFilter = document.getElementById('filter-browser');
+    const tableRows = document.querySelectorAll('#audit-table-body tr');
+
+    function filterLogs() {
+      const query = searchInput.value.toLowerCase();
+      const userVal = userFilter.value;
+      const actionVal = actionFilter.value;
+      const browserVal = browserFilter.value;
+
+      tableRows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        const rowUser = row.getAttribute('data-user');
+        const rowAction = row.getAttribute('data-action');
+        const rowBrowser = row.getAttribute('data-browser');
+
+        const matchesQuery = text.includes(query);
+        const matchesUser = userVal === 'all' || rowUser === userVal;
+        const matchesAction = actionVal === 'all' || rowAction === actionVal;
+        const matchesBrowser = browserVal === 'all' || rowBrowser === browserVal;
+
+        row.style.display = (matchesQuery && matchesUser && matchesAction && matchesBrowser) ? '' : 'none';
+      });
+    }
+
+    searchInput.addEventListener('input', filterLogs);
+    userFilter.addEventListener('change', filterLogs);
+    actionFilter.addEventListener('change', filterLogs);
+    browserFilter.addEventListener('change', filterLogs);
+
+    function openLogModal(user, action, time, subject, browser, ip) {
+      document.getElementById('modal-user').textContent = user;
+      document.getElementById('modal-action').textContent = action;
+      document.getElementById('modal-time').textContent = time;
+      document.getElementById('modal-subject').textContent = subject;
+      document.getElementById('modal-browser').textContent = browser;
+      document.getElementById('modal-ip').textContent = ip;
+      const modal = document.getElementById('log-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLogModal() {
+      const modal = document.getElementById('log-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+
+
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span></body></html>

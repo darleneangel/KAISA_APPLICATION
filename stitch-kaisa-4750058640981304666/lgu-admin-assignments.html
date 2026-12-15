@@ -1,0 +1,503 @@
+﻿<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Admin Assignments — KAISA LGU Administration</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#0e5133",
+            "on-primary-container": "#79b892",
+            "primary": "#00301b",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed": "#121c2a",
+            "secondary": "#7b5900",
+            "surface-dim": "#d3daea",
+            "inverse-primary": "#95d4ad",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "on-surface-variant": "#404942",
+            "secondary-container": "#fdbc19",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#002111",
+            "inverse-on-surface": "#ebf1ff",
+            "surface-variant": "#dce2f3",
+            "on-tertiary-container": "#a1abbd",
+            "outline-variant": "#c0c9c0",
+            "background": "#f9f9ff",
+            "surface": "#f9f9ff",
+            "on-secondary-container": "#6c4d00",
+            "surface-container-high": "#e2e8f8",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#151c27",
+            "on-secondary-fixed": "#261900",
+            "primary-fixed": "#b0f1c8",
+            "tertiary": "#202a38",
+            "outline": "#707972",
+            "surface-bright": "#f9f9ff",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-background": "#151c27",
+            "tertiary-container": "#36404f",
+            "secondary-fixed": "#ffdea4",
+            "surface-tint": "#2c6a4a",
+            "primary-fixed-dim": "#95d4ad",
+            "surface-container-low": "#f0f3ff",
+            "primary-container": "#00492c",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "tertiary-fixed": "#d9e3f6",
+            "on-secondary-fixed-variant": "#5d4200",
+            "surface-container-highest": "#dce2f3",
+            "on-primary": "#ffffff",
+            "secondary-fixed-dim": "#fdbc19",
+            "inverse-surface": "#2a313d",
+            "surface-container": "#e7eefe"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "gutter-sm": "1rem",
+            "margin-lg": "4rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "display-lg": ["Outfit"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "display-lg-mobile": ["Outfit"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Outfit"],
+            "headline-lg": ["Outfit"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased min-h-screen flex">
+<!-- Persistent Left Sidebar (SideNavBar) -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container dark:bg-primary">
+<div class="flex flex-col gap-6">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-1">
+<div class="w-11 h-11 rounded-xl bg-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary dark:text-on-primary tracking-tight leading-none">KAISA</span>
+<span class="font-label-sm text-label-sm text-on-primary-container tracking-wider mt-1">LGU ADMINISTRATION</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Primary Navigation" class="flex flex-col gap-1.5 mt-2">
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Resident Directory</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">badge</span>
+<span>Identity Verification</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Verification History</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+<span>Organization Registry</span>
+</a>
+<a aria-current="page" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary dark:text-on-primary font-bold bg-surface-tint dark:bg-primary-container active:scale-98 transition-all duration-200" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-secondary-container" style="font-variation-settings: 'FILL' 1;">admin_panel_settings</span>
+<span>Admin Assignments</span>
+</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+</a>
+</nav>
+</div>
+<!-- Footer Role Card -->
+<div class="pt-4 border-t border-on-primary/15">
+<div class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/40 text-on-primary">
+<div class="w-9 h-9 rounded-full bg-secondary-container text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">shield_person</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-on-primary truncate">Community Affairs Administrator</span>
+<span class="font-body-sm text-body-sm text-on-primary-container text-[12px]">LGU Administrator</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Shell -->
+<div class="flex-1 flex flex-col pl-72 min-w-0">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest dark:bg-inverse-surface shadow-sm">
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight">Admin Assignments</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant dark:text-surface-variant">Community Affairs Administrator</span>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Community Affairs Administrator profile" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant transition-all duration-200 active:scale-98" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary-container">account_circle</span>
+<span class="material-symbols-outlined text-[18px]">expand_more</span>
+</button>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 w-full max-w-[1280px] mx-auto px-8 py-8 flex flex-col gap-8">
+<!-- 1) Minimalist Title Header -->
+<section class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-primary-container tracking-wider">KAISA / ORGANIZATION MANAGEMENT</span>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Admin Assignments</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Appoint authorized representatives and manage organization administrative access.</p>
+</div>
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-primary-container text-primary-container font-label-md text-label-md font-semibold hover:bg-primary-container/5 active:scale-98 transition-all duration-200 self-start sm:self-auto" id="refreshBtn" type="button">
+<span class="material-symbols-outlined text-[18px]" id="refreshIcon">refresh</span>
+<span>Refresh</span>
+</button>
+</section>
+<!-- 2) Four KPI Summary Cards -->
+<section aria-label="Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 border-l-4 border-l-primary-container rounded-lg p-5 flex items-start justify-between">
+<div class="flex flex-col gap-1">
+<span class="font-display-lg text-display-lg text-primary-container leading-none">12</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Organization records</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-primary-fixed/40 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 border-l-4 border-l-secondary-container rounded-lg p-5 flex items-start justify-between">
+<div class="flex flex-col gap-1">
+<span class="font-display-lg text-display-lg text-on-surface leading-none">3</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Assigned organizations</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-secondary-fixed/60 text-on-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">verified_user</span>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 border-l-4 border-l-primary-container rounded-lg p-5 flex items-start justify-between">
+<div class="flex flex-col gap-1">
+<span class="font-display-lg text-display-lg text-primary-container leading-none">8</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Awaiting appointment</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-primary-fixed/40 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">person_add</span>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant/60 border-l-4 border-l-secondary-container rounded-lg p-5 flex items-start justify-between">
+<div class="flex flex-col gap-1">
+<span class="font-display-lg text-display-lg text-on-surface leading-none">0</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Pending Admin invitations</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-secondary-fixed/60 text-on-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">mail</span>
+</div>
+</div>
+</section>
+<!-- 3) & 4) Organization Representatives Section & Structured Table -->
+<section class="bg-surface-container-lowest border border-outline-variant/60 rounded-lg overflow-hidden flex flex-col">
+<!-- Section Header & Smart Search + Filter -->
+<div class="p-6 border-b border-outline-variant/50 flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Organization representatives</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5" id="resultsCount">12 matching organizations</p>
+</div>
+</div>
+<div class="flex items-center gap-3 relative">
+<!-- Smart Search Bar -->
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-11 pr-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-sm text-body-sm placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="searchInput" placeholder="Smart search organization, representative, or UUID..." type="text"/>
+</div>
+<!-- Clean Filter Icon Button with Active Indicator -->
+<div class="relative">
+<button aria-controls="filterPopover" aria-expanded="false" class="h-11 px-3.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface flex items-center gap-2 font-label-md text-label-md transition-colors relative" id="filterToggleBtn" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary-container">tune</span>
+<span class="hidden sm:inline" id="activeFilterLabel">All</span>
+<span class="w-2 h-2 rounded-full bg-secondary-container hidden" id="filterActiveDot"></span>
+</button>
+<!-- Filter Popover -->
+<div class="hidden absolute right-0 mt-2 w-64 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-lg p-3 z-20" id="filterPopover">
+<div class="font-label-sm text-label-sm text-on-surface-variant px-2 pb-2 border-b border-outline-variant/50 mb-2">Filter by status or assignment</div>
+<div class="flex flex-wrap gap-1.5" id="filterOptions">
+<button class="filter-chip px-3 py-1 rounded-full font-label-sm text-label-sm bg-primary-container text-on-primary transition-colors" data-filter="All" type="button">All</button>
+<button class="filter-chip px-3 py-1 rounded-full font-label-sm text-label-sm bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-filter="Assigned" type="button">Assigned</button>
+<button class="filter-chip px-3 py-1 rounded-full font-label-sm text-label-sm bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-filter="Unassigned" type="button">Unassigned</button>
+<button class="filter-chip px-3 py-1 rounded-full font-label-sm text-label-sm bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-filter="draft" type="button">draft</button>
+<button class="filter-chip px-3 py-1 rounded-full font-label-sm text-label-sm bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-filter="published" type="button">published</button>
+<button class="filter-chip px-3 py-1 rounded-full font-label-sm text-label-sm bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-filter="unpublished" type="button">unpublished</button>
+<button class="filter-chip px-3 py-1 rounded-full font-label-sm text-label-sm bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" data-filter="archived" type="button">archived</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Structured Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/60 border-b border-outline-variant/60">
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant tracking-wider">ORGANIZATION</th>
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant tracking-wider">STATUS</th>
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant tracking-wider">ADMIN MEMBERSHIPS</th>
+<th class="py-3.5 px-6 font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right">ACTIONS</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/50" id="orgTableBody">
+<!-- Row 1 -->
+<tr class="org-row hover:bg-surface-container-low/40 transition-colors" data-assigned="Unassigned" data-name="[TEST] Cañacao Shoreline Green Patrol" data-status="published">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed/40 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-on-surface">[TEST] Cañacao Shoreline Green Patrol</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-primary-container/10 text-primary-container">published</span>
+</td>
+<td class="py-4 px-6 font-body-sm text-body-sm text-on-surface-variant">
+                  0 approved Admin membership(s)
+                </td>
+<td class="py-4 px-6">
+<div class="flex items-center justify-end gap-2">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary active:scale-98 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">person_add</span>
+<span>Assign administrator</span>
+</button>
+<button aria-label="View assignment history" class="w-9 h-9 rounded-lg border border-outline-variant/70 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface flex items-center justify-center transition-colors" title="View assignment history" type="button">
+<span class="material-symbols-outlined text-[18px]">history</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="org-row hover:bg-surface-container-low/40 transition-colors" data-assigned="Unassigned" data-name="[TEST] Cavite Coastal Mangrove &amp; Marine Watch" data-status="unpublished">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed/40 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-on-surface">[TEST] Cavite Coastal Mangrove &amp; Marine Watch</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-surface-container-high text-on-surface-variant">unpublished</span>
+</td>
+<td class="py-4 px-6 font-body-sm text-body-sm text-on-surface-variant">
+                  0 approved Admin membership(s)
+                </td>
+<td class="py-4 px-6">
+<div class="flex items-center justify-end gap-2">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary active:scale-98 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">person_add</span>
+<span>Assign administrator</span>
+</button>
+<button aria-label="View assignment history" class="w-9 h-9 rounded-lg border border-outline-variant/70 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface flex items-center justify-center transition-colors" title="View assignment history" type="button">
+<span class="material-symbols-outlined text-[18px]">history</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="org-row hover:bg-surface-container-low/40 transition-colors" data-assigned="Assigned" data-name="Barangay San Antonio Youth Council" data-status="published">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed/40 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-on-surface">Barangay San Antonio Youth Council</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-primary-container/10 text-primary-container">published</span>
+</td>
+<td class="py-4 px-6 font-body-sm text-body-sm text-on-surface-variant">
+                  2 approved Admin membership(s)
+                </td>
+<td class="py-4 px-6">
+<div class="flex items-center justify-end gap-2">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary active:scale-98 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">person_add</span>
+<span>Assign administrator</span>
+</button>
+<button aria-label="View assignment history" class="w-9 h-9 rounded-lg border border-outline-variant/70 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface flex items-center justify-center transition-colors" title="View assignment history" type="button">
+<span class="material-symbols-outlined text-[18px]">history</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="org-row hover:bg-surface-container-low/40 transition-colors" data-assigned="Unassigned" data-name="Cavite City Urban Agriculture Cooperative" data-status="draft">
+<td class="py-4 px-6">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed/40 text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-on-surface">Cavite City Urban Agriculture Cooperative</span>
+</div>
+</td>
+<td class="py-4 px-6">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-container/20 text-on-secondary-container">draft</span>
+</td>
+<td class="py-4 px-6 font-body-sm text-body-sm text-on-surface-variant">
+                  0 approved Admin membership(s)
+                </td>
+<td class="py-4 px-6">
+<div class="flex items-center justify-end gap-2">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary active:scale-98 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">person_add</span>
+<span>Assign administrator</span>
+</button>
+<button aria-label="View assignment history" class="w-9 h-9 rounded-lg border border-outline-variant/70 text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface flex items-center justify-center transition-colors" title="View assignment history" type="button">
+<span class="material-symbols-outlined text-[18px]">history</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+<script>
+    const filterToggleBtn = document.getElementById('filterToggleBtn');
+    const filterPopover = document.getElementById('filterPopover');
+    const filterChips = document.querySelectorAll('.filter-chip');
+    const activeFilterLabel = document.getElementById('activeFilterLabel');
+    const filterActiveDot = document.getElementById('filterActiveDot');
+    const searchInput = document.getElementById('searchInput');
+    const orgRows = document.querySelectorAll('.org-row');
+    const resultsCount = document.getElementById('resultsCount');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const refreshIcon = document.getElementById('refreshIcon');
+
+    let currentFilter = 'All';
+
+    filterToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isHidden = filterPopover.classList.contains('hidden');
+      filterPopover.classList.toggle('hidden', !isHidden);
+      filterToggleBtn.setAttribute('aria-expanded', String(isHidden));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!filterPopover.contains(e.target) && !filterToggleBtn.contains(e.target)) {
+        filterPopover.classList.add('hidden');
+        filterToggleBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    function applyFilters() {
+      const query = searchInput.value.trim().toLowerCase();
+      let visibleCount = 0;
+
+      orgRows.forEach(row => {
+        const name = row.dataset.name.toLowerCase();
+        const status = row.dataset.status;
+        const assigned = row.dataset.assigned;
+
+        const matchesSearch = name.includes(query);
+        const matchesFilter =
+          currentFilter === 'All' ||
+          currentFilter === status ||
+          currentFilter === assigned;
+
+        if (matchesSearch && matchesFilter) {
+          row.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+
+      resultsCount.textContent = `${visibleCount} matching organization${visibleCount === 1 ? '' : 's'}`;
+    }
+
+    filterChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        currentFilter = chip.dataset.filter;
+        activeFilterLabel.textContent = currentFilter;
+        filterActiveDot.classList.toggle('hidden', currentFilter === 'All');
+
+        filterChips.forEach(c => {
+          if (c.dataset.filter === currentFilter) {
+            c.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+            c.classList.add('bg-primary-container', 'text-on-primary');
+          } else {
+            c.classList.remove('bg-primary-container', 'text-on-primary');
+            c.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+          }
+        });
+
+        applyFilters();
+        filterPopover.classList.add('hidden');
+        filterToggleBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+
+    refreshBtn.addEventListener('click', () => {
+      refreshIcon.classList.add('animate-spin');
+      setTimeout(() => {
+        refreshIcon.classList.remove('animate-spin');
+      }, 600);
+    });
+  </script>
+</body></html>

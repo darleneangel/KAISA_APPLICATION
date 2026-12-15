@@ -20,12 +20,11 @@ mixin _FeedTimelineUi on _FeedStateCore {
               const SizedBox(width: 6),
               Text(
                 title,
-                style: GoogleFonts.inter(
-                  textStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : _forest,
-                  ),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  color: selected ? Colors.white : _forest,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -71,13 +70,12 @@ mixin _FeedTimelineUi on _FeedStateCore {
                       Expanded(
                         child: Text(
                           'CAVITE CITY  /  COMMUNITY CONNECTIONS',
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(
-                              color: _green,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 10,
-                              letterSpacing: 1.15,
-                            ),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: _green,
+                            fontSize: 10,
+                            letterSpacing: 1.15,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -86,24 +84,22 @@ mixin _FeedTimelineUi on _FeedStateCore {
                   const SizedBox(height: 7),
                   Text(
                     'Community Feed',
-                    style: GoogleFonts.plusJakartaSans(
-                      textStyle: TextStyle(
-                        fontSize: 32,
-                        color: _forest,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1,
-                      ),
+                    style: TextStyle(
+                      fontFamily: 'Outfit',
+                      fontSize: 32,
+                      color: _forest,
+                      letterSpacing: -1,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     'Stay connected with the people and organizations of Cavite City.',
-                    style: GoogleFonts.inter(
-                      textStyle: TextStyle(
-                        color: _muted,
-                        fontSize: 13,
-                        height: 1.45,
-                      ),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: _muted,
+                      fontSize: 13,
+                      height: 1.45,
                     ),
                   ),
                 ],
@@ -137,12 +133,11 @@ mixin _FeedTimelineUi on _FeedStateCore {
                     const SizedBox(height: 3),
                     Text(
                       tier2 ? 'Tier 2' : 'Tier 1',
-                      style: GoogleFonts.inter(
-                        textStyle: TextStyle(
-                          fontSize: 10,
-                          color: _forest,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10,
+                        color: _forest,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
@@ -183,13 +178,12 @@ mixin _FeedTimelineUi on _FeedStateCore {
                                 : _searchController.text,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              textStyle: TextStyle(
-                                fontSize: 13,
-                                color: _searchController.text.isEmpty
-                                    ? _muted
-                                    : _ink,
-                              ),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              color: _searchController.text.isEmpty
+                                  ? _muted
+                                  : _ink,
                             ),
                           ),
                         ),
@@ -274,23 +268,21 @@ mixin _FeedTimelineUi on _FeedStateCore {
                           ],
                           Text(
                             f == 'All' ? 'All updates' : f,
-                            style: GoogleFonts.inter(
-                              textStyle: TextStyle(
-                                color: selected ? Colors.white : _ink,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: selected ? Colors.white : _ink,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           if (!loading && posts.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             Text(
                               '${f == 'All' ? posts.length : posts.where((p) => p['category'] == f).length}',
-                              style: GoogleFonts.inter(
-                                textStyle: TextStyle(
-                                  fontSize: 11,
-                                  color: selected ? _sage : _muted,
-                                ),
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                color: selected ? _sage : _muted,
                               ),
                             ),
                           ],
@@ -329,12 +321,11 @@ mixin _FeedTimelineUi on _FeedStateCore {
                   Expanded(
                     child: Text(
                       'Your feed',
-                      style: GoogleFonts.inter(
-                        textStyle: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: _forest,
-                          fontSize: 13,
-                        ),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: _forest,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
@@ -350,16 +341,20 @@ mixin _FeedTimelineUi on _FeedStateCore {
               if (_feedInterests.isEmpty && _feedSkills.isEmpty)
                 Text(
                   'Choose interests and skills to personalize your feed.',
-                  style: GoogleFonts.inter(
-                    textStyle: TextStyle(fontSize: 12, color: _muted),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    color: _muted,
                   ),
                 )
               else
                 Text(
                   'Based on ${[..._feedInterests, ..._feedSkills].take(3).join(', ')}'
                   '${_feedInterests.length + _feedSkills.length > 3 ? ' and more' : ''}',
-                  style: GoogleFonts.inter(
-                    textStyle: TextStyle(color: _muted, fontSize: 12),
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: _muted,
+                    fontSize: 12,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -395,24 +390,22 @@ mixin _FeedTimelineUi on _FeedStateCore {
                 children: [
                   Text(
                     'LATEST CONVERSATIONS',
-                    style: GoogleFonts.inter(
-                      textStyle: TextStyle(
-                        color: _green,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3,
-                      ),
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: _green,
+                      fontSize: 10,
+                      letterSpacing: 1.3,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   SizedBox(height: 3),
                   Text(
                     'Community updates',
-                    style: GoogleFonts.plusJakartaSans(
-                      textStyle: TextStyle(
-                        color: _ink,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    style: TextStyle(
+                      fontFamily: 'Outfit',
+                      color: _ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -421,8 +414,10 @@ mixin _FeedTimelineUi on _FeedStateCore {
             if (!loading && error == null)
               Text(
                 '${shown.length} ${shown.length == 1 ? 'post' : 'posts'}',
-                style: GoogleFonts.inter(
-                  textStyle: TextStyle(color: _muted, fontSize: 12),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: _muted,
+                  fontSize: 12,
                 ),
               ),
           ],
@@ -508,8 +503,11 @@ mixin _FeedTimelineUi on _FeedStateCore {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
-            textStyle: TextStyle(color: _ink, fontSize: 14, height: 1.5),
+          style: TextStyle(
+            fontFamily: 'Inter',
+            color: _ink,
+            fontSize: 14,
+            height: 1.5,
           ),
         ),
         const SizedBox(height: 13),

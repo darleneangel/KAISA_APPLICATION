@@ -3,19 +3,14 @@ import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:file_saver/file_saver.dart';
 import '../../../shared/repositories/verification_case_repository.dart';
+import '../../resident/widgets/kaisa_resident_design.dart';
+import 'verification_review_design.dart';
 
 // KAISA · Verification Superadmin · Screening & Decision History
 // Demonstration only. No face recognition, identity images, or Supabase calls.
 const _forest = Color(0xFF00492C);
-const _green = Color(0xFF237A50);
 const _gold = Color(0xFFFBC02D);
-const _paper = Color(0xFFF7F9F6);
-const _ink = Color(0xFF173D2B);
-const _muted = Color(0xFF687B70);
-const _stroke = Color(0xFFE2EBE4);
-const _mint = Color(0xFFEAF5EE);
 const _amber = Color(0xFF98650B);
-const _red = Color(0xFFAB352B);
 
 class ReviewHistoryPage extends StatefulWidget {
   const ReviewHistoryPage({super.key});
@@ -176,65 +171,9 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
       _message('Resolve this application before archiving it.');
       return;
     }
-    final reasonController = TextEditingController();
     final reason = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Archive review record?'),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Application: ${record.applicationId}'),
-              const SizedBox(height: 10),
-              const Text(
-                'Archiving hides completed records from the active view. '
-                'It does not delete the decision or audit history.',
-                style: TextStyle(fontSize: 12, color: _muted),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: reasonController,
-                autofocus: true,
-                minLines: 2,
-                maxLines: 3,
-                maxLength: 300,
-                decoration: const InputDecoration(
-                  labelText: 'Reason (at least 10 characters)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton.icon(
-            onPressed: () {
-              if (reasonController.text.trim().length < 10) {
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  const SnackBar(
-                    content: Text('Enter at least 10 characters.'),
-                  ),
-                );
-                return;
-              }
-              Navigator.pop(dialogContext, reasonController.text.trim());
-            },
-            icon: const Icon(Icons.archive_outlined),
-            label: const Text('Archive'),
-          ),
-        ],
-      ),
-    );
-    // Dialog is closed before disposing a controller referenced by its widget.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => reasonController.dispose(),
+      builder: (_) => _ArchiveReviewDialog(record: record),
     );
     if (!mounted || reason == null) return;
     if (application == null) {
@@ -254,14 +193,16 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
     final application = _repo.find(record.applicationId);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Restore archived record?'),
-        content: Text(
-          'Return ${record.applicationId} to the active directory?',
-        ),
+      builder: (ctx) => VerificationReviewDialog(
+        title: 'Restore archived record?',
+        subtitle: record.applicationId,
+        width: 440,
+        icon: Icons.unarchive_outlined,
+        onClose: () => Navigator.pop(ctx),
+        body: const Text('Return this review record to active history?'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
           FilledButton(
@@ -422,99 +363,92 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
     return result;
   }
 
-  BoxDecoration _surface({double radius = 18}) => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: _stroke),
-    boxShadow: const [
-      BoxShadow(color: Color(0x0800492C), blurRadius: 18, offset: Offset(0, 4)),
-    ],
-  );
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+  Color get _ink => _colors.onSurface;
+  Color get _muted => _colors.onSurfaceVariant;
+  Color get _stroke => _colors.outlineVariant;
+
+  TextStyle? get _sectionTitle =>
+      KaisaTypography.homeTheme(context).textTheme.titleLarge;
 
   Widget _card(Widget child, {EdgeInsets padding = const EdgeInsets.all(20)}) =>
-      Container(
+      SizedBox(
         width: double.infinity,
-        padding: padding,
-        decoration: _surface(),
-        child: child,
+        child: VerificationPanel(padding: padding, child: child),
       );
 
   Widget _tag(String label, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
     decoration: BoxDecoration(
       color: color.withValues(alpha: .09),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(999),
     ),
     child: Text(
       label,
-      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800),
+      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600),
     ),
   );
 
   Color _screeningColor(String screening) => switch (screening) {
-    'Passed screening' => _green,
-    'Needs manual review' => _amber,
-    _ => const Color(0xFF456DA6),
+    'Passed screening' => _colors.primary,
+    'Needs manual review' => _warningText,
+    'Not performed' => _colors.outline,
+    _ => _colors.tertiary,
   };
 
+  Color get _warningText =>
+      _colors.brightness == Brightness.dark ? _gold : _amber;
+
   Color _decisionColor(String decision) => switch (decision) {
-    'Approved' => _green,
-    'Rejected' => _red,
-    _ => _amber,
+    'Approved' => _colors.primary,
+    'Rejected' => _colors.error,
+    _ => _warningText,
   };
 
   Widget _metric(
     String label,
     String value,
     String description,
-    IconData icon,
+    Color accent,
   ) => Tooltip(
     message: description,
     child: _card(
-      Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: _mint,
-              borderRadius: BorderRadius.circular(13),
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ColoredBox(color: accent, child: const SizedBox(width: 4)),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 14, 15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      value,
+                      style: KaisaTypography.metric(
+                        TextStyle(
+                          color: _ink,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(label, style: _sectionTitle?.copyWith(fontSize: 17)),
+                    const SizedBox(height: 3),
+                    Text(
+                      description,
+                      style: TextStyle(color: _muted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            child: Icon(icon, color: _forest),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: _forest,
-                    fontSize: 27,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: _muted, fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
+      padding: EdgeInsets.zero,
     ),
   );
 
@@ -531,30 +465,30 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
         'History entries',
         '${_allRecords.length}',
         'Completed fictional review outcomes',
-        Icons.history_rounded,
+        _colors.primary,
       ),
       _metric(
         'Manual referrals',
         '$referred',
         'Inconclusive/flagged cases in demo',
-        Icons.person_search_rounded,
+        _gold,
       ),
       _metric(
         'Approved',
         '$approved',
-        'Recorded reviewer approvals, not AI approvals',
-        Icons.verified_user_outlined,
+        'Recorded reviewer approvals',
+        _colors.primary,
       ),
       _metric(
         'Resubmissions',
         '$resubmitted',
         'Cases returned for clearer or corrected evidence',
-        Icons.refresh_rounded,
+        _gold,
       ),
     ];
     return LayoutBuilder(
       builder: (_, c) {
-        final n = c.maxWidth >= 1000
+        final n = c.maxWidth >= 840
             ? 4
             : c.maxWidth >= 540
             ? 2
@@ -570,276 +504,232 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
     );
   }
 
-  Widget _header(bool compact) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.all(compact ? 22 : 30),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(23),
-      gradient: const LinearGradient(
-        colors: [Color(0xFF0A3225), _forest, Color(0xFF247B51)],
-      ),
-    ),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 16,
-      runSpacing: 14,
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 650),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'KAISA  /  LGU VERIFICATION  /  AUDIT HISTORY',
-                style: TextStyle(
-                  color: _gold,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.3,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Verification Review History',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: compact ? 25 : 32,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Trace ID-and-selfie screening outcomes, manual referrals, and documented reviewer decisions.',
-                style: TextStyle(
-                  color: Color(0xFFE1F2E8),
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.shield_outlined, color: _gold, size: 18),
-              SizedBox(width: 8),
-              Text(
-                'READ-ONLY HISTORY',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _notice() => Container(
-    padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF6DC),
-      border: Border.all(color: const Color(0xFFF2E0A5)),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: const Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.info_outline_rounded, color: _amber, size: 20),
-        SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            'PROTOTYPE DATA — All screening labels, review decisions, applicants and dates are fictional. '
-            'No photos are processed and no facial recognition model runs in Flutter. '
-            'An inconclusive or flagged AI result must go to human review, not automatic rejection.',
-            style: TextStyle(
-              color: Color(0xFF795813),
-              fontSize: 12,
-              height: 1.45,
+  Widget _header(bool compact) => LayoutBuilder(
+    builder: (context, bounds) {
+      final theme = Theme.of(context);
+      final heading = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'KAISA / LGU VERIFICATION / AUDIT HISTORY',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: _colors.primary,
+              letterSpacing: 1,
             ),
           ),
-        ),
-      ],
-    ),
+          const SizedBox(height: 6),
+          Text(
+            'Verification Review History',
+            style: compact
+                ? theme.textTheme.headlineMedium
+                : theme.textTheme.headlineLarge,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Trace ID-and-selfie screening outcomes, manual referrals, and documented reviewer decisions.',
+            style: theme.textTheme.bodyMedium?.copyWith(color: _muted),
+          ),
+        ],
+      );
+      final actions = Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _copyCsv,
+            icon: const Icon(Icons.copy_outlined, size: 18),
+            label: const Text('Copy filtered CSV'),
+          ),
+          FilledButton.icon(
+            onPressed: _exporting ? null : _exportApprovedTier2,
+            icon: const Icon(Icons.file_download_outlined, size: 18),
+            label: Text(
+              _exporting ? 'Exporting...' : 'Export Approved Tier 2 CSV',
+            ),
+          ),
+        ],
+      );
+      if (bounds.maxWidth < 1040) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [heading, const SizedBox(height: 14), actions],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(child: heading),
+          const SizedBox(width: 20),
+          actions,
+        ],
+      );
+    },
   );
 
   Widget _workflow() => _card(
     Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Proposed ID + Selfie Verification Flow',
-          style: TextStyle(
-            color: _ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: 5),
-        const Text(
-          'Screening is an aid to human review, not the sole basis for identity decisions.',
-          style: TextStyle(color: _muted, fontSize: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Proposed ID + Selfie Verification Flow',
+              style: _sectionTitle,
+            ),
+            _tag('Audit Pipeline', _colors.primary),
+          ],
         ),
         const SizedBox(height: 15),
-        LayoutBuilder(
-          builder: (context, c) => Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _step('1', 'Submit ID + selfie', Icons.upload_file_outlined),
-              const Icon(Icons.arrow_forward_rounded, color: _muted, size: 18),
-              _step('2', 'Python screening', Icons.psychology_outlined),
-              const Icon(Icons.arrow_forward_rounded, color: _muted, size: 18),
-              _step(
-                '3',
-                'Flag / inconclusive → human review',
-                Icons.person_search_outlined,
-              ),
-              const Icon(Icons.arrow_forward_rounded, color: _muted, size: 18),
-              _step('4', 'Decision + audit entry', Icons.fact_check_outlined),
-            ],
-          ),
+        Wrap(
+          spacing: 7,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _step('1', 'Submit ID + selfie'),
+            Icon(Icons.arrow_forward_rounded, color: _muted, size: 16),
+            _step('2', 'Python screening'),
+            Icon(Icons.arrow_forward_rounded, color: _muted, size: 16),
+            _step('3', 'Flagged or inconclusive → human review'),
+            Icon(Icons.arrow_forward_rounded, color: _muted, size: 16),
+            _step('4', 'Decision + audit entry'),
+          ],
         ),
-        const SizedBox(height: 14),
-        const Text(
-          'A screening pass still requires applicable document and eligibility checks. Review History records finalized decisions; unresolved referrals belong in the Applications/Identity Review queue.',
+        const SizedBox(height: 12),
+        const Divider(),
+        Text(
+          'A screening pass still requires document and eligibility checks. Pending referrals are handled in Identity Review.',
           style: TextStyle(color: _muted, fontSize: 12, height: 1.5),
         ),
       ],
     ),
   );
 
-  Widget _step(String index, String label, IconData icon) => Tooltip(
-    message: label,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+  Widget _step(String index, String label) {
+    final flagged = index == '3';
+    final accent = flagged ? _warningText : _colors.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       decoration: BoxDecoration(
-        color: _mint,
-        borderRadius: BorderRadius.circular(10),
+        color: flagged
+            ? _gold.withValues(alpha: .12)
+            : _colors.surfaceContainerLow,
+        border: Border.all(
+          color: flagged ? accent.withValues(alpha: .45) : _stroke,
+        ),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           CircleAvatar(
-            radius: 12,
-            backgroundColor: _forest,
+            radius: 10,
+            backgroundColor: flagged ? _gold : _colors.primary,
             child: Text(
               index,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: flagged ? _forest : _colors.onPrimary,
                 fontSize: 11,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Icon(icon, color: _forest, size: 17),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _forest,
-            ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(label, style: TextStyle(color: _ink, fontSize: 12)),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 
   Widget _analytics() {
+    final records = _allRecords;
     final buckets = [
-      (
+      for (final label in [
         'Passed screening',
-        _allRecords.where((r) => r.screening == 'Passed screening').length,
-      ),
-      (
         'Needs manual review',
-        _allRecords.where((r) => r.screening == 'Needs manual review').length,
-      ),
-      (
         'Inconclusive',
-        _allRecords.where((r) => r.screening == 'Inconclusive').length,
-      ),
-      (
         'Not performed',
-        _allRecords.where((r) => r.screening == 'Not performed').length,
-      ),
+      ])
+        (label, records.where((r) => r.screening == label).length),
     ];
     return _card(
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Screening outcomes · demonstration',
-            style: TextStyle(
-              color: _ink,
-              fontWeight: FontWeight.w900,
-              fontSize: 16,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Screening outcomes · demonstration',
+                  style: _sectionTitle,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                '${records.length} total',
+                style: TextStyle(color: _muted, fontSize: 12),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Screening outcome groups. Hover or tap a bar for details.',
-            style: TextStyle(color: _muted, fontSize: 12),
-          ),
-          const SizedBox(height: 19),
-          for (final group in buckets)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 17),
-              child: Tooltip(
-                message:
-                    '${group.$1}: ${group.$2} of ${_allRecords.length} sample records (${(group.$2 * 100 / _allRecords.length).toStringAsFixed(1)}%). This is not model accuracy.',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: ColoredBox(
+              color: _colors.surfaceContainerLow,
+              child: SizedBox(
+                height: 12,
+                child: Row(
                   children: [
-                    Row(
-                      children: [
+                    for (final (label, count) in buckets)
+                      if (count > 0)
                         Expanded(
-                          child: Text(
-                            group.$1,
-                            style: const TextStyle(
-                              color: _ink,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
+                          flex: count,
+                          child: Tooltip(
+                            message:
+                                '$label: $count of ${records.length} sample records',
+                            child: ColoredBox(
+                              color: label == 'Needs manual review'
+                                  ? _gold
+                                  : _screeningColor(label),
                             ),
                           ),
                         ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final (label, count) in buckets)
+            Tooltip(
+              message: '$label: $count of ${records.length} sample records',
+              child: Column(
+                children: [
+                  if (label != buckets.first.$1) const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.circle,
+                          size: 9,
+                          color: label == 'Needs manual review'
+                              ? _gold
+                              : _screeningColor(label),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(label)),
                         Text(
-                          '${group.$2} · ${(group.$2 * 100 / _allRecords.length).toStringAsFixed(0)}%',
-                          style: const TextStyle(
-                            color: _muted,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
+                          '$count · ${(records.isEmpty ? 0 : count * 100 / records.length).toStringAsFixed(0)}%',
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: group.$2 / _allRecords.length,
-                        minHeight: 12,
-                        backgroundColor: _mint,
-                        color: _screeningColor(group.$1),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
         ],
@@ -853,15 +743,18 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
     List<String> options,
     ValueChanged<String?> callback,
   ) => SizedBox(
-    width: 210,
+    width: label == 'Review method' ? 164 : 147,
     child: DropdownButtonFormField<String>(
       key: ValueKey('$label-$value'),
       initialValue: value,
       isExpanded: true,
+      style: TextStyle(color: _ink, fontSize: 13),
       decoration: InputDecoration(
         labelText: label,
         isDense: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+        filled: true,
+        fillColor: _colors.surface,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       ),
       items: [
         for (final option in options)
@@ -888,6 +781,8 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
           }),
           decoration: InputDecoration(
             hintText: 'Search applicant, ID or reviewer',
+            filled: true,
+            fillColor: _colors.surface,
             prefixIcon: const Icon(Icons.search_rounded),
             isDense: true,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
@@ -943,7 +838,7 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
         'Newest first',
         'Oldest first',
       ], (v) => setState(() => _sort = v ?? 'Newest first')),
-      TextButton.icon(
+      OutlinedButton.icon(
         onPressed: () => setState(() {
           _searchController.clear();
           _decision = 'All';
@@ -1020,37 +915,20 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
             spacing: 10,
             runSpacing: 12,
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Verification decision records',
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 475),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Verification decision records', style: _sectionTitle),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Detailed audit log of resident identity verification outcomes',
+                      style: TextStyle(color: _muted, fontSize: 12),
                     ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Review outcomes, audit details, and non-destructive archiving.',
-                    style: TextStyle(color: _muted, fontSize: 12),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              OutlinedButton.icon(
-                onPressed: _copyCsv,
-                icon: const Icon(Icons.copy_all_outlined, size: 18),
-                label: const Text('Copy filtered CSV'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
               SegmentedButton<bool>(
                 segments: const [
                   ButtonSegment(
@@ -1070,33 +948,23 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
                   _visibleCount = 6;
                 }),
               ),
-              FilledButton.icon(
-                onPressed: _exporting ? null : _exportApprovedTier2,
-                icon: const Icon(Icons.file_download_outlined, size: 18),
-                label: Text(
-                  _exporting ? 'Exporting...' : 'Export Approved Tier 2 CSV',
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Tier 2 export contains only the shared repository’s approved resident '
-            'application fields. It does not contain private ID photos, selfies, '
-            'addresses, contact details, or a certified verification result.',
-            style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
+          const SizedBox(height: 14),
+          VerificationPanel(
+            tinted: true,
+            padding: const EdgeInsets.all(12),
+            child: _filters(),
           ),
-          const SizedBox(height: 17),
-          _filters(),
           const SizedBox(height: 14),
           Text(
             'Showing ${shown.length} of ${results.length} matching records · ${_allRecords.length} total demo decisions',
-            style: const TextStyle(color: _muted, fontSize: 12),
+            style: TextStyle(color: _muted, fontSize: 12),
           ),
           const SizedBox(height: 11),
           if (shown.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(28),
+            Padding(
+              padding: const EdgeInsets.all(28),
               child: Center(
                 child: Text(
                   'No matching review records. Try resetting the filters.',
@@ -1127,15 +995,15 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
                                 children: [
                                   Text(
                                     r.applicant,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
                                       color: _ink,
                                     ),
                                   ),
                                   const SizedBox(height: 5),
                                   Text(
                                     '${r.applicationId} · ${_date(r.at)}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: _muted,
                                       fontSize: 11,
                                     ),
@@ -1175,7 +1043,7 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
                                       ),
                                     ),
                                   ),
-                                  const Text(
+                                  Text(
                                     'Tap to view review details',
                                     style: TextStyle(
                                       color: _muted,
@@ -1195,7 +1063,23 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minWidth: c.maxWidth),
                     child: DataTable(
-                      headingRowColor: WidgetStateProperty.all(_mint),
+                      headingRowColor: WidgetStatePropertyAll(
+                        _colors.surfaceContainerLow,
+                      ),
+                      headingTextStyle: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: .65,
+                        color: _muted,
+                      ),
+                      dataTextStyle: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: _ink,
+                      ),
+                      dataRowMinHeight: 55,
+                      dataRowMaxHeight: 60,
                       columnSpacing: 18,
                       columns: const [
                         DataColumn(label: Text('REVIEW ID')),
@@ -1232,7 +1116,7 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
                                       ),
                                       Text(
                                         r.applicationId,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
                                           color: _muted,
                                         ),
@@ -1268,9 +1152,9 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
                                     IconButton(
                                       tooltip: 'Inspect review details',
                                       onPressed: () => _details(r),
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.open_in_new_rounded,
-                                        color: _forest,
+                                        color: _colors.primary,
                                       ),
                                     ),
                                     IconButton(
@@ -1288,7 +1172,7 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
                                         _archived(r)
                                             ? Icons.unarchive_outlined
                                             : Icons.archive_outlined,
-                                        color: _forest,
+                                        color: _colors.primary,
                                       ),
                                     ),
                                   ],
@@ -1317,160 +1201,295 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
     );
   }
 
-  Widget _detail(String label, String value) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Column(
+  Future<void> _details(_HistoryEntry record) async {
+    final archived = _archived(record);
+    final archiveReason = _archiveReason(record);
+    final fields = [
+      ('Review ID', record.id),
+      ('Application ID', record.applicationId),
+      ('Applicant', record.applicant),
+      ('ID + selfie submission', record.evidence),
+      ('Python screening result (simulated)', record.screening),
+      ('Screening explanation', record.screeningNote),
+      ('Review method', record.reviewMode),
+      ('Final reviewer decision', record.decision),
+      ('Policy reason code', record.code),
+      ('Reviewer', record.reviewer),
+      ('Reviewed at', _date(record.at)),
+      ('Recorded rationale', record.notes),
+      if (archived && archiveReason != null) ('Archive reason', archiveReason),
+    ];
+    final manageArchive = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => VerificationReviewDialog(
+        title: 'Verification Review Details',
+        subtitle: '${record.id} · ${record.applicationId}',
+        icon: Icons.fact_check_outlined,
+        width: 740,
+        onClose: () => Navigator.pop(dialogContext),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _tag(record.decision, _decisionColor(record.decision)),
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final twoColumns = bounds.maxWidth >= 520;
+                final width = twoColumns
+                    ? (bounds.maxWidth - 24) / 2
+                    : bounds.maxWidth;
+                return Wrap(
+                  spacing: 24,
+                  runSpacing: 10,
+                  children: [
+                    for (final (label, value) in fields)
+                      SizedBox(
+                        width: width,
+                        child: _ReviewDetailField(label: label, value: value),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+          FilledButton.icon(
+            onPressed: archived || _canArchive(record)
+                ? () => Navigator.pop(dialogContext, true)
+                : null,
+            icon: Icon(
+              archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+            ),
+            label: Text(archived ? 'Restore' : 'Archive'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || manageArchive != true) return;
+    if (archived) {
+      await _restoreEntry(record);
+    } else {
+      await _archiveEntry(record);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: KaisaTypography.homeTheme(context),
+    child: ColoredBox(
+      color: _colors.surfaceContainerLow,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final compact = c.maxWidth < 650;
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              compact ? 14 : 26,
+              24,
+              compact ? 14 : 26,
+              45,
+            ),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1280),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _header(compact),
+                      const SizedBox(height: 22),
+                      _metrics(),
+                      const SizedBox(height: 20),
+                      LayoutBuilder(
+                        builder: (context, bounds) {
+                          if (bounds.maxWidth < 800) {
+                            return Column(
+                              children: [
+                                _analytics(),
+                                const SizedBox(height: 14),
+                                _workflow(),
+                              ],
+                            );
+                          }
+                          return IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: _analytics()),
+                                const SizedBox(width: 18),
+                                Expanded(child: _workflow()),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 22),
+                      _directory(),
+                      const SizedBox(height: 14),
+                      const VerificationNotice(
+                        'Demonstration data. This history shows fictional screening and review records. Archiving changes record visibility and preserves the original decision.',
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'The Tier 2 CSV contains approved application fields from the prototype repository.',
+                        style: TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+class _ReviewDetailField extends StatelessWidget {
+  const _ReviewDetailField({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 3),
         SelectableText(
           value,
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 13,
+          style: theme.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
+        const SizedBox(height: 8),
+        const Divider(height: 1),
       ],
-    ),
-  );
+    );
+  }
+}
 
-  void _details(_HistoryEntry record) => showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Verification Review Details'),
-      content: SizedBox(
-        width: 560,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'FICTIONAL SCREENING AND REVIEW METADATA',
-                style: TextStyle(
-                  color: _green,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _detail('Review ID', record.id),
-              _detail('Application ID', record.applicationId),
-              _detail('Applicant', record.applicant),
-              _detail('ID + selfie submission', record.evidence),
-              _detail('Python screening result (simulated)', record.screening),
-              _detail('Screening explanation', record.screeningNote),
-              _detail('Review method', record.reviewMode),
-              const Divider(height: 24),
-              _detail('Final reviewer decision', record.decision),
-              _detail('Policy reason code', record.code),
-              _detail('Reviewer', record.reviewer),
-              _detail('Reviewed at', _date(record.at)),
-              _detail('Recorded rationale', record.notes),
-              const Text(
-                'No ID photograph or selfie is stored in this prototype. Real evidence requires private storage, verified authorization and an approved retention policy.',
-                style: TextStyle(color: _muted, fontSize: 12, height: 1.5),
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('Close'),
-        ),
-        OutlinedButton.icon(
-          onPressed: _archived(record)
-              ? () {
-                  Navigator.pop(dialogContext);
-                  _restoreEntry(record);
-                }
-              : (_canArchive(record)
-                    ? () {
-                        Navigator.pop(dialogContext);
-                        _archiveEntry(record);
-                      }
-                    : null),
-          icon: Icon(
-            _archived(record)
-                ? Icons.unarchive_outlined
-                : Icons.archive_outlined,
-          ),
-          label: Text(_archived(record) ? 'Restore' : 'Archive'),
-        ),
-      ],
-    ),
-  );
+class _ArchiveReviewDialog extends StatefulWidget {
+  const _ArchiveReviewDialog({required this.record});
+
+  final _HistoryEntry record;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: _paper,
-    child: LayoutBuilder(
-      builder: (context, c) {
-        final compact = c.maxWidth < 650;
-        return ListView(
-          padding: EdgeInsets.fromLTRB(
-            compact ? 14 : 26,
-            24,
-            compact ? 14 : 26,
-            45,
+  State<_ArchiveReviewDialog> createState() => _ArchiveReviewDialogState();
+}
+
+class _ArchiveReviewDialogState extends State<_ArchiveReviewDialog> {
+  static const _customReason = 'Other reason';
+  static const _reasons = [
+    'Record Retention Policy: Completed Case',
+    'Duplicate Entry',
+    'Administrative Cleanup',
+    'Applicant Request',
+    _customReason,
+  ];
+  final _form = GlobalKey<FormState>();
+  final _notes = TextEditingController();
+  String? _reason;
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  String get _archiveReason {
+    final notes = _notes.text.trim();
+    if (_reason == _customReason) return notes;
+    return [?_reason, if (notes.isNotEmpty) notes].join('\n');
+  }
+
+  void _submit() {
+    if (_form.currentState!.validate()) Navigator.pop(context, _archiveReason);
+  }
+
+  @override
+  Widget build(BuildContext context) => VerificationReviewDialog(
+    title: 'Archive review record?',
+    subtitle: '${widget.record.applicationId} · ${widget.record.id}',
+    width: 500,
+    icon: Icons.archive_outlined,
+    onClose: () => Navigator.pop(context),
+    body: Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const VerificationNotice(
+            'Archiving moves completed records out of active history and preserves the decision and audit history.',
           ),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1280),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _header(compact),
-                    const SizedBox(height: 15),
-                    _notice(),
-                    const SizedBox(height: 22),
-                    _metrics(),
-                    const SizedBox(height: 20),
-                    LayoutBuilder(
-                      builder: (context, bounds) {
-                        if (bounds.maxWidth < 980) {
-                          return Column(
-                            children: [
-                              _analytics(),
-                              const SizedBox(height: 14),
-                              _workflow(),
-                            ],
-                          );
-                        }
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(flex: 4, child: _analytics()),
-                            const SizedBox(width: 14),
-                            Expanded(flex: 5, child: _workflow()),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 22),
-                    _directory(),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Decisions and audit events remain read-only. Archiving only changes which records appear in the active view. Pending AI referrals belong in Applications / Identity Review.',
-                      style: TextStyle(
-                        color: _muted,
-                        fontSize: 11,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          const SizedBox(height: 18),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Archive reason',
+              border: OutlineInputBorder(),
             ),
-          ],
-        );
-      },
+            items: [
+              for (final reason in _reasons)
+                DropdownMenuItem(
+                  value: reason,
+                  child: Text(reason, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (reason) => setState(() => _reason = reason),
+            validator: (reason) =>
+                reason == null ? 'Select an archive reason.' : null,
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            controller: _notes,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 300,
+            decoration: InputDecoration(
+              labelText: _reason == _customReason
+                  ? 'Reason (at least 10 characters)'
+                  : 'Additional notes (optional)',
+              alignLabelWithHint: true,
+              border: const OutlineInputBorder(),
+            ),
+            validator: (_) {
+              if (_reason == _customReason && _archiveReason.length < 10) {
+                return 'Enter at least 10 characters.';
+              }
+              if (_archiveReason.length > 300) {
+                return 'Use 300 characters or fewer for the reason and notes.';
+              }
+              return null;
+            },
+          ),
+        ],
+      ),
     ),
+    actions: [
+      OutlinedButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton.icon(
+        onPressed: _submit,
+        icon: const Icon(Icons.archive_outlined),
+        label: const Text('Archive'),
+      ),
+    ],
   );
 }
 

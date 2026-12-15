@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/database_reconciler.dart';
 import '../../resident/events/kaisa_events_repository.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 
@@ -67,6 +68,31 @@ class _KaisaOrgAdminDashboardPageState
   bool categoryByAttendance = false;
   List<_EventReview> feedback = [];
   bool feedbackLoading = false, feedbackUnavailable = false;
+  DatabaseReconciler? _reconciler;
+
+  @override
+  void initState() {
+    super.initState();
+    _reconciler = DatabaseReconciler(
+      client: db,
+      tables: const {
+        'kaisa_events': null,
+        'kaisa_event_attendance': null,
+        'kaisa_event_registrations': null,
+        'kaisa_organization_memberships': null,
+      },
+      refresh: () async {
+        if (!loading && !exporting && !feedbackLoading) await _refresh();
+      },
+      visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+    );
+  }
+
+  @override
+  void dispose() {
+    _reconciler?.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -958,9 +984,10 @@ class _KaisaOrgAdminDashboardPageState
                             Text(
                               '$total',
                               style: TextStyle(
+                                fontFamily: 'Outfit',
                                 color: ink,
                                 fontSize: 25,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             Text(
@@ -1305,11 +1332,16 @@ class _KaisaOrgAdminDashboardPageState
                 child: DataTable(
                   headingRowColor: WidgetStateProperty.all(soft),
                   headingTextStyle: TextStyle(
+                    fontFamily: 'Inter',
                     color: muted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
-                  dataTextStyle: TextStyle(fontSize: 13, color: ink),
+                  dataTextStyle: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    color: ink,
+                  ),
                   columnSpacing: 18,
                   horizontalMargin: 12,
                   dataRowMinHeight: 70,
@@ -1423,9 +1455,10 @@ class _KaisaOrgAdminDashboardPageState
                                 Text(
                                   '${_date(e, 'starts_at')!.day}',
                                   style: TextStyle(
+                                    fontFamily: 'Outfit',
                                     color: ink,
                                     fontSize: 21,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ],
@@ -1839,6 +1872,7 @@ class _KaisaOrgAdminDashboardPageState
                 borderRadius: BorderRadius.circular(8),
               ),
               textStyle: const TextStyle(
+                fontFamily: 'Plus Jakarta Sans',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),

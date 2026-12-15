@@ -206,7 +206,7 @@ class KaisaFigmaStat extends StatelessWidget {
         const SizedBox(height: 9),
         Text(
           value,
-          style: KaisaTypography.data(
+          style: KaisaTypography.metric(
             TextStyle(color: tint, fontSize: 28, fontWeight: FontWeight.w700),
           ),
         ),

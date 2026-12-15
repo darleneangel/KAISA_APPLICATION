@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:file_saver/file_saver.dart';
+import '../../../core/services/database_reconciler.dart';
 import '../../../core/theme/kaisa_responsive_layout.dart';
 import '../feed/feed_event_images.dart';
 import '../organizations/organization_profile_widgets.dart';
@@ -44,6 +45,7 @@ class _ProfilePageState extends State<ProfilePage> {
   late Future<List<List<Map<String, dynamic>>>?> _reviews;
   late Future<List<KaisaManagedOrganization>?> _workspaces;
   String? error;
+  DatabaseReconciler? _reconciler;
   String get uid => Supabase.instance.client.auth.currentUser!.id;
   String get name =>
       '${data?['display_name'] ?? privateData?['full_name'] ?? 'KAISA Resident'}';
@@ -56,13 +58,48 @@ class _ProfilePageState extends State<ProfilePage> {
     _reviews = _loadReviews();
     _workspaces = _loadWorkspaces();
     _load();
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser?.id;
+    if (user != null) {
+      PostgresChangeFilter own(String column) => PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: column,
+        value: user,
+      );
+      _reconciler = DatabaseReconciler(
+        client: client,
+        tables: {
+          'kaisa_resident_certificates': own('resident_id'),
+          'kaisa_event_attendance': own('user_id'),
+          'kaisa_organization_memberships': own('user_id'),
+          'kaisa_entitlements': own('user_id'),
+          'resident_profiles': own('user_id'),
+        },
+        refresh: () async {
+          if (!loading &&
+              !saving &&
+              !_openingCertificate &&
+              !_exportingLedger) {
+            await _load(background: true);
+          }
+        },
+        visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+      );
+    }
   }
 
-  Future<void> _load() async {
-    setState(() {
-      loading = true;
-      error = null;
-    });
+  @override
+  void dispose() {
+    _reconciler?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({bool background = false}) async {
+    if (!background)
+      setState(() {
+        loading = true;
+        error = null;
+      });
     try {
       final result = await Future.wait<dynamic>([
         repo.publicProfile(uid),
@@ -76,6 +113,7 @@ class _ProfilePageState extends State<ProfilePage> {
       ]);
       if (!mounted) return;
       setState(() {
+        error = null;
         data = result[0] as Map<String, dynamic>?;
         privateData = result[1] as Map<String, dynamic>?;
         verified = result[2] == true;
@@ -296,8 +334,8 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _title(String title) => Text(
     title,
     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-      fontFamily: 'Plus Jakarta Sans',
-      fontWeight: FontWeight.w800,
+      fontFamily: 'Outfit',
+      fontWeight: FontWeight.w700,
     ),
   );
 
@@ -373,8 +411,8 @@ class _ProfilePageState extends State<ProfilePage> {
                               name,
                               style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(
-                                    fontFamily: 'Plus Jakarta Sans',
-                                    fontWeight: FontWeight.w800,
+                                    fontFamily: 'Inter',
+                                    fontWeight: FontWeight.w600,
                                   ),
                             ),
                             ResidentProfileBadge(

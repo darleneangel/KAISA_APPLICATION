@@ -344,8 +344,8 @@ class _KaisaMyQrPageState extends State<KaisaMyQrPage> {
                                           .textTheme
                                           .titleMedium
                                           ?.copyWith(
-                                            fontFamily: 'Plus Jakarta Sans',
-                                            fontWeight: FontWeight.w800,
+                                            fontFamily: 'Inter',
+                                            fontWeight: FontWeight.w600,
                                           ),
                                     ),
                                     if (location.isNotEmpty) Text(location),

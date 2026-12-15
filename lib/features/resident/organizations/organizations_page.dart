@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/services/database_reconciler.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/kaisa_resident_design.dart';
@@ -36,18 +38,36 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
   bool _loading = true;
   bool _failed = false;
 
+  DatabaseReconciler? _sync;
+
   @override
   void initState() {
     super.initState();
     _focus.addListener(_focusChanged);
     _directory.followsChanged.addListener(_reloadFollows);
     _load();
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user != null) {
+      _sync = DatabaseReconciler(
+        client: client,
+        tables: {
+          'kaisa_organizations': null,
+          'kaisa_organization_profiles': null,
+        },
+        refresh: () async {
+          await _load();
+        },
+        visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+      );
+    }
   }
 
   void _focusChanged() => setState(() {});
 
   @override
   void dispose() {
+    _sync?.dispose();
     _directory.followsChanged.removeListener(_reloadFollows);
     _focus.removeListener(_focusChanged);
     _focus.dispose();

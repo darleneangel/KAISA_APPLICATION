@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 
 /// One white form surface for both narrow mobile and desktop browser viewports.
 class CompactAuthShell extends StatelessWidget {
@@ -19,13 +20,13 @@ class CompactAuthShell extends StatelessWidget {
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: 'Montserrat',
+      fontFamily: AppTheme.bodyFont,
     );
     return Theme(
       data: base.copyWith(
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.forest),
         scaffoldBackgroundColor: const Color(0xFFF6F8F3),
-        textTheme: base.textTheme.apply(
+        textTheme: AppTheme.applyTypography(base.textTheme).apply(
           bodyColor: const Color(0xFF203A2D),
           displayColor: const Color(0xFF203A2D),
         ),
@@ -36,7 +37,10 @@ class CompactAuthShell extends StatelessWidget {
             horizontal: 16,
             vertical: 17,
           ),
-          labelStyle: const TextStyle(color: Color(0xFF5D7166)),
+          labelStyle: const TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            color: Color(0xFF5D7166),
+          ),
           prefixIconColor: AppColors.forest,
           suffixIconColor: AppColors.forest,
           border: OutlineInputBorder(

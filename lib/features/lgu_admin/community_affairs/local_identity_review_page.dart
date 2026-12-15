@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../resident/verification/local_identity_api.dart';
 import '../../resident/verification/local_identity_pages.dart';
+import 'verification_review_design.dart';
 
 class LocalIdentityReviewPage extends StatefulWidget {
   const LocalIdentityReviewPage({super.key});
@@ -52,45 +53,55 @@ class _LocalIdentityReviewPageState extends State<LocalIdentityReviewPage> {
     if (!mounted) return;
     final decision = await showDialog<String>(
       context: context,
-      builder: (dialog) => SimpleDialog(
-        title: const Text('Review screening case'),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
-              children: [
-                Text('${item.idType} · ${item.outcomeLabel}'),
+      builder: (dialog) => VerificationReviewDialog(
+        title: 'Identity & Credential Review',
+        subtitle: 'Local synthetic case · ${item.statusLabel}',
+        onClose: () => Navigator.pop(dialog),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            VerificationFacts(
+              fields: [
+                ('Application ID', item.id),
+                ('ID type', item.idType),
+                ('Screening outcome', item.outcomeLabel),
                 for (final (field, label) in const [
                   ('quality', 'Image quality'),
                   ('face_detection', 'Face detection'),
                   ('comparison', 'Face comparison'),
                   ('liveness', 'Selfie challenge'),
                 ])
-                  Text('$label: ${_readable(item.screening[field])}'),
-                const Divider(),
-                const Text('Audit history'),
-                for (final event in history)
-                  Text(
-                    '${_readable(event['actor'])} · ${_readable(event['action'])}',
-                  ),
+                  (label, _readable(item.screening[field])),
               ],
             ),
+            Text(
+              'Audit history',
+              style: Theme.of(dialog).textTheme.titleMedium,
+            ),
+            if (history.isEmpty)
+              const Text('No audit activity recorded.')
+            else
+              for (final event in history)
+                Text(
+                  '${_readable(event['actor'])} · ${_readable(event['action'])}',
+                ),
+          ],
+        ),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Cancel'),
           ),
           for (final (value, label) in const [
             ('request_recapture', 'Request new capture'),
             ('escalate_for_policy_review', 'Refer for policy review'),
             ('record_manual_review', 'Record review completed'),
           ])
-            SimpleDialogOption(
+            TextButton(
               onPressed: () => Navigator.pop(dialog, value),
               child: Text(label),
             ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(dialog),
-            child: const Text('Cancel'),
-          ),
         ],
       ),
     );
@@ -100,12 +111,43 @@ class _LocalIdentityReviewPageState extends State<LocalIdentityReviewPage> {
     if (mounted) setState(() => _notice = 'Review decision recorded.');
   });
 
+  Future<void> _summary(LocalVerificationCase item) async {
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => VerificationReviewDialog(
+        title: 'Application Summary',
+        subtitle: 'Local synthetic case',
+        width: 560,
+        onClose: () => Navigator.pop(dialog),
+        body: VerificationFacts(
+          fields: [
+            ('Application ID', item.id),
+            ('ID type', item.idType),
+            ('Status', item.statusLabel),
+            ('Screening outcome', item.outcomeLabel),
+          ],
+        ),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Close'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Open Review'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && open == true) _review(item);
+  }
+
   String _readable(Object? code) =>
       code is String ? code.replaceAll('_', ' ') : 'Unavailable';
 
   @override
   Widget build(BuildContext context) => LocalVerificationFrame(
-    title: 'Community Affairs Screening Queue',
+    title: 'Verification Applications',
     children: [
       const Text(
         'Local review workspace. Flagged screenings appear first. Review decisions record the next step in the lab case.',
@@ -127,10 +169,10 @@ class _LocalIdentityReviewPageState extends State<LocalIdentityReviewPage> {
           Card(
             child: ListTile(
               title: Text(item.outcomeLabel),
-              subtitle: Text('${item.idType} · ${item.id.substring(0, 8)}'),
+              subtitle: Text('${item.idType} · ${item.id.split('-').first}'),
               trailing: const Icon(Icons.chevron_right),
               enabled: !_busy,
-              onTap: () => _review(item),
+              onTap: () => _summary(item),
             ),
           ),
       ],

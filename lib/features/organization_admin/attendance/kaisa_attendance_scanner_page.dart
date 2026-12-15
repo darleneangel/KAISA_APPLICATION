@@ -9,6 +9,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/services/database_reconciler.dart';
 import '../../../shared/models/organization_attendance_record.dart';
 import '../../../shared/organization/kaisa_organization_access.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
@@ -36,6 +37,7 @@ class _LiveAttendanceScannerPageState
   final _client = Supabase.instance.client;
   final _uuid = const Uuid();
   Timer? _syncTimer;
+  DatabaseReconciler? _reconciler;
   String get _uid => _client.auth.currentUser?.id ?? '';
   String get _storageKey => 'kaisa_offline_scanner_$_uid';
   List<Map<String, dynamic>> _events = [];
@@ -140,6 +142,7 @@ class _LiveAttendanceScannerPageState
         if (_eventId != preferredId) _clearAttendanceView();
         _offline = false;
       });
+      _watchAttendance();
       await _loadAttendees();
     } catch (e) {
       if (mounted) {
@@ -151,6 +154,36 @@ class _LiveAttendanceScannerPageState
     } finally {
       if (mounted) setState(() => _refreshingEvents = false);
     }
+  }
+
+  void _watchAttendance() {
+    _reconciler?.dispose();
+    final id = _eventId;
+    if (id == null) return;
+    final filter = PostgresChangeFilter(
+      type: PostgresChangeFilterType.eq,
+      column: 'event_id',
+      value: id,
+    );
+    _reconciler = DatabaseReconciler(
+      client: _client,
+      tables: {
+        'kaisa_event_attendance': filter,
+        'kaisa_event_registrations': filter,
+      },
+      refresh: () async {
+        if (_eventId == id &&
+            !_initializing &&
+            !_scannerOpen &&
+            !_busy &&
+            !_refreshingEvents &&
+            !_attendeesLoading &&
+            !_offline) {
+          await _loadAttendees();
+        }
+      },
+      visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+    );
   }
 
   Future<void> _loadAttendees() async {
@@ -698,6 +731,7 @@ class _LiveAttendanceScannerPageState
                       _message = null;
                       _clearAttendanceView();
                     });
+                    _watchAttendance();
                     _loadAttendees();
                   },
           );
@@ -799,7 +833,7 @@ class _LiveAttendanceScannerPageState
                       const SizedBox(height: 6),
                       Text(
                         value,
-                        style: KaisaTypography.data(
+                        style: KaisaTypography.metric(
                           Theme.of(context).textTheme.headlineSmall!,
                         ),
                       ),
@@ -883,6 +917,7 @@ class _LiveAttendanceScannerPageState
   @override
   void dispose() {
     _syncTimer?.cancel();
+    _reconciler?.dispose();
     _searchController.dispose();
     super.dispose();
   }

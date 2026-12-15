@@ -87,8 +87,10 @@ class _FeedSmartSearchDialogState extends State<_FeedSmartSearchDialog> {
                             Navigator.pop(context, value.trim()),
                         decoration: InputDecoration(
                           hintText: 'Search people, posts, or topics',
-                          hintStyle: GoogleFonts.inter(
-                            textStyle: TextStyle(color: _muted, fontSize: 14),
+                          hintStyle: TextStyle(
+                            fontFamily: 'Inter',
+                            color: _muted,
+                            fontSize: 14,
                           ),
                           border: InputBorder.none,
                           filled: false,
@@ -146,27 +148,26 @@ class _FeedSmartSearchDialogState extends State<_FeedSmartSearchDialog> {
                             backgroundColor: _soft,
                             child: Text(
                               person['name']![0].toUpperCase(),
-                              style: GoogleFonts.inter(
-                                textStyle: TextStyle(
-                                  color: _forest,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                color: _forest,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                           title: Text(
                             person['name']!,
-                            style: GoogleFonts.inter(
-                              textStyle: TextStyle(fontWeight: FontWeight.w700),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           subtitle: Text(
                             'View resident profile',
-                            style: GoogleFonts.inter(
-                              textStyle: TextStyle(
-                                fontSize: 11.5,
-                                color: _muted,
-                              ),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11.5,
+                              color: _muted,
                             ),
                           ),
                           trailing: const Icon(Icons.chevron_right_rounded),
@@ -210,8 +211,9 @@ class _FeedSmartSearchDialogState extends State<_FeedSmartSearchDialog> {
                           padding: EdgeInsets.all(18),
                           child: Text(
                             'No matching posts in your current feed.',
-                            style: GoogleFonts.inter(
-                              textStyle: TextStyle(color: _muted),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: _muted,
                             ),
                           ),
                         )
@@ -241,19 +243,19 @@ class _FeedSmartSearchDialogState extends State<_FeedSmartSearchDialog> {
                               '${post['category'] ?? 'Community'}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                textStyle: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             subtitle: Text(
                               '${post['body'] ?? ''}',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                textStyle: TextStyle(fontSize: 12),
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 12,
                               ),
                             ),
                             onTap: () => Navigator.pop(
@@ -269,9 +271,7 @@ class _FeedSmartSearchDialogState extends State<_FeedSmartSearchDialog> {
                         padding: EdgeInsets.all(18),
                         child: Text(
                           'No matching residents in loaded posts.',
-                          style: GoogleFonts.inter(
-                            textStyle: TextStyle(color: _muted),
-                          ),
+                          style: TextStyle(fontFamily: 'Inter', color: _muted),
                         ),
                       ),
                   ],
@@ -285,8 +285,10 @@ class _FeedSmartSearchDialogState extends State<_FeedSmartSearchDialog> {
                     Expanded(
                       child: Text(
                         'Searches posts already visible to your account.',
-                        style: GoogleFonts.inter(
-                          textStyle: TextStyle(fontSize: 11, color: _muted),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11,
+                          color: _muted,
                         ),
                       ),
                     ),
@@ -315,13 +317,12 @@ class _SearchGroupTitle extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(5, 12, 5, 7),
     child: Text(
       title,
-      style: GoogleFonts.inter(
-        textStyle: TextStyle(
-          color: _green,
-          fontSize: 10,
-          letterSpacing: .9,
-          fontWeight: FontWeight.w900,
-        ),
+      style: TextStyle(
+        fontFamily: 'Inter',
+        color: _green,
+        fontSize: 10,
+        letterSpacing: .9,
+        fontWeight: FontWeight.w900,
       ),
     ),
   );

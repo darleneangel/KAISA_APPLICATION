@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/services/database_reconciler.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/kaisa_responsive_layout.dart';
 import '../widgets/resident_collection_page.dart';
@@ -16,11 +18,38 @@ class _MyEventsPageState extends State<MyEventsPage> {
   bool _loading = true;
   String? _error;
   List<KaisaEvent> _events = [];
-  final _ratings = <String, Future<({double average, bool sample})?>>{};
+  final _ratings = <String, Future<double?>>{};
+  DatabaseReconciler? _sync;
+
   @override
   void initState() {
     super.initState();
     _reload();
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user != null) {
+      _sync = DatabaseReconciler(
+        client: client,
+        tables: {
+          'kaisa_events': null,
+          'kaisa_event_registrations': PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: user.id,
+          ),
+        },
+        refresh: () async {
+          await _reload();
+        },
+        visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _sync?.dispose();
+    super.dispose();
   }
 
   Future<void> _reload() async {

@@ -6,25 +6,6 @@ String? eventRegistrationRequirement(String? instructions) => RegExp(
   caseSensitive: false,
 ).firstMatch(instructions ?? '')?.group(1)?.trim();
 
-List<int> eventSampleRatings(KaisaEvent event, String? instructions) {
-  if (!event.title.startsWith('[TEST] ') ||
-      !RegExp(
-        r'^d32111fd-8580-48bc-9ab6-c7f4afb9630[1-7]$',
-      ).hasMatch(event.id)) {
-    return const [];
-  }
-  final sample = RegExp(
-    r'^Sample ratings:[ \t]*([^\r\n]+)',
-    multiLine: true,
-  ).firstMatch(instructions ?? '')?.group(1);
-  return (sample ?? '')
-      .split(',')
-      .map((item) => int.tryParse(item.trim()))
-      .whereType<int>()
-      .where((score) => score >= 1 && score <= 5)
-      .toList();
-}
-
 /// Public event information only. Do not expose participant contact details.
 class KaisaEvent {
   const KaisaEvent({
@@ -244,24 +225,12 @@ class KaisaEventsRepository {
     }
   }
 
-  Future<({double average, bool sample})?> getRatingSummary(
-    KaisaEvent event,
-  ) async {
+  Future<double?> getRatingSummary(KaisaEvent event) async {
     final verified = await getVerifiedFeedback(event.id);
     final scores =
         verified?.map((row) => row['rating'] as num).toList() ?? <num>[];
-    final sample = scores.isEmpty && event.title.startsWith('[TEST] ');
-    if (sample) {
-      final info = await getPublishedEventInfo(event.id);
-      scores.addAll(
-        eventSampleRatings(event, info?['instructions'] as String?),
-      );
-    }
     if (scores.isEmpty) return null;
-    return (
-      average: scores.reduce((a, b) => a + b) / scores.length,
-      sample: sample,
-    );
+    return scores.reduce((a, b) => a + b) / scores.length;
   }
 
   Future<void> submitPrivateReport(

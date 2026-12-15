@@ -27,7 +27,7 @@ class ResidentEventCard extends StatelessWidget {
   final KaisaEvent event;
   final bool saved, saving;
   final VoidCallback? onSave;
-  final Future<({double average, bool sample})?> rating;
+  final Future<double?> rating;
   final KaisaOrganization? organizer;
   final bool featured;
   final bool compact;
@@ -191,9 +191,7 @@ class ResidentEventCard extends StatelessWidget {
                       color: Color(0xFF946900),
                       size: 16,
                     ),
-                    label: Text(
-                      '${score.average.toStringAsFixed(1)} / 5${score.sample ? ' · Sample' : ''}',
-                    ),
+                    label: Text('${score.toStringAsFixed(1)} / 5'),
                   );
                 },
               ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_theme.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -418,9 +419,9 @@ class _SignUpPageState extends State<SignUpPage> {
                 Text(
                   'KAISA',
                   style: TextStyle(
-                    fontFamily: 'Plus Jakarta Sans',
+                    fontFamily: 'Outfit',
                     fontSize: isMobile ? 21 : 25,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
                 ),
@@ -436,7 +437,8 @@ class _SignUpPageState extends State<SignUpPage> {
                   ),
               ],
             ),
-          ),        ],
+          ),
+        ],
       );
 
   @override
@@ -448,7 +450,7 @@ class _SignUpPageState extends State<SignUpPage> {
     );
     return Theme(
       data: light.copyWith(
-        textTheme: Theme.of(context).textTheme.apply(fontFamily: 'Inter'),
+        textTheme: AppTheme.applyTypography(Theme.of(context).textTheme),
         platform: Theme.of(context).platform,
       ),
       child: Scaffold(
@@ -482,7 +484,8 @@ class _SignUpPageState extends State<SignUpPage> {
                           _buildHeader(
                             isMobile: compactHeader,
                             smallPhone: constraints.maxWidth < 390,
-                          ),                          Padding(
+                          ),
+                          Padding(
                             padding: EdgeInsets.symmetric(
                               vertical: mobile ? 8 : 16,
                             ),
@@ -794,7 +797,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 ],
               ),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12),
+              style: TextStyle(fontFamily: 'Plus Jakarta Sans', fontSize: 12),
             ),
           ),
         ),
@@ -845,11 +848,11 @@ class _SignUpPageState extends State<SignUpPage> {
                     Text(
                       'Create your account.',
                       style: TextStyle(
-                        fontFamily: 'Plus Jakarta Sans',
+                        fontFamily: 'Outfit',
                         color: _forest,
                         fontSize: mobile ? 24 : 32,
                         height: 1.12,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: -.7,
                       ),
                     ),

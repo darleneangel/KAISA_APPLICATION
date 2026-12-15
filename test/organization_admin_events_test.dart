@@ -125,8 +125,9 @@ void main() {
       routes: [
         GoRoute(
           path: '/events',
-          builder: (_, _) =>
-              const Scaffold(body: KaisaOrgEventsManagementPage()),
+          builder: (_, _) => const Scaffold(
+            body: KaisaOrgEventsManagementPage(reconcile: false),
+          ),
         ),
         GoRoute(
           path: '/organization-admin/attendance',
@@ -206,7 +207,7 @@ void main() {
     expect(numberOrigin.dx - cellOrigin.dx, inInclusiveRange(4.0, 8.0));
     expect(numberOrigin.dy - cellOrigin.dy, inInclusiveRange(4.0, 8.0));
     expect(numberStyle.fontSize, 11);
-    expect(numberStyle.fontFamily, 'Outfit');
+    expect(numberStyle.fontFamily, 'Inter');
     expect(tester.getTopLeft(eventLabel).dy, greaterThan(numberOrigin.dy));
     await tapDate(tester);
     await tapText(tester, 'View day schedule');

@@ -88,9 +88,10 @@ class _MessagingPageState extends State<MessagingPage> {
                     const Text(
                       'Messages',
                       style: TextStyle(
+                        fontFamily: 'Outfit',
                         color: KaisaResidentDesign.ink,
                         fontSize: 30,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -128,8 +129,9 @@ class _MessagingPageState extends State<MessagingPage> {
                                 Text(
                                   'Conversations that connect.',
                                   style: TextStyle(
+                                    fontFamily: 'Outfit',
                                     fontSize: 19,
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w700,
                                     color: Colors.white,
                                   ),
                                 ),
@@ -215,8 +217,9 @@ class _MessagingPageState extends State<MessagingPage> {
                                     ? 'No conversations yet'
                                     : 'No matching conversations',
                                 style: const TextStyle(
+                                  fontFamily: 'Outfit',
                                   fontSize: 17,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               const SizedBox(height: 7),

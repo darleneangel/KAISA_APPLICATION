@@ -1,0 +1,342 @@
+﻿<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>KAISA LGU — Register Organization</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#f9f9ff",
+            "secondary-container": "#fdbc19",
+            "surface-tint": "#2c6a4a",
+            "outline-variant": "#c0c9c0",
+            "inverse-surface": "#2a313d",
+            "primary-container": "#00492c",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f0f3ff",
+            "on-surface": "#151c27",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed": "#121c2a",
+            "on-secondary-fixed": "#261900",
+            "primary": "#00301b",
+            "surface-variant": "#dce2f3",
+            "surface-container": "#e7eefe",
+            "on-tertiary-container": "#a1abbd",
+            "tertiary": "#202a38",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "surface-container-highest": "#dce2f3",
+            "surface": "#f9f9ff",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-background": "#151c27",
+            "secondary": "#7b5900",
+            "on-surface-variant": "#404942",
+            "inverse-primary": "#95d4ad",
+            "tertiary-container": "#36404f",
+            "on-secondary-fixed-variant": "#5d4200",
+            "on-primary-container": "#79b892",
+            "on-primary-fixed-variant": "#0e5133",
+            "on-primary-fixed": "#002111",
+            "outline": "#707972",
+            "tertiary-fixed": "#d9e3f6",
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#ffdea4",
+            "secondary-fixed-dim": "#fdbc19",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "primary-fixed-dim": "#95d4ad",
+            "inverse-on-surface": "#ebf1ff",
+            "surface-dim": "#d3daea",
+            "surface-bright": "#f9f9ff",
+            "primary-fixed": "#b0f1c8",
+            "on-secondary-container": "#6c4d00",
+            "surface-container-high": "#e2e8f8",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "gutter-sm": "1rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "margin-lg": "4rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Outfit"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "display-lg": ["Outfit"],
+            "display-lg-mobile": ["Outfit"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "body-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-hidden">
+<!-- Background Shell: SideNavBar -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container dark:bg-primary">
+<div class="flex flex-col gap-6">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-3 py-2">
+<div class="w-10 h-10 rounded-xl bg-surface-tint flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary dark:text-on-primary leading-none">KAISA</span>
+<span class="font-label-sm text-label-sm text-on-primary-container tracking-wider mt-1">LGU ADMINISTRATION</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-1.5">
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">group</span>
+<span>Resident Directory</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">badge</span>
+<span>Identity Verification</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">history</span>
+<span>Verification History</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 font-label-md text-label-md text-on-primary dark:text-on-primary font-bold bg-surface-tint dark:bg-primary-container rounded-xl active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">apartment</span>
+<span>Organization Registry</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-label-md text-label-md text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">admin_panel_settings</span>
+<span>Admin Assignments</span>
+</a>
+</nav>
+</div>
+<!-- Footer Role Badge -->
+<div class="pt-4 border-t border-surface-tint/40">
+<div class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/90 font-label-md text-label-md">
+<span class="material-symbols-outlined">shield_person</span>
+<span class="truncate">Community Affairs Administrator</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Area (Dimmed behind modal) -->
+<div class="pl-72 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex items-center gap-3">
+<h1 class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface">Dashboard</h1>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Community Affairs Administrator profile" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-200" type="button">
+<span class="material-symbols-outlined">account_circle</span>
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</div>
+</header>
+<!-- Organization Registry Background Canvas -->
+<main class="flex-1 p-8 max-w-7xl w-full mx-auto space-y-6">
+<!-- Page Header -->
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Organization Registry</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Manage accredited civic groups, community associations, and partner organizations.</p>
+</div>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined">add</span>
+<span>Register organization</span>
+</button>
+</div>
+<!-- Summary Bento Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6 border-l-4 border-l-primary-container">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Total Registered</span>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">142</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6 border-l-4 border-l-secondary-container">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pending Review</span>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">14</div>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-6">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Active Categories</span>
+<div class="font-headline-lg text-headline-lg text-on-surface mt-2">4</div>
+</div>
+</div>
+<!-- Registry Table Placeholder -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Registered Organizations</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 3 of 142 records</span>
+</div>
+<div class="divide-y divide-outline-variant">
+<div class="px-6 py-4 flex items-center justify-between">
+<div>
+<div class="font-label-md text-label-md text-on-surface font-semibold">Barangay San Isidro Youth Council</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Youth &amp; Education • District 2</div>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Active</span>
+</div>
+<div class="px-6 py-4 flex items-center justify-between">
+<div>
+<div class="font-label-md text-label-md text-on-surface font-semibold">Metro Bayanihan Disaster Response</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Disaster &amp; Relief • Citywide</div>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">Active</span>
+</div>
+<div class="px-6 py-4 flex items-center justify-between">
+<div>
+<div class="font-label-md text-label-md text-on-surface font-semibold">Kalinga Community Health Advocates</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Health &amp; Civic • District 1</div>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container/20 text-on-secondary-container font-label-sm text-label-sm">Draft</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Dimmed Modal Backdrop & Centered Modal -->
+<div aria-labelledby="modal-title" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-on-surface/50 backdrop-blur-sm" role="dialog">
+<div class="w-full max-w-2xl bg-surface-container-lowest border border-outline-variant rounded-xl shadow-[0_2px_4px_rgba(0,0,0,0.04),0_8px_16px_rgba(0,73,44,0.06)] flex flex-col max-h-[921px]">
+<!-- Modal Header -->
+<div class="flex items-start justify-between gap-4 px-8 pt-7 pb-5 border-b border-outline-variant">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface" id="modal-title">Register organization</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+            Maintain the actual organization record. This does not appoint an administrator or certify legal accreditation.
+          </p>
+</div>
+<button aria-label="Close modal" class="p-2 -mr-2 -mt-1 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-200" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Modal Form Body -->
+<form class="px-8 py-6 space-y-6 overflow-y-auto">
+<!-- Row 1: 2-Column Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Left: Official organization name -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface" for="org-name">Official organization name</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="org-name-counter">0/150</span>
+</div>
+<input class="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:border-2 focus:border-primary-container focus:ring-0 focus:outline-none transition-colors" id="org-name" maxlength="150" placeholder="e.g., Barangay San Isidro Youth Council" type="text"/>
+</div>
+<!-- Right: Category -->
+<div class="flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface" for="org-category">Category</label>
+<div class="relative">
+<select class="h-11 w-full appearance-none rounded-lg border border-outline-variant bg-surface-container-lowest pl-3 pr-10 font-body-sm text-body-sm text-on-surface focus:border-2 focus:border-primary-container focus:ring-0 focus:outline-none transition-colors" id="org-category">
+<option disabled="" selected="" value="">Select category</option>
+<option value="community">Community</option>
+<option value="youth-education">Youth &amp; Education</option>
+<option value="disaster-relief">Disaster &amp; Relief</option>
+<option value="health-civic">Health &amp; Civic</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Row 2: Location -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface" for="org-location">Location</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="org-location-counter">0/250</span>
+</div>
+<div class="relative">
+<span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">location_on</span>
+<input class="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3 font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:border-2 focus:border-primary-container focus:ring-0 focus:outline-none transition-colors" id="org-location" maxlength="250" placeholder="Enter street address, barangay, or district" type="text"/>
+</div>
+</div>
+<!-- Row 3: Description -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface" for="org-description">Description</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="org-description-counter">0/4000</span>
+</div>
+<textarea class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest p-3 font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:border-2 focus:border-primary-container focus:ring-0 focus:outline-none transition-colors resize-y" id="org-description" maxlength="4000" placeholder="Provide an overview of the organization's programs, activities, and community scope..." rows="3"></textarea>
+</div>
+<!-- Row 4: Mission -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface" for="org-mission">Mission</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="org-mission-counter">0/4000</span>
+</div>
+<textarea class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest p-3 font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:border-2 focus:border-primary-container focus:ring-0 focus:outline-none transition-colors resize-y" id="org-mission" maxlength="4000" placeholder="State the organization's core purpose and long-term civic objectives..." rows="3"></textarea>
+</div>
+</form>
+<!-- Modal Footer -->
+<div class="flex items-center justify-end gap-3 px-8 py-5 border-t border-outline-variant bg-surface-container-lowest rounded-b-xl">
+<button class="px-5 py-2.5 rounded-lg border border-outline-variant bg-transparent text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors duration-200" type="button">
+          Cancel
+        </button>
+<button class="px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2 transition-colors duration-200" type="button">
+          Save draft
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const counters = [
+      { inputId: 'org-name', counterId: 'org-name-counter', max: 150 },
+      { inputId: 'org-location', counterId: 'org-location-counter', max: 250 },
+      { inputId: 'org-description', counterId: 'org-description-counter', max: 4000 },
+      { inputId: 'org-mission', counterId: 'org-mission-counter', max: 4000 }
+    ];
+
+    counters.forEach(({ inputId, counterId, max }) => {
+      const input = document.getElementById(inputId);
+      const counter = document.getElementById(counterId);
+      if (input && counter) {
+        input.addEventListener('input', () => {
+          counter.textContent = `${input.value.length}/${max}`;
+        });
+      }
+    });
+  </script>
+</body></html>

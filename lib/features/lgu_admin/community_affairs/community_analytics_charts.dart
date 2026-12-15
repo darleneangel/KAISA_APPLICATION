@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
+import '../../resident/widgets/kaisa_resident_design.dart';
+
 const _forest = Color(0xFF00492C);
 const _gold = Color(0xFFFBBA16);
 const _mint = Color(0xFFE5F3EA);
@@ -40,7 +42,7 @@ class VerificationAnalyticsCharts extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            fontFamily: 'Poppins',
+            fontFamily: 'Outfit',
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: _ink,
@@ -257,8 +259,9 @@ class _StatusDonut extends StatelessWidget {
                     Text(
                       '$total',
                       style: const TextStyle(
+                        fontFamily: 'Outfit',
                         fontSize: 28,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: _forest,
                       ),
                     ),
@@ -433,68 +436,427 @@ class _TrendPainter extends CustomPainter {
 
 /// Aggregate-only live charts. Legacy verification widgets remain unchanged.
 class CommunityAggregateChart extends StatelessWidget {
-  const CommunityAggregateChart({super.key, required this.title, required this.rows});
+  const CommunityAggregateChart({
+    super.key,
+    required this.title,
+    required this.rows,
+    this.dashboardStyle = false,
+  });
   final String title;
-  final List<Map<String,dynamic>> rows;
-  static const palette = [_forest,_gold,_blue,_red,Color(0xFF6D8C79),Color(0xFF8264A0)];
-  int count(Map<String,dynamic> r)=>(r['count'] as num).toInt();
-  String label(Map<String,dynamic> r)=>'${r['label']}';
+  final List<Map<String, dynamic>> rows;
+  final bool dashboardStyle;
+  static const palette = [
+    _forest,
+    _gold,
+    _blue,
+    _red,
+    Color(0xFF6D8C79),
+    Color(0xFF8264A0),
+  ];
+  int count(Map<String, dynamic> r) => (r['count'] as num).toInt();
+  String label(Map<String, dynamic> r) => '${r['label']}';
   @override
   Widget build(BuildContext context) {
-    final ordered=List<Map<String,dynamic>>.of(rows);
-    final monthly=title.contains('by month');
-    final share=['Resident tiers','Publication status','Representative coverage'].contains(title);
-    if(monthly) {ordered.sort((a,b)=>label(a).compareTo(label(b)));}
-    else if(!share) {ordered.sort((a,b)=>count(b).compareTo(count(a)));}
-    final total=ordered.fold<int>(0,(n,r)=>n+count(r));
-    final maxValue=ordered.fold<int>(1,(n,r)=>math.max(n,count(r)));
-    final subtitle=monthly?'New records by month in the selected period':share?'Share of current filtered records':title=='Administrative activity'?'Recorded actions citywide in the selected period':'Count of current filtered records';
-    return Card(color:Colors.white,margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(title,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w800,color:_forest)),
-      const SizedBox(height:5),Text(subtitle,style:const TextStyle(fontSize:12,color:_grey)),const SizedBox(height:18),
-      if(ordered.isEmpty) const Text('No recorded data in this scope')
-      else if(monthly) ...[
-        SizedBox(
-          height: 190,
-          child: LayoutBuilder(builder: (_, box) {
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                width: math.max(box.maxWidth, ordered.length * 64.0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final r in ordered)
-                      Expanded(
-                        child: Tooltip(
-                          message: '${label(r)}: ${count(r)}',
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Text('${count(r)}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 5),
-                              Container(width: 25, height: 120 * count(r) / maxValue, decoration: BoxDecoration(color: _forest, borderRadius: BorderRadius.circular(5))),
-                              const SizedBox(height: 7),
-                              Text(label(r), style: const TextStyle(fontSize: 10)),
-                            ],
-                          ),
+    final ordered = List<Map<String, dynamic>>.of(rows);
+    final monthly = title.contains('by month');
+    final share = [
+      'Resident tiers',
+      'Publication status',
+      'Representative coverage',
+    ].contains(title);
+    if (monthly) {
+      ordered.sort((a, b) => label(a).compareTo(label(b)));
+    } else if (!share) {
+      ordered.sort((a, b) => count(b).compareTo(count(a)));
+    }
+    final total = ordered.fold<int>(0, (n, r) => n + count(r));
+    final maxValue = ordered.fold<int>(1, (n, r) => math.max(n, count(r)));
+    final subtitle = monthly
+        ? 'New records by month in the selected period'
+        : share
+        ? 'Share of current filtered records'
+        : title == 'Administrative activity'
+        ? 'Recorded actions citywide in the selected period'
+        : 'Count of current filtered records';
+    if (monthly && dashboardStyle) {
+      return _dashboardMonthly(context, ordered, subtitle, total, maxValue);
+    }
+    return Card(
+      color: Colors.white,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontFamily: 'Outfit',
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: _forest,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(subtitle, style: const TextStyle(fontSize: 12, color: _grey)),
+            const SizedBox(height: 18),
+            if (ordered.isEmpty)
+              const Text('No recorded data in this scope')
+            else if (monthly) ...[
+              SizedBox(
+                height: 190,
+                child: LayoutBuilder(
+                  builder: (_, box) {
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(
+                        width: math.max(box.maxWidth, ordered.length * 64.0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            for (final r in ordered)
+                              Expanded(
+                                child: Tooltip(
+                                  message: '${label(r)}: ${count(r)}',
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        '${count(r)}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 5),
+                                      Container(
+                                        width: 25,
+                                        height: 120 * count(r) / maxValue,
+                                        decoration: BoxDecoration(
+                                          color: _forest,
+                                          borderRadius: BorderRadius.circular(
+                                            5,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 7),
+                                      Text(
+                                        label(r),
+                                        style: const TextStyle(fontSize: 10),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                  ],
+                    );
+                  },
                 ),
               ),
-            );
-          }),
+              const SizedBox(height: 8),
+              Text(
+                'Total in period: $total',
+                style: const TextStyle(color: _grey),
+              ),
+            ] else if (share) ...[
+              Center(
+                child: SizedBox(
+                  width: 150,
+                  height: 150,
+                  child: CustomPaint(
+                    painter: _DonutPainter(
+                      ordered.map(count).toList(),
+                      List.generate(
+                        ordered.length,
+                        (i) => palette[i % palette.length],
+                      ),
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$total',
+                            style: const TextStyle(
+                              fontFamily: 'Outfit',
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: _forest,
+                            ),
+                          ),
+                          const Text(
+                            'Total records',
+                            style: TextStyle(fontSize: 11, color: _grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              for (var i = 0; i < ordered.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        color: palette[i % palette.length],
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(label(ordered[i]))),
+                      Text(
+                        '${count(ordered[i])} • ${total == 0 ? '0.0' : (100 * count(ordered[i]) / total).toStringAsFixed(1)}%',
+                      ),
+                    ],
+                  ),
+                ),
+            ] else ...[
+              for (final r in ordered)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Tooltip(
+                    message: '${label(r)}: ${count(r)} records',
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: Text(label(r))),
+                            Text(
+                              '${count(r)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        LinearProgressIndicator(
+                          value: count(r) / maxValue,
+                          minHeight: 10,
+                          borderRadius: BorderRadius.circular(5),
+                          backgroundColor: _mint,
+                          color: _forest,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const Text(
+                'Bars compare counts against the largest group, not percentages.',
+                style: TextStyle(fontSize: 11, color: _grey),
+              ),
+            ],
+          ],
         ),
-        const SizedBox(height:8),Text('Total in period: $total',style:const TextStyle(color:_grey)),
-      ] else if(share) ...[
-        Center(child:SizedBox(width:150,height:150,child:CustomPaint(painter:_DonutPainter(ordered.map(count).toList(),List.generate(ordered.length,(i)=>palette[i%palette.length])),child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Text('$total',style:const TextStyle(fontSize:28,fontWeight:FontWeight.bold,color:_forest)),const Text('Total records',style:TextStyle(fontSize:11,color:_grey))]))))),
-        const SizedBox(height:16),
-        for(var i=0;i<ordered.length;i++) Padding(padding:const EdgeInsets.only(bottom:8),child:Row(children:[Container(width:10,height:10,color:palette[i%palette.length]),const SizedBox(width:8),Expanded(child:Text(label(ordered[i]))),Text('${count(ordered[i])} • ${total==0?'0.0':(100*count(ordered[i])/total).toStringAsFixed(1)}%')])),
-      ] else ...[
-        for(final r in ordered) Padding(padding:const EdgeInsets.only(bottom:12),child:Tooltip(message:'${label(r)}: ${count(r)} records',child:Column(children:[Row(children:[Expanded(child:Text(label(r))),Text('${count(r)}',style:const TextStyle(fontWeight:FontWeight.bold))]),const SizedBox(height:5),LinearProgressIndicator(value:count(r)/maxValue,minHeight:10,borderRadius:BorderRadius.circular(5),backgroundColor:_mint,color:_forest)]))),
-        const Text('Bars compare counts against the largest group, not percentages.',style:TextStyle(fontSize:11,color:_grey)),
-      ],
-    ])));
+      ),
+    );
+  }
+
+  Widget _dashboardMonthly(
+    BuildContext context,
+    List<Map<String, dynamic>> ordered,
+    String subtitle,
+    int total,
+    int maxValue,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    final peak = total == 0
+        ? null
+        : ordered.firstWhere((row) => count(row) == maxValue);
+    final peakMonth = peak == null
+        ? null
+        : DateTime.tryParse('${label(peak)}-01');
+    const shortMonths = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return Card(
+      color: colors.surface,
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: KaisaTypography.heading(
+                TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: colors.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(subtitle, style: TextStyle(color: colors.onSurfaceVariant)),
+            const SizedBox(height: 18),
+            if (ordered.isEmpty)
+              const SizedBox(
+                height: 178,
+                child: Center(child: Text('No recorded data in this period')),
+              )
+            else
+              SizedBox(
+                height: 178,
+                child: LayoutBuilder(
+                  builder: (context, bounds) => SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: math.max(bounds.maxWidth, ordered.length * 49.0),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            top: 15,
+                            bottom: 24,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                for (var i = 0; i < 4; i++)
+                                  Divider(
+                                    height: 1,
+                                    color: colors.outlineVariant.withValues(
+                                      alpha: i == 3 ? .8 : .4,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: Row(
+                              children: [
+                                for (final row in ordered)
+                                  Expanded(
+                                    child: Tooltip(
+                                      message:
+                                          '${label(row)}: ${count(row)} records',
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            '${count(row)}',
+                                            style: KaisaTypography.data(
+                                              TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: colors.primary,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 5),
+                                          Container(
+                                            width: 34,
+                                            height: count(row) == 0
+                                                ? 3
+                                                : 114 * count(row) / maxValue,
+                                            decoration: BoxDecoration(
+                                              color: count(row) == 0
+                                                  ? colors.outlineVariant
+                                                  : null,
+                                              gradient: count(row) == 0
+                                                  ? null
+                                                  : LinearGradient(
+                                                      begin: Alignment
+                                                          .bottomCenter,
+                                                      end: Alignment.topCenter,
+                                                      colors: [
+                                                        colors.primary,
+                                                        Color.alphaBlend(
+                                                          colors.surface
+                                                              .withValues(
+                                                                alpha: .15,
+                                                              ),
+                                                          colors.primary,
+                                                        ),
+                                                      ],
+                                                    ),
+                                              borderRadius:
+                                                  const BorderRadius.vertical(
+                                                    top: Radius.circular(4),
+                                                  ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            label(row),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            const Divider(height: 22),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Text(
+                  'Total in period: $total',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+                if (peakMonth != null)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      child: Text(
+                        'Peak: ${shortMonths[peakMonth.month - 1]} ($maxValue)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.onPrimaryContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

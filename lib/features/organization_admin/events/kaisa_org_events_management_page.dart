@@ -10,6 +10,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/services/database_reconciler.dart';
+import 'event_schedule_rules.dart';
+
 import '../../resident/events/kaisa_events_repository.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 import '../../../shared/organization/kaisa_organization_access.dart';
@@ -21,7 +24,8 @@ enum _EventAction { details, roster, scan, edit, publish, cancel }
 enum _DayAction { schedule, create }
 
 class KaisaOrgEventsManagementPage extends StatefulWidget {
-  const KaisaOrgEventsManagementPage({super.key});
+  const KaisaOrgEventsManagementPage({super.key, this.reconcile = true});
+  final bool reconcile;
 
   @override
   State<KaisaOrgEventsManagementPage> createState() =>
@@ -58,11 +62,13 @@ class _KaisaOrgEventsManagementPageState
           false);
   DateTime _month = DateTime.now();
   int _request = 0;
+  DatabaseReconciler? _reconciler;
 
   SupabaseClient get _client => Supabase.instance.client;
 
   @override
   void dispose() {
+    _reconciler?.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -104,17 +110,31 @@ class _KaisaOrgEventsManagementPageState
       _organizationId = organizationId;
       _events = [];
       _canManage = false;
+      _reconciler?.dispose();
+      if (widget.reconcile &&
+          organizationId != null &&
+          organizationId.isNotEmpty) {
+        _reconciler = DatabaseReconciler(
+          client: _client,
+          tables: const {'kaisa_events': null},
+          refresh: () async {
+            if (!_loading && !_busy) await _load(background: true);
+          },
+          visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+        );
+      }
       _load();
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool background = false}) async {
     final token = ++_request;
     final organizationId = _organizationId;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (!background)
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
     try {
       if (organizationId == null || organizationId.isEmpty) {
         throw StateError('No organization selected.');
@@ -136,11 +156,14 @@ class _KaisaOrgEventsManagementPageState
             .map((row) => Map<String, dynamic>.from(row as Map))
             .toList();
         _canManage = results[1] == true;
+        _error = null;
         _loading = false;
       });
     } catch (error) {
       if (!mounted || token != _request) return;
       setState(() {
+        _events = [];
+        _canManage = false;
         _error = error.toString();
         _loading = false;
       });
@@ -257,7 +280,7 @@ class _KaisaOrgEventsManagementPageState
             const SizedBox(height: 9),
             Text(
               value,
-              style: KaisaTypography.data(
+              style: KaisaTypography.metric(
                 TextStyle(
                   color: colors.onSurface,
                   fontSize: 27,
@@ -431,7 +454,7 @@ class _KaisaOrgEventsManagementPageState
                       ),
                       Text(
                         '${_events.length}',
-                        style: KaisaTypography.data(
+                        style: KaisaTypography.metric(
                           Theme.of(context).textTheme.titleLarge!,
                         ),
                       ),
@@ -1265,10 +1288,22 @@ class _KaisaOrgEventsManagementPageState
     if (!_canManage || _busy) return;
     final organizationId = _organizationId;
     if (organizationId == null) return;
+    DateTime? serverNow;
+    try {
+      final response = await _client.rpc('kaisa_event_scheduling_clock');
+      serverNow = DateTime.tryParse('$response');
+    } catch (_) {
+      // The server save still validates once the scheduling migration is live.
+    }
+    if (!mounted || organizationId != _organizationId || _busy) return;
     final draft = await showDialog<_EventDraft>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _EventComposer(original: original, onDay: onDay),
+      builder: (_) => _EventComposer(
+        original: original,
+        onDay: onDay,
+        serverNow: serverNow,
+      ),
     );
     if (!mounted || draft == null || organizationId != _organizationId) return;
 
@@ -1822,9 +1857,10 @@ class _RegistrationFieldDraft {
 }
 
 class _EventComposer extends StatefulWidget {
-  const _EventComposer({this.original, this.onDay});
+  const _EventComposer({this.original, this.onDay, this.serverNow});
   final Map<String, dynamic>? original;
   final DateTime? onDay;
+  final DateTime? serverNow;
 
   @override
   State<_EventComposer> createState() => _EventComposerState();
@@ -1854,6 +1890,47 @@ class _EventComposerState extends State<_EventComposer> {
   late DateTime _endsAt;
   late DateTime _registrationOpensAt;
   late DateTime _registrationClosesAt;
+  late final DateTime _initialTime;
+  final _elapsed = Stopwatch();
+  late final DateTime _originalStart,
+      _originalEnd,
+      _originalOpens,
+      _originalCloses;
+  late final String _originalRegistrationMode;
+
+  DateTime get _now => _initialTime.add(_elapsed.elapsed);
+
+  DateTime? _asWall(Object? value) {
+    final instant = DateTime.tryParse('$value');
+    return instant == null ? null : EventScheduleRules.manilaWallTime(instant);
+  }
+
+  String? _scheduleError({
+    bool publishing = false,
+    bool checkRegistration = true,
+  }) {
+    final creating = widget.original == null;
+    final modeChanged = _registrationMode != _originalRegistrationMode;
+    return EventScheduleRules.validate(
+      now: _now,
+      start: _startsAt,
+      end: _endsAt,
+      registrationOpen: _registrationOpensAt,
+      registrationClose: _registrationClosesAt,
+      startOrEndChanged:
+          creating || _startsAt != _originalStart || _endsAt != _originalEnd,
+      registrationChanged:
+          creating ||
+          modeChanged ||
+          _registrationOpensAt != _originalOpens ||
+          _registrationClosesAt != _originalCloses,
+      registrationOpeningChanged:
+          creating || modeChanged || _registrationOpensAt != _originalOpens,
+      registrationEnabled: checkRegistration && _registrationMode == 'instant',
+      publishing: publishing,
+    );
+  }
+
   late String _category;
   late String _audience;
   late String _registrationMode;
@@ -1872,11 +1949,19 @@ class _EventComposerState extends State<_EventComposer> {
   void initState() {
     super.initState();
     final event = widget.original ?? <String, dynamic>{};
-    final now = DateTime.now();
+    _initialTime = EventScheduleRules.manilaWallTime(
+      widget.serverNow ?? DateTime.now(),
+    );
+    _elapsed.start();
+    final now = _now;
     final day = widget.onDay;
-    final selectedStart = day == null
-        ? now.add(const Duration(days: 1))
-        : DateTime(day.year, day.month, day.day, 9);
+    final tomorrow = EventScheduleRules.tomorrow(now);
+    final chosen = day == null
+        ? tomorrow
+        : DateTime.utc(day.year, day.month, day.day);
+    final selectedStart = (chosen.isBefore(tomorrow) ? tomorrow : chosen).add(
+      const Duration(hours: 9),
+    );
     for (final key in [
       'title',
       'description',
@@ -1901,26 +1986,28 @@ class _EventComposerState extends State<_EventComposer> {
           '',
         )
         .replaceFirst(RegExp(r'^Important instructions:\s*'), '');
-    _startsAt =
-        DateTime.tryParse('${event['starts_at']}')?.toLocal() ?? selectedStart;
+    _startsAt = _asWall(event['starts_at']) ?? selectedStart;
     _endsAt =
-        DateTime.tryParse('${event['ends_at']}')?.toLocal() ??
-        _startsAt.add(const Duration(hours: 2));
+        _asWall(event['ends_at']) ?? _startsAt.add(const Duration(hours: 2));
     final defaultHours =
         (_endsAt.difference(_startsAt).inMinutes / 30).round().clamp(0, 48) / 2;
     _fields['bayanihan_hours']!.text =
         event['bayanihan_hours']?.toString() ?? defaultHours.toStringAsFixed(1);
     _registrationOpensAt =
-        DateTime.tryParse('${event['registration_opens_at']}')?.toLocal() ??
+        _asWall(event['registration_opens_at']) ??
         (now.isBefore(_startsAt)
             ? now
             : _startsAt.subtract(const Duration(days: 1)));
     _registrationClosesAt =
-        DateTime.tryParse('${event['registration_closes_at']}')?.toLocal() ??
-        _startsAt;
+        _asWall(event['registration_closes_at']) ?? _startsAt;
     _category = event['category']?.toString() ?? 'Community Service';
     _audience = event['audience']?.toString() ?? 'Public';
     _registrationMode = event['registration_mode']?.toString() ?? 'instant';
+    _originalStart = _startsAt;
+    _originalEnd = _endsAt;
+    _originalOpens = _registrationOpensAt;
+    _originalCloses = _registrationClosesAt;
+    _originalRegistrationMode = _registrationMode;
     _trackAttendance = event['attendance_tracking'] != false;
     final form = event['registration_form'];
     if (form is List) {
@@ -2060,10 +2147,14 @@ class _EventComposerState extends State<_EventComposer> {
     padding: const EdgeInsets.only(bottom: 10),
     child: OutlinedButton.icon(
       onPressed: () async {
+        final eventDate = label == 'Event starts' || label == 'Event ends';
+        final minimum = eventDate
+            ? EventScheduleRules.tomorrow(_now)
+            : DateTime.utc(_now.year, _now.month, _now.day);
         final date = await showDatePicker(
           context: context,
-          initialDate: value,
-          firstDate: DateTime(2000),
+          initialDate: value.isBefore(minimum) ? minimum : value,
+          firstDate: minimum,
           lastDate: DateTime(2100),
         );
         if (date == null || !mounted) return;
@@ -2074,7 +2165,13 @@ class _EventComposerState extends State<_EventComposer> {
         if (time == null || !mounted) return;
         setState(
           () => onChanged(
-            DateTime(date.year, date.month, date.day, time.hour, time.minute),
+            DateTime.utc(
+              date.year,
+              date.month,
+              date.day,
+              time.hour,
+              time.minute,
+            ),
           ),
         );
       },
@@ -2090,17 +2187,12 @@ class _EventComposerState extends State<_EventComposer> {
         _value('location').isEmpty) {
       return 'Complete the event title, description, objectives, and venue details.';
     }
-    if (!_endsAt.isAfter(_startsAt)) {
-      return 'The event end time must be after its start time.';
-    }
+    final scheduleError = _scheduleError();
+    if (scheduleError != null) return scheduleError;
     if (_registrationMode == 'instant') {
       final capacity = int.tryParse(_value('capacity'));
       if (capacity == null || capacity < 1 || capacity > 100000) {
         return 'Enter a registration capacity between 1 and 100,000.';
-      }
-      if (!_registrationClosesAt.isAfter(_registrationOpensAt) ||
-          _registrationClosesAt.isAfter(_startsAt)) {
-        return 'Registration must close after it opens and no later than the event start.';
       }
       if (_registrationFields.length > 12) {
         return 'A registration form can have up to 12 questions.';
@@ -2125,10 +2217,9 @@ class _EventComposerState extends State<_EventComposer> {
 
   bool _continueStep() {
     if (!(_formKey.currentState?.validate() ?? true)) return false;
-    if (_step == 1 && !_endsAt.isAfter(_startsAt)) {
-      setState(
-        () => _warning = 'The event end time must be after its start time.',
-      );
+    if (_scheduleError(checkRegistration: false) case final String warning
+        when _step == 1) {
+      setState(() => _warning = warning);
       return false;
     }
     if (_step == 1) {
@@ -2150,9 +2241,9 @@ class _EventComposerState extends State<_EventComposer> {
         setState(() => _warning = 'Enter a positive registration capacity.');
         return false;
       }
-      if (!_registrationClosesAt.isAfter(_registrationOpensAt) ||
-          _registrationClosesAt.isAfter(_startsAt)) {
-        setState(() => _warning = 'Choose a valid registration window.');
+      final warning = _scheduleError();
+      if (warning != null) {
+        setState(() => _warning = warning);
         return false;
       }
     }
@@ -2669,10 +2760,9 @@ class _EventComposerState extends State<_EventComposer> {
       );
       return;
     }
-    if (publish && !_startsAt.isAfter(DateTime.now())) {
-      setState(
-        () => _warning = 'Choose a future start time before publishing.',
-      );
+    final publishError = _scheduleError(publishing: publish);
+    if (publishError != null) {
+      setState(() => _warning = publishError);
       return;
     }
 
@@ -2692,8 +2782,10 @@ class _EventComposerState extends State<_EventComposer> {
           'objectives': _value('objectives'),
           'assembly_venue': _value('assembly_venue'),
           'location': _value('location'),
-          'starts_at': _startsAt.toUtc().toIso8601String(),
-          'ends_at': _endsAt.toUtc().toIso8601String(),
+          'starts_at': EventScheduleRules.toInstant(
+            _startsAt,
+          ).toIso8601String(),
+          'ends_at': EventScheduleRules.toInstant(_endsAt).toIso8601String(),
           'capacity': _registrationMode == 'none'
               ? 100000
               : int.parse(_value('capacity')),
@@ -2706,10 +2798,14 @@ class _EventComposerState extends State<_EventComposer> {
           'registration_mode': _registrationMode,
           'registration_opens_at': _registrationMode == 'none'
               ? null
-              : _registrationOpensAt.toUtc().toIso8601String(),
+              : EventScheduleRules.toInstant(
+                  _registrationOpensAt,
+                ).toIso8601String(),
           'registration_closes_at': _registrationMode == 'none'
               ? null
-              : _registrationClosesAt.toUtc().toIso8601String(),
+              : EventScheduleRules.toInstant(
+                  _registrationClosesAt,
+                ).toIso8601String(),
           'registration_form': _registrationMode == 'none'
               ? <Map<String, dynamic>>[]
               : _registrationFields.map((field) => field.toJson()).toList(),
@@ -3374,7 +3470,10 @@ class _EventDetails extends StatelessWidget {
             onPressed: () => Navigator.pop(context, _EventAction.cancel),
             child: Text(
               'Cancel event',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: TextStyle(
+                fontFamily: 'Plus Jakarta Sans',
+                color: Theme.of(context).colorScheme.error,
+              ),
             ),
           ),
         if (canManage && isDraft)

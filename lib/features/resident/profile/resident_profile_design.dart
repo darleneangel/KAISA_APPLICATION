@@ -139,8 +139,8 @@ class ResidentProfileIntro extends StatelessWidget {
           Text(
             title,
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontFamily: 'Plus Jakarta Sans',
-              fontWeight: FontWeight.w800,
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.w700,
             ),
           ),
           Text(description, style: TextStyle(color: profileMuted(context))),

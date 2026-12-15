@@ -1,0 +1,328 @@
+﻿<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>KAISA LGU — Organization Registry</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#f9f9ff",
+            "secondary-container": "#fdbc19",
+            "surface-tint": "#2c6a4a",
+            "outline-variant": "#c0c9c0",
+            "inverse-surface": "#2a313d",
+            "primary-container": "#00492c",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f0f3ff",
+            "on-surface": "#151c27",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed": "#121c2a",
+            "on-secondary-fixed": "#261900",
+            "primary": "#00301b",
+            "surface-variant": "#dce2f3",
+            "surface-container": "#e7eefe",
+            "on-tertiary-container": "#a1abbd",
+            "tertiary": "#202a38",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#3d4756",
+            "surface-container-highest": "#dce2f3",
+            "surface": "#f9f9ff",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-background": "#151c27",
+            "secondary": "#7b5900",
+            "on-surface-variant": "#404942",
+            "inverse-primary": "#95d4ad",
+            "tertiary-container": "#36404f",
+            "on-secondary-fixed-variant": "#5d4200",
+            "on-primary-container": "#79b892",
+            "on-primary-fixed-variant": "#0e5133",
+            "on-primary-fixed": "#002111",
+            "outline": "#707972",
+            "tertiary-fixed": "#d9e3f6",
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#ffdea4",
+            "secondary-fixed-dim": "#fdbc19",
+            "tertiary-fixed-dim": "#bdc7d9",
+            "primary-fixed-dim": "#95d4ad",
+            "inverse-on-surface": "#ebf1ff",
+            "surface-dim": "#d3daea",
+            "surface-bright": "#f9f9ff",
+            "primary-fixed": "#b0f1c8",
+            "on-secondary-container": "#6c4d00",
+            "surface-container-high": "#e2e8f8",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "gutter-sm": "1rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "margin-lg": "4rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Outfit"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "display-lg": ["Outfit"],
+            "display-lg-mobile": ["Outfit"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "body-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "display-lg": ["48px", { "lineHeight": "56px", "fontWeight": "700" }],
+            "display-lg-mobile": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased">
+<div class="min-h-screen flex">
+<!-- SideNavBar -->
+<aside class="fixed inset-y-0 left-0 z-40 flex flex-col justify-between p-4 w-72 bg-primary-container dark:bg-primary">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-3 py-4 mb-6">
+<div aria-label="KAISA LGU Administration emblem logo" class="w-10 h-10 rounded-xl bg-surface-tint flex items-center justify-center text-on-primary font-headline-md text-headline-md font-bold shrink-0">
+            K
+          </div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-on-primary dark:text-on-primary leading-none tracking-tight">KAISA</span>
+<span class="font-label-sm text-label-sm text-on-primary-container tracking-wider mt-1">LGU ADMINISTRATION</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Main Navigation" class="flex flex-col gap-1.5">
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">group</span>
+<span>Resident Directory</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">badge</span>
+<span>Identity Verification</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">history</span>
+<span>Verification History</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 text-on-primary dark:text-on-primary font-bold bg-surface-tint dark:bg-primary-container rounded-xl active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+<span>Organization Registry</span>
+</a>
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-on-primary/80 dark:text-on-primary/80 hover:bg-surface-tint/60 dark:hover:bg-primary-container/60 hover:text-on-primary dark:hover:text-on-primary active:scale-98 transition-all duration-200 font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]">admin_panel_settings</span>
+<span>Admin Assignments</span>
+</a>
+</nav>
+</div>
+<!-- Footer Role Badge -->
+<div class="pt-4">
+<div class="flex items-center gap-3 px-3.5 py-3 rounded-xl bg-primary/40 text-on-primary/90 font-label-md text-label-md">
+<span class="material-symbols-outlined text-[20px] text-secondary-container">shield_person</span>
+<span class="truncate">Community Affairs Administrator</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Shell -->
+<div class="flex-1 pl-72 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 flex items-center justify-between w-full px-8 py-4 bg-surface-container-lowest dark:bg-inverse-surface shadow-sm">
+<div class="flex items-center gap-3">
+<span class="font-headline-md text-headline-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight">Dashboard</span>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Community Affairs Administrator profile" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface active:scale-98 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary-container">account_circle</span>
+<span class="material-symbols-outlined text-[20px]">expand_more</span>
+</button>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 px-8 py-8 max-w-[1280px] w-full mx-auto space-y-8">
+<!-- 1. Minimalist Page Title Header -->
+<section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div class="space-y-1">
+<p class="font-label-sm text-label-sm text-on-surface-variant tracking-wider">KAISA / ORGANIZATION MANAGEMENT</p>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Organization Registry</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Register and maintain official organization records.</p>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-primary-container text-primary-container bg-surface-container-lowest hover:bg-primary-container/5 font-label-md text-label-md font-semibold transition-colors" id="refreshBtn" type="button">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>Refresh</span>
+</button>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-secondary-container focus:ring-offset-2" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Register organization</span>
+</button>
+</div>
+</section>
+<!-- 2. 5 Green & Yellow Edge-Accented KPI Summary Cards -->
+<section aria-label="Organization Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+<!-- KPI 1 -->
+<div class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 border-l-4 border-l-primary-container p-5 shadow-sm">
+<p class="font-headline-lg text-headline-lg text-on-surface">11</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Visible organizations</p>
+</div>
+<!-- KPI 2 -->
+<div class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 border-l-4 border-l-secondary-container p-5 shadow-sm">
+<p class="font-headline-lg text-headline-lg text-on-surface">10</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Published organizations</p>
+</div>
+<!-- KPI 3 -->
+<div class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 border-l-4 border-l-primary-container p-5 shadow-sm">
+<p class="font-headline-lg text-headline-lg text-on-surface">0</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Drafts</p>
+</div>
+<!-- KPI 4 -->
+<div class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 border-l-4 border-l-secondary-container p-5 shadow-sm">
+<p class="font-headline-lg text-headline-lg text-on-surface">1</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Unpublished</p>
+</div>
+<!-- KPI 5 -->
+<div class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 border-l-4 border-l-primary-container p-5 shadow-sm">
+<p class="font-headline-lg text-headline-lg text-on-surface">0</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Archived</p>
+</div>
+</section>
+<!-- 3. Organization Directory Card -->
+<section class="bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-sm overflow-hidden">
+<!-- Card Header -->
+<div class="px-6 py-5 border-b border-outline-variant/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Organization directory</h2>
+<span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-low text-primary-container font-label-sm text-label-sm" id="matchingCountPill">
+              11 matching organizations
+            </span>
+</div>
+<!-- Search & Filter Bar -->
+<div class="px-6 py-4 bg-surface/60 border-b border-outline-variant/40 flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-on-surface-variant/70 font-body-sm text-body-sm focus:border-2 focus:border-primary-container focus:ring-0 transition-colors" id="searchInput" placeholder="Search name, category, ID or location" type="text">
+</div>
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-3">
+<select aria-label="Category" class="h-11 px-3 pr-8 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-body-sm text-body-sm focus:border-2 focus:border-primary-container focus:ring-0" id="categoryFilter">
+<option value="all">All categories</option>
+<option value="Community">Community</option>
+<option value="N/A">N/A</option>
+<option value="Youth &amp; Education">Youth &amp; Education</option>
+<option value="Disaster &amp; Relief">Disaster &amp; Relief</option>
+</select>
+<select aria-label="Publication status" class="h-11 px-3 pr-8 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-body-sm text-body-sm focus:border-2 focus:border-primary-container focus:ring-0" id="statusFilter">
+<option value="all">All statuses</option>
+<option value="published">published</option>
+<option value="unpublished">unpublished</option>
+</select>
+<button class="h-11 px-3 rounded-lg text-primary-container hover:bg-primary-container/5 font-label-md text-label-md font-semibold whitespace-nowrap transition-colors" id="clearFiltersBtn" type="button">
+                Clear filters
+              </button>
+</div>
+</div>
+<!-- Directory List Rows -->
+<div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-surface-container-low/60 border-b border-outline-variant/40 font-label-sm text-label-sm text-on-surface-variant tracking-wider uppercase"><th class="px-6 py-3.5 font-semibold" scope="col">Organization</th><th class="px-6 py-3.5 font-semibold" scope="col">Category</th><th class="px-6 py-3.5 font-semibold" scope="col">Location</th><th class="px-6 py-3.5 font-semibold" scope="col">Status</th><th class="px-6 py-3.5 font-semibold text-right" scope="col">Action</th></tr></thead><tbody class="divide-y divide-outline-variant/40" id="directoryList"><tr class="org-row hover:bg-surface-container-low/50 transition-colors" data-category="Community" data-location="KAISA Testing Venue" data-name="KAISA QA Organization" data-status="published"><td class="px-6 py-4"><div class="flex items-center gap-3.5"><div class="w-10 h-10 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">apartment</span></div><span class="font-body-md text-body-md font-semibold text-on-surface">KAISA QA Organization</span></div></td><td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">Community</td><td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">KAISA Testing Venue</td><td class="px-6 py-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">published</span></td><td class="px-6 py-4 text-right"><button aria-label="More actions for KAISA QA Organization" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">more_vert</span></button></td></tr><tr class="org-row hover:bg-surface-container-low/50 transition-colors" data-category="N/A" data-location="B151 L14-20 Ph1 Mabuhay City Subd., Paliparan III, Dasmarinas, Philippines" data-name="Pearl of the Orient International Auxiliary Chaplain Values Educators Inc." data-status="published"><td class="px-6 py-4"><div class="flex items-center gap-3.5"><div class="w-10 h-10 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">apartment</span></div><span class="font-body-md text-body-md font-semibold text-on-surface">Pearl of the Orient International Auxiliary Chaplain Values Educators Inc.</span></div></td><td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">N/A</td><td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">B151 L14-20 Ph1 Mabuhay City Subd., Paliparan III, Dasmarinas, Philippines</td><td class="px-6 py-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">published</span></td><td class="px-6 py-4 text-right"><button aria-label="More actions for Pearl of the Orient International Auxiliary Chaplain Values Educators Inc." class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">more_vert</span></button></td></tr><tr class="org-row hover:bg-surface-container-low/50 transition-colors" data-category="Youth &amp; Education" data-location="Barangay 10, Cavite City" data-name="Samahan ng Kabataan ng Cavite City" data-status="published"><td class="px-6 py-4"><div class="flex items-center gap-3.5"><div class="w-10 h-10 rounded-lg bg-primary-container/10 text-primary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">apartment</span></div><span class="font-body-md text-body-md font-semibold text-on-surface">Samahan ng Kabataan ng Cavite City</span></div></td><td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">Youth &amp; Education</td><td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">Barangay 10, Cavite City</td><td class="px-6 py-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm">published</span></td><td class="px-6 py-4 text-right"><button aria-label="More actions for Samahan ng Kabataan ng Cavite City" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">more_vert</span></button></td></tr><tr class="org-row hover:bg-surface-container-low/50 transition-colors" data-category="Disaster &amp; Relief" data-location="Barangay Dalahican, Cavite City" data-name="Dalahican Preparedness Volunteers" data-status="unpublished"><td class="px-6 py-4"><div class="flex items-center gap-3.5"><div class="w-10 h-10 rounded-lg bg-secondary-container/20 text-on-secondary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">apartment</span></div><span class="font-body-md text-body-md font-semibold text-on-surface">Dalahican Preparedness Volunteers</span></div></td><td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">Disaster &amp; Relief</td><td class="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">Barangay Dalahican, Cavite City</td><td class="px-6 py-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container/20 text-on-secondary-container font-label-sm text-label-sm">unpublished</span></td><td class="px-6 py-4 text-right"><button aria-label="More actions for Dalahican Preparedness Volunteers" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">more_vert</span></button></td></tr></tbody></table></div>
+<!-- Empty State (hidden by default) -->
+<div class="hidden px-6 py-12 text-center" id="emptyState">
+<span class="material-symbols-outlined text-[36px] text-on-surface-variant/60 mb-2">search_off</span>
+<p class="font-body-md text-body-md font-semibold text-on-surface">No matching organizations found</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Try adjusting your search query or clearing active filters.</p>
+</div>
+</section>
+</main>
+</div>
+</div>
+<script>
+    (function () {
+      const searchInput = document.getElementById('searchInput');
+      const categoryFilter = document.getElementById('categoryFilter');
+      const statusFilter = document.getElementById('statusFilter');
+      const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+      const rows = Array.from(document.querySelectorAll('.org-row'));
+      const emptyState = document.getElementById('emptyState');
+      const matchingCountPill = document.getElementById('matchingCountPill');
+
+      function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        const category = categoryFilter.value;
+        const status = statusFilter.value;
+        let visibleCount = 0;
+
+        rows.forEach((row) => {
+          const name = row.dataset.name.toLowerCase();
+          const rowCat = row.dataset.category;
+          const rowStatus = row.dataset.status;
+          const location = row.dataset.location.toLowerCase();
+
+          const matchesQuery = !query || name.includes(query) || rowCat.toLowerCase().includes(query) || location.includes(query);
+          const matchesCategory = category === 'all' || rowCat === category;
+          const matchesStatus = status === 'all' || rowStatus === status;
+
+          if (matchesQuery && matchesCategory && matchesStatus) {
+            row.classList.remove('hidden');
+            visibleCount++;
+          } else {
+            row.classList.add('hidden');
+          }
+        });
+
+        if (visibleCount === 0) {
+          emptyState.classList.remove('hidden');
+        } else {
+          emptyState.classList.add('hidden');
+        }
+
+        const isFiltered = query !== '' || category !== 'all' || status !== 'all';
+        const displayCount = isFiltered ? visibleCount : 11;
+        matchingCountPill.textContent = `${displayCount} matching organization${displayCount === 1 ? '' : 's'}`;
+      }
+
+      searchInput.addEventListener('input', applyFilters);
+      categoryFilter.addEventListener('change', applyFilters);
+      statusFilter.addEventListener('change', applyFilters);
+      clearFiltersBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        categoryFilter.value = 'all';
+        statusFilter.value = 'all';
+        applyFilters();
+      });
+    })();
+  </script>
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span></body></html>

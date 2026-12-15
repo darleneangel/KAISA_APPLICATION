@@ -8,23 +8,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/lgu_admin/shared/lgu_admin_session_guard.dart';
 
 import '../../features/lgu_admin/operations/operations_reports_page.dart';
-import '../../features/lgu_admin/operations/operations_audit_logs_page.dart';
+import '../../features/lgu_admin/operations/operations_announcements_page.dart';
 import '../../features/lgu_admin/operations/operations_settings_page.dart';
 import '../../features/lgu_admin/operations/organization_monitoring_page.dart';
 import '../../features/lgu_admin/operations/event_management_page.dart';
 import '../../features/lgu_admin/operations/participation_monitoring_page.dart';
 import '../../features/lgu_admin/operations/official_announcements_page.dart';
 
-import '../../features/lgu_admin/systems/account_management_page.dart';
-import '../../features/lgu_admin/systems/roles_permissions_page.dart';
-import '../../features/lgu_admin/systems/security_logs_page.dart';
-import '../../features/lgu_admin/systems/system_health_page.dart';
 import '../../features/lgu_admin/systems/systems_settings_page.dart';
 
 import '../../features/lgu_admin/community_affairs/community_dashboard_page.dart';
-import '../../features/lgu_admin/community_affairs/pending_applications_page.dart';
-import '../../features/lgu_admin/community_affairs/identity_review_page.dart';
-import '../../features/lgu_admin/community_affairs/review_history_page.dart';
+import '../../features/lgu_admin/community_affairs/live_verification_records_page.dart';
 import '../../features/lgu_admin/community_affairs/community_reports_page.dart';
 import '../../features/lgu_admin/community_affairs/community_settings_page.dart';
 import '../../features/lgu_admin/community_affairs/community_audit_logs_page.dart';
@@ -36,7 +30,6 @@ import '../../features/lgu_admin/community_affairs/organization_registry_page.da
 
 import '../../features/resident/widgets/kaisa_responsive_shell.dart';
 import '../../features/lgu_admin/shared/lgu_admin_shell.dart';
-import '../../features/lgu_admin/operations/operations_dashboard_page.dart';
 import '../services/social_otp_service.dart';
 import '../../features/resident/about/about_kaisa_page.dart';
 import '../../features/organization_admin/dashboard/organization_admin_dashboard_page.dart';
@@ -53,6 +46,7 @@ import '../../shared/organization/kaisa_my_staff_invitations_page.dart';
 import '../../shared/organization/kaisa_organization_access.dart';
 import '../../features/organization_admin/certificates/ecertificate_studio_page.dart';
 import '../../features/organization_admin/announcements/kaisa_org_announcements_page.dart';
+import '../../features/organization_admin/audit/kaisa_org_audit_page.dart';
 import '../../features/organization_admin/profile/kaisa_org_profile_page.dart';
 import '../../features/organization_admin/events/kaisa_org_events_management_page.dart';
 import '../../features/organization_admin/members/organization_members_page.dart';
@@ -461,27 +455,43 @@ final appRouter = GoRouter(
         // 1. LGU Dashboard
         GoRoute(
           path: '/lgu-admin/dashboard',
-          builder: (context, state) => const LguAdminDashboardPage(),
+          builder: (context, state) => const OrganizationMonitoringPage(),
         ),
 
         GoRoute(
           path: '/lgu-admin/it/accounts',
-          builder: (context, state) => const AccountManagementPage(),
+          builder: (context, state) => const LguPlannedModulePage(
+            title: 'Account Management',
+            description:
+                'A live authorized data source is required for this module.',
+          ),
         ),
 
         GoRoute(
           path: '/lgu-admin/it/roles',
-          builder: (context, state) => const RolesPermissionsPage(),
+          builder: (context, state) => const LguPlannedModulePage(
+            title: 'Roles & Permissions',
+            description:
+                'A live authorized data source is required for this module.',
+          ),
         ),
 
         GoRoute(
           path: '/lgu-admin/it/security-logs',
-          builder: (context, state) => const SecurityLogsPage(),
+          builder: (context, state) => const LguPlannedModulePage(
+            title: 'Security Logs',
+            description:
+                'A live authorized data source is required for this module.',
+          ),
         ),
 
         GoRoute(
           path: '/lgu-admin/it/system-health',
-          builder: (context, state) => const SystemHealthPage(),
+          builder: (context, state) => const LguPlannedModulePage(
+            title: 'System Health',
+            description:
+                'A live authorized data source is required for this module.',
+          ),
         ),
 
         GoRoute(
@@ -501,7 +511,7 @@ final appRouter = GoRouter(
               ? const LocalIdentityReviewPage()
               : integratedIdentityEnabled
               ? const IntegratedIdentityReviewPage()
-              : const PendingApplicationsPage(),
+              : const LiveVerificationRecordsPage(pending: true),
         ),
 
         GoRoute(
@@ -509,13 +519,16 @@ final appRouter = GoRouter(
           builder: (context, state) {
             final applicationId = state.pathParameters['applicationId'] ?? '';
 
-            return IdentityReviewPage(applicationId: applicationId);
+            return LiveVerificationRecordsPage(
+              pending: true,
+              requestId: applicationId,
+            );
           },
         ),
 
         GoRoute(
           path: '/lgu-admin/verification/history',
-          builder: (context, state) => const ReviewHistoryPage(),
+          builder: (context, state) => const LiveVerificationRecordsPage(),
         ),
 
         GoRoute(
@@ -603,7 +616,8 @@ final appRouter = GoRouter(
         // 6. Audit Logs
         GoRoute(
           path: '/lgu-admin/audit-logs',
-          builder: (context, state) => const LguAuditLogsPage(),
+          builder: (context, state) =>
+              const OperationsAnnouncementsPage(historyOnly: true),
         ),
 
         // 7. LGU Settings
@@ -740,12 +754,7 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/organization-admin/audit-logs',
-          builder: (context, state) => const OrganizationModulePlaceholder(
-            title: 'Audit Logs',
-            section: 'Insights & Governance',
-            description:
-                'Organization-scoped activity history is not connected yet. No audit records are displayed or generated by this placeholder.',
-          ),
+          builder: (context, state) => const KaisaOrgAuditPage(),
         ),
         GoRoute(
           path: '/organization-admin/workspace-settings',

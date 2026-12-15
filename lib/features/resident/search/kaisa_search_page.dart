@@ -159,8 +159,9 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                   const Text(
                     'Search KAISA',
                     style: TextStyle(
+                      fontFamily: 'Outfit',
                       fontSize: 29,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: KaisaResidentDesign.ink,
                     ),
                   ),

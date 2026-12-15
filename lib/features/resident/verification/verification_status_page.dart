@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/services/database_reconciler.dart';
 import '../../../core/theme/kaisa_responsive_layout.dart';
 import '../widgets/kaisa_resident_hero.dart';
 import 'integrated_identity_api.dart';
@@ -24,7 +25,10 @@ class VerificationStatusPage extends StatelessWidget {
       ? const LocalResidentStatusPage()
       : integratedIdentityEnabled
       ? const LocalResidentStatusPage(appIntegrated: true)
-      : _ResidentVerificationStatusPage(loadStatus: loadStatus ?? _loadStatus);
+      : _ResidentVerificationStatusPage(
+          loadStatus: loadStatus ?? _loadStatus,
+          synchronize: loadStatus == null,
+        );
 
   static Future<ResidentVerificationStatus> _loadStatus() async {
     final client = Supabase.instance.client;
@@ -46,7 +50,11 @@ class VerificationStatusPage extends StatelessWidget {
 }
 
 class _ResidentVerificationStatusPage extends StatefulWidget {
-  const _ResidentVerificationStatusPage({required this.loadStatus});
+  const _ResidentVerificationStatusPage({
+    required this.loadStatus,
+    required this.synchronize,
+  });
+  final bool synchronize;
 
   final Future<ResidentVerificationStatus> Function() loadStatus;
 
@@ -58,11 +66,41 @@ class _ResidentVerificationStatusPage extends StatefulWidget {
 class _ResidentVerificationStatusPageState
     extends State<_ResidentVerificationStatusPage> {
   late Future<ResidentVerificationStatus> _status;
+  DatabaseReconciler? _reconciler;
 
   @override
   void initState() {
     super.initState();
     _status = widget.loadStatus();
+    if (widget.synchronize) {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser?.id;
+      if (user != null) {
+        _reconciler = DatabaseReconciler(
+          client: client,
+          tables: {
+            'kaisa_notifications': PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'recipient_id',
+              value: user,
+            ),
+            'kaisa_entitlements': PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'user_id',
+              value: user,
+            ),
+          },
+          refresh: _refresh,
+          visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _reconciler?.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -239,6 +277,10 @@ class _RequestStatus extends StatelessWidget {
             label: 'Submitted',
             value: dateFormat.formatFullDate(date.toLocal()),
           ),
+        if (request?.reason case final String reason
+            when decision == ResidentVerificationDecision.rejected &&
+                reason.trim().isNotEmpty)
+          _StatusRow(label: 'Disapproval reason', value: reason),
         if (request?.reviewedAt case final date?)
           _StatusRow(
             label: 'Reviewed',

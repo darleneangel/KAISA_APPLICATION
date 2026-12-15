@@ -6,8 +6,31 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
-  static const uiFont = 'Outfit';
-  static const editorialFont = 'Playfair Display';
+  static const headingFont = 'Outfit';
+  static const controlFont = 'Plus Jakarta Sans';
+  static const bodyFont = 'Inter';
+
+  static TextTheme applyTypography(TextTheme source) {
+    final body = source.apply(fontFamily: bodyFont);
+    TextStyle? heading(TextStyle? style, FontWeight weight) =>
+        style?.copyWith(fontFamily: headingFont, fontWeight: weight);
+    TextStyle? label(TextStyle? style, FontWeight weight) =>
+        style?.copyWith(fontFamily: controlFont, fontWeight: weight);
+    return body.copyWith(
+      displayLarge: heading(body.displayLarge, FontWeight.w700),
+      displayMedium: heading(body.displayMedium, FontWeight.w700),
+      displaySmall: heading(body.displaySmall, FontWeight.w700),
+      headlineLarge: heading(body.headlineLarge, FontWeight.w700),
+      headlineMedium: heading(body.headlineMedium, FontWeight.w700),
+      headlineSmall: heading(body.headlineSmall, FontWeight.w600),
+      titleLarge: heading(body.titleLarge, FontWeight.w700),
+      titleMedium: body.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      titleSmall: body.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      labelLarge: label(body.labelLarge, FontWeight.w600),
+      labelMedium: label(body.labelMedium, FontWeight.w500),
+      labelSmall: label(body.labelSmall, FontWeight.w500),
+    );
+  }
 
   static ThemeData get lightTheme => _build(Brightness.light);
   static ThemeData get darkTheme => _build(Brightness.dark);
@@ -35,27 +58,12 @@ class AppTheme {
           error: AppColors.error,
         );
 
-    // Start with the Material typography for the active brightness.
-    // Keep its sizes, weights, spacing and contrast while changing families.
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
     );
-    final ui = base.textTheme.apply(fontFamily: uiFont);
-    TextStyle? heading(TextStyle? style, FontWeight weight) =>
-        style?.copyWith(fontFamily: editorialFont, fontWeight: weight);
-    final typography = ui.copyWith(
-      displayLarge: heading(ui.displayLarge, FontWeight.w800),
-      displayMedium: heading(ui.displayMedium, FontWeight.w700),
-      displaySmall: heading(ui.displaySmall, FontWeight.w700),
-      headlineLarge: heading(ui.headlineLarge, FontWeight.w700),
-      headlineMedium: heading(ui.headlineMedium, FontWeight.w700),
-      headlineSmall: heading(ui.headlineSmall, FontWeight.w600),
-      titleLarge: heading(ui.titleLarge, FontWeight.w700),
-      titleMedium: ui.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      titleSmall: ui.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-    );
+    final typography = applyTypography(base.textTheme);
 
     return ThemeData(
       useMaterial3: true,
@@ -63,7 +71,7 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       textTheme: typography,
-      primaryTextTheme: base.primaryTextTheme.apply(fontFamily: uiFont),
+      primaryTextTheme: applyTypography(base.primaryTextTheme),
       iconTheme: IconThemeData(color: scheme.onSurface),
       appBarTheme: AppBarTheme(
         backgroundColor: surface,
@@ -76,7 +84,7 @@ class AppTheme {
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
         titleTextStyle: TextStyle(
-          fontFamily: uiFont,
+          fontFamily: headingFont,
           fontSize: 20,
           fontWeight: FontWeight.w700,
           color: ink,
@@ -98,8 +106,9 @@ class AppTheme {
           foregroundColor: scheme.onPrimary,
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          textStyle: TextStyle(fontFamily: uiFont, 
-            fontWeight: FontWeight.w700,
+          textStyle: const TextStyle(
+            fontFamily: controlFont,
+            fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
@@ -128,8 +137,9 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: scheme.primary,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          textStyle: TextStyle(fontFamily: uiFont, 
-            fontWeight: FontWeight.w700,
+          textStyle: const TextStyle(
+            fontFamily: controlFont,
+            fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
@@ -142,8 +152,17 @@ class AppTheme {
           horizontal: 13,
           vertical: 13,
         ),
-        hintStyle: TextStyle(fontFamily: uiFont, color: sub, fontSize: 14),
-        labelStyle: TextStyle(fontFamily: uiFont, color: sub, fontSize: 14),
+        hintStyle: TextStyle(fontFamily: bodyFont, color: sub, fontSize: 14),
+        labelStyle: TextStyle(
+          fontFamily: controlFont,
+          color: sub,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        floatingLabelStyle: const TextStyle(
+          fontFamily: controlFont,
+          fontWeight: FontWeight.w500,
+        ),
         prefixIconColor: sub,
         suffixIconColor: sub,
         border: OutlineInputBorder(
@@ -169,10 +188,11 @@ class AppTheme {
         elevation: 0,
         indicatorColor: AppColors.mint,
         labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(fontFamily: uiFont, 
+          (states) => TextStyle(
+            fontFamily: controlFont,
             fontSize: 11,
             fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
+                ? FontWeight.w600
                 : FontWeight.w500,
             color: states.contains(WidgetState.selected) ? scheme.primary : sub,
           ),
@@ -181,19 +201,40 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: surface,
         selectedColor: AppColors.mint,
-        labelStyle: TextStyle(fontFamily: uiFont, 
+        labelStyle: TextStyle(
+          fontFamily: controlFont,
           color: ink,
           fontWeight: FontWeight.w500,
           fontSize: 12,
         ),
-        secondaryLabelStyle: TextStyle(fontFamily: uiFont, 
+        secondaryLabelStyle: const TextStyle(
+          fontFamily: controlFont,
           color: AppColors.forest,
           fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(30),
           side: BorderSide(color: outline),
+        ),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        selectedLabelTextStyle: typography.labelMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
+        unselectedLabelTextStyle: typography.labelMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelStyle: typography.titleSmall?.copyWith(
+          fontFamily: controlFont,
+          fontWeight: FontWeight.w600,
+        ),
+        unselectedLabelStyle: typography.titleSmall?.copyWith(
+          fontFamily: controlFont,
+          fontWeight: FontWeight.w500,
         ),
       ),
       dialogTheme: DialogThemeData(

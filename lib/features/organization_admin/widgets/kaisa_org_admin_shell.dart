@@ -204,7 +204,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                     Expanded(
                       child: Text(
                         group.$1,
-                        style: KaisaTypography.body(
+                        style: KaisaTypography.control(
                           TextStyle(
                             color: active || expanded
                                 ? Colors.white
@@ -286,7 +286,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                     Expanded(
                       child: Text(
                         item.$1,
-                        style: KaisaTypography.heading(
+                        style: KaisaTypography.control(
                           TextStyle(
                             color: Colors.white,
                             fontSize: 13,
@@ -372,7 +372,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                                 ),
                                 Text(
                                   'ORGANIZATION PORTAL',
-                                  style: KaisaTypography.body(
+                                  style: KaisaTypography.control(
                                     const TextStyle(
                                       color: Color(0xFFB6D0C0),
                                       fontSize: 9,
@@ -440,7 +440,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                       ? null
                       : Text(
                           'Resident Portal',
-                          style: KaisaTypography.heading(
+                          style: KaisaTypography.control(
                             const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w600,
@@ -510,7 +510,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                     ),
                     Text(
                       'CAVITE CITY',
-                      style: KaisaTypography.body(
+                      style: KaisaTypography.control(
                         TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 8,
@@ -583,7 +583,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                             ),
                             Text(
                               'CAVITE CITY',
-                              style: KaisaTypography.body(
+                              style: KaisaTypography.control(
                                 TextStyle(
                                   color: theme.colorScheme.onSurfaceVariant,
                                   fontSize: 8,
