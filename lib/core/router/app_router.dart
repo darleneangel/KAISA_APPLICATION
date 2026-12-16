@@ -17,6 +17,10 @@ import '../../features/lgu_admin/operations/participation_monitoring_page.dart';
 import '../../features/lgu_admin/operations/official_announcements_page.dart';
 
 import '../../features/lgu_admin/systems/systems_settings_page.dart';
+import '../../features/lgu_admin/systems/account_management_page.dart';
+import '../../features/lgu_admin/systems/roles_permissions_page.dart';
+import '../../features/lgu_admin/systems/security_logs_page.dart';
+import '../../features/lgu_admin/systems/security_management_page.dart';
 
 import '../../features/lgu_admin/community_affairs/community_dashboard_page.dart';
 import '../../features/lgu_admin/community_affairs/live_verification_records_page.dart';
@@ -460,29 +464,17 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/it/accounts',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'Account Management',
-            description:
-                'A live authorized data source is required for this module.',
-          ),
+          builder: (context, state) => const AccountManagementPage(),
         ),
 
         GoRoute(
           path: '/lgu-admin/it/roles',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'Roles & Permissions',
-            description:
-                'A live authorized data source is required for this module.',
-          ),
+          builder: (context, state) => const RolesPermissionsPage(),
         ),
 
         GoRoute(
           path: '/lgu-admin/it/security-logs',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'Security Logs',
-            description:
-                'A live authorized data source is required for this module.',
-          ),
+          builder: (context, state) => const SecurityLogsPage(),
         ),
 
         GoRoute(
@@ -584,10 +576,7 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/it/security',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'Security Management',
-            description: 'Security incident management is planned.',
-          ),
+          builder: (context, state) => const SecurityManagementPage(),
         ),
 
         // Retired Operations URLs: preserve old bookmarks without exposing
