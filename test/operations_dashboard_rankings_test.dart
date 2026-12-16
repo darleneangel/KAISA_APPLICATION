@@ -210,7 +210,7 @@ void main() {
   );
 
   testWidgets(
-    'shows an empty rating ranking and searches the real directory on compact widths',
+    'monitoring shows only the searchable directory on compact widths',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(380, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -229,13 +229,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Organization Monitoring'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('No verified event ratings yet.'),
-        250,
-      );
-      expect(find.text('No verified event ratings yet.'), findsOneWidget);
+      expect(find.text('Organization Directory'), findsOneWidget);
+      expect(find.text('Visible organizations'), findsNothing);
+      expect(find.text('Top Performing Organizations'), findsNothing);
+      expect(find.text('Top Rated Organizations'), findsNothing);
+      expect(find.text('Reef Team'), findsOneWidget);
       final search = find.byType(TextField);
-      await tester.scrollUntilVisible(search, 200);
+      expect(search, findsOneWidget);
       await tester.enterText(search, 'unknown group');
       await tester.pumpAndSettle();
       expect(

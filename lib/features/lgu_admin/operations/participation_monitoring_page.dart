@@ -233,7 +233,7 @@ class _ParticipationMonitoringPageState
           Text(
             geographic
                 ? 'Distinct attendees by current profile; small groups combined.'
-                : 'Green: registrations   Blue: recorded check-ins',
+                : 'Green: registrations   Blue: recorded attendance',
             style: const TextStyle(fontSize: 12),
           ),
           const SizedBox(height: 14),
@@ -314,7 +314,7 @@ class _ParticipationMonitoringPageState
             SizedBox(width: 12),
             SizedBox(width: 9, height: 9, child: ColoredBox(color: _yellow)),
             SizedBox(width: 5),
-            Text('Check-ins', style: TextStyle(fontSize: 10)),
+            Text('Attendance', style: TextStyle(fontSize: 10)),
           ],
         ),
         const SizedBox(height: 6),
@@ -346,7 +346,7 @@ class _ParticipationMonitoringPageState
             SizedBox(width: 12),
             SizedBox(width: 9, height: 9, child: ColoredBox(color: _yellow)),
             SizedBox(width: 5),
-            Text('Check-ins', style: TextStyle(fontSize: 10)),
+            Text('Attendance', style: TextStyle(fontSize: 10)),
           ],
         ),
         const SizedBox(height: 10),
@@ -961,7 +961,7 @@ class _ParticipationMonitoringPageState
                         child: _analyticsCard(
                           title: 'Monthly Engagement Trend',
                           subtitle:
-                              'Registrations and verified check-ins by activity month',
+                              'Registrations and verified attendance by activity month',
                           child: _trendChart(r.monthly),
                         ),
                       ),
@@ -989,7 +989,7 @@ class _ParticipationMonitoringPageState
                   _analyticsCard(
                     title: 'Monthly Engagement Trend',
                     subtitle:
-                        'Registrations and verified check-ins by activity month',
+                        'Registrations and verified attendance by activity month',
                     child: _trendChart(r.monthly),
                   ),
                   _analyticsCard(

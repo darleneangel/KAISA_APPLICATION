@@ -221,7 +221,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
         final cmp = b.registrationCount.compareTo(a.registrationCount);
         if (cmp != 0) return cmp;
       }
-      if (_sort == 'Most check-ins') {
+      if (_sort == 'Highest attendance') {
         final cmp = b.attendanceCount.compareTo(a.attendanceCount);
         if (cmp != 0) return cmp;
       }
@@ -453,7 +453,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
                     'Soonest first',
                     'Latest first',
                     'Most registrations',
-                    'Most check-ins',
+                    'Highest attendance',
                   ])
                     DropdownMenuItem(value: s, child: Text(s)),
                 ],
@@ -754,7 +754,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
                   Text(_stamp(e.startsAt)),
                   Text(e.location),
                   Text('Registrations: ${e.registrationCount}'),
-                  Text('Check-ins: ${e.attendanceCount}'),
+                  Text('Attended: ${e.attendanceCount}'),
                 ],
               ),
               const SizedBox(height: 8),
@@ -973,7 +973,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
             ),
             pw.SizedBox(height: 8),
             pw.Text(
-              'Registration records: ${snapshot.fold<int>(0, (s, e) => s + e.registrationCount)} | Recorded check-ins: ${snapshot.fold<int>(0, (s, e) => s + e.attendanceCount)}',
+              'Registration records: ${snapshot.fold<int>(0, (s, e) => s + e.registrationCount)} | Recorded attendance: ${snapshot.fold<int>(0, (s, e) => s + e.attendanceCount)}',
               style: const pw.TextStyle(fontSize: 10),
             ),
             pw.SizedBox(height: 10),
@@ -985,7 +985,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
                 'Schedule / publication',
                 'Venue',
                 'Registrations',
-                'Check-ins',
+                'Attendance',
               ],
               data: [
                 for (final e in snapshot)
@@ -1015,7 +1015,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
             ),
             pw.SizedBox(height: 10),
             pw.Text(
-              '${_pdfText(scope)}. Completed indicates the scheduled end has passed. Check-ins are recorded instances. Unsupported PDF characters are replaced with ?.',
+              '${_pdfText(scope)}. Completed indicates the scheduled end has passed. Attendance counts recorded attendance instances, not unique people. Unsupported PDF characters are replaced with ?.',
               style: const pw.TextStyle(fontSize: 8),
             ),
           ],
