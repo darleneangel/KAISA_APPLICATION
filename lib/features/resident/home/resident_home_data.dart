@@ -1,7 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../events/kaisa_events_repository.dart';
-import '../organizations/kaisa_organizations_repository.dart';
 
 /// Cavite's civil time is UTC+08:00 throughout the year.
 DateTime caviteTime(DateTime value) =>
@@ -19,7 +18,6 @@ class ResidentHomeData {
     required this.statusCounts,
     required this.upcomingRegistrations,
     required this.attendance,
-    required this.notices,
   });
 
   // A null section means its query failed. A successful empty list still
@@ -31,7 +29,6 @@ class ResidentHomeData {
   final Map<String, int>? categories, statusCounts;
   final List<KaisaEvent>? upcomingRegistrations;
   final Duration? attendance;
-  final List<Map<String, dynamic>>? notices;
 
   static Future<ResidentHomeData?> load(SupabaseClient client) async {
     final user = client.auth.currentUser;
@@ -54,7 +51,6 @@ class ResidentHomeData {
       checkIns,
       statuses,
       attendance,
-      notices,
     ) = await (
       _section(
         () => client
@@ -85,7 +81,6 @@ class ResidentHomeData {
       ),
       _section(() => _statuses(client, uid)),
       _section(() => _attendanceDuration(client, uid)),
-      _section(KaisaOrganizationsRepository.instance.followedAnnouncements),
     ).wait;
 
     final List<KaisaEvent>? upcoming = catalog
@@ -126,7 +121,6 @@ class ResidentHomeData {
           .take(3)
           .toList(),
       attendance: attendance,
-      notices: notices?.take(3).toList(),
     );
   }
 
