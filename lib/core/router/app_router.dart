@@ -46,7 +46,6 @@ import '../../features/organization_admin/invitations/kaisa_officer_workspace_pa
 import '../../shared/organization/kaisa_my_staff_invitations_page.dart';
 import '../../shared/organization/kaisa_organization_access.dart';
 import '../../features/organization_admin/certificates/ecertificate_studio_page.dart';
-import '../../features/organization_admin/announcements/kaisa_org_announcements_page.dart';
 import '../../features/organization_admin/audit/kaisa_org_audit_page.dart';
 import '../../features/organization_admin/profile/kaisa_org_profile_page.dart';
 import '../../features/organization_admin/events/kaisa_org_events_management_page.dart';
@@ -734,10 +733,12 @@ final appRouter = GoRouter(
             queryParameters: state.uri.queryParameters,
           ).toString(),
         ),
-        // New: public / members-only announcements with notification choices.
+        // Retired organization announcement links open Events Management.
         GoRoute(
           path: '/organization-admin/announcements',
-          builder: (context, state) => const KaisaOrgAnnouncementsPage(),
+          redirect: (_, state) => state.uri
+              .replace(path: '/organization-admin/events')
+              .toString(),
         ),
         GoRoute(
           path: '/organization-admin/settings',

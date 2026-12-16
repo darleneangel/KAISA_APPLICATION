@@ -289,9 +289,9 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                           ),
                         ),
                         second: _DashboardPanel(
-                          title: 'Bayanihan Milestone & Advisories',
+                          title: 'Bayanihan Milestone',
                           subtitle:
-                              'Recorded event participation and community notices',
+                              'Recorded event participation',
                           minHeight: 310,
                           content: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,26 +302,6 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                                 (attendance) =>
                                     _Bayanihan(attendance: attendance),
                               ),
-                              const Divider(height: 1),
-                              Text(
-                                'Community Advisories',
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                              _whenAvailable(data.notices, (notices) {
-                                if (notices.isEmpty) {
-                                  return const Text(
-                                    'No announcements from organizations you follow.',
-                                  );
-                                }
-                                return Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    for (final notice in notices)
-                                      _Advisory(notice: notice),
-                                  ],
-                                );
-                              }),
                             ],
                           ),
                         ),
@@ -1064,52 +1044,6 @@ class _Bayanihan extends StatelessWidget {
               : '60-hour benchmark reached',
         ),
       ],
-    );
-  }
-}
-
-class _Advisory extends StatelessWidget {
-  const _Advisory({required this.notice});
-  final Map<String, dynamic> notice;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = notice['title']?.toString() ?? 'Community advisory';
-    final organization = notice['organization_name']?.toString() ?? '';
-    final organizationId = notice['organization_id']?.toString() ?? '';
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: organization.isEmpty ? null : Text(organization),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          scrollable: true,
-          title: Text(title),
-          content: Text(notice['body']?.toString() ?? ''),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog),
-              child: const Text('Close'),
-            ),
-            if (organizationId.isNotEmpty)
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(dialog);
-                  context.push(
-                    Uri(
-                      path: '/resident/organization-details',
-                      queryParameters: {'organization': organizationId},
-                    ).toString(),
-                    extra: {'name': organization},
-                  );
-                },
-                child: const Text('Open organization'),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

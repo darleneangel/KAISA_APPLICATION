@@ -36,7 +36,6 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
   bool loading = true, busy = false, tier2 = false;
   String? error;
   Map<String, dynamic>? profile, feedback;
-  List<Map<String, dynamic>> posts = [];
   List<KaisaEvent> events = [];
   Set<String>? following;
   final _about = GlobalKey(), _activity = GlobalKey(), _reviews = GlobalKey();
@@ -65,7 +64,6 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
         metadata,
         follows,
         reviews,
-        updates,
         catalog,
         links,
       ) = await (
@@ -74,7 +72,6 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
         repository.profiles(id),
         repository.followedOrganizations(),
         repository.feedback(id),
-        repository.announcements(id),
         KaisaEventsRepository.instance.listEvents(),
         repository.eventOrganizations(),
       ).wait;
@@ -85,7 +82,6 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
         profile = metadata[id];
         following = follows;
         feedback = reviews;
-        posts = updates;
         events = catalog.where((event) {
           final linked = links[event.id];
           return linked == null
@@ -504,17 +500,6 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
-        _section('Announcements', Icons.campaign_outlined, [
-          if (posts.isEmpty) const Text('No announcements yet.'),
-          for (final post in posts.take(6)) ...[
-            Text(
-              post['title'] as String,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            Text(post['body'] as String),
-            const Divider(),
-          ],
-        ]),
         _section('Upcoming events', Icons.event_available_outlined, [
           if (upcoming.isEmpty) const Text('No upcoming events.'),
           ...upcoming.map(eventTile),
@@ -647,7 +632,7 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
             TextButton.icon(
               onPressed: () => _scrollTo(_activity),
               icon: const Icon(Icons.event_outlined),
-              label: const Text('Updates & events'),
+              label: const Text('Events'),
             ),
             TextButton.icon(
               onPressed: () => _scrollTo(_reviews),

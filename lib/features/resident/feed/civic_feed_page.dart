@@ -45,7 +45,6 @@ class _CivicFeedPageState extends State<FeedPage> {
   bool _savedOnly = false;
   int _savedRevision = 0;
   Map<String, String> _eventOrganizations = {};
-  List<Map<String, dynamic>> _followedPosts = [];
   List<Map<String, dynamic>>? _officialPosts;
   Map<String, DateTime> _creationDates = {};
   List<String> _recent = [];
@@ -82,7 +81,6 @@ class _CivicFeedPageState extends State<FeedPage> {
       tables: {
         'kaisa_events': null,
         'kaisa_organizations': null,
-        'kaisa_feed_posts': null,
         if (user != null)
           'kaisa_organization_follows': PostgresChangeFilter(
             type: PostgresChangeFilterType.eq,
@@ -146,7 +144,6 @@ class _CivicFeedPageState extends State<FeedPage> {
         dates,
         following,
         eventOrganizations,
-        posts,
         officialPosts,
         saved,
       ) = await (
@@ -155,7 +152,6 @@ class _CivicFeedPageState extends State<FeedPage> {
         repository.publishedEventCreationDates(),
         directory.followedOrganizations(),
         directory.eventOrganizations(),
-        directory.followedAnnouncements(),
         _loadOfficialAnnouncements(),
         repository.savedEvents(),
       ).wait;
@@ -167,7 +163,6 @@ class _CivicFeedPageState extends State<FeedPage> {
         _creationDates = dates;
         _following = following ?? {};
         _eventOrganizations = eventOrganizations;
-        _followedPosts = posts;
         _officialPosts = officialPosts;
         if (savedRevision == _savedRevision) {
           _saved = saved;
@@ -919,50 +914,6 @@ class _CivicFeedPageState extends State<FeedPage> {
                                     ],
                                   ],
                                   if (!_loading && !_failed) ...[
-                                    if (showFollowing &&
-                                        _followedPosts.isNotEmpty) ...[
-                                      _heading(
-                                        'Updates from organizations you follow',
-                                        compact: compact,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      for (final post in _followedPosts)
-                                        Card(
-                                          child: ListTile(
-                                            leading: const Icon(
-                                              Icons.campaign_outlined,
-                                            ),
-                                            title: Text(
-                                              post['title'] as String,
-                                            ),
-                                            subtitle: Text(
-                                              '${post['organization_name']} · ${post['body']}',
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            trailing: const Icon(
-                                              Icons.chevron_right,
-                                            ),
-                                            onTap: () {
-                                              final organization = _organizations
-                                                  .where(
-                                                    (item) =>
-                                                        item.id ==
-                                                        post['organization_id'],
-                                                  )
-                                                  .firstOrNull;
-                                              if (organization != null) {
-                                                context.push(
-                                                  '/resident/organization-details',
-                                                  extra: organization
-                                                      .toRouteExtra(),
-                                                );
-                                              }
-                                            },
-                                          ),
-                                        ),
-                                      const SizedBox(height: 20),
-                                    ],
                                     if (followedEvents.isNotEmpty) ...[
                                       _heading(
                                         'Events from organizations you follow',
