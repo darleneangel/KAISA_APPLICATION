@@ -141,7 +141,7 @@ class OperationsReportData {
           .length,
       'Total Events': events.length,
       'Total Registrations': count(a.metrics, 'registrations'),
-      'Recorded Check-ins': count(a.metrics, 'check_ins'),
+      'Recorded Attendance': count(a.metrics, 'check_ins'),
     };
   }
 
@@ -159,21 +159,21 @@ class OperationsReportData {
       'Host Organization',
       'Events',
       'Registrations',
-      'Recorded Check-ins',
+      'Recorded Attendance',
     ],
     OperationsReportType.participation => [
       'Event Title',
       'Host Organization',
       'Event Date',
       'Registrations',
-      'Recorded Check-ins',
+      'Recorded Attendance',
       'Unique Attendees',
     ],
     OperationsReportType.engagement => [
       'Event Category',
       'Events',
       'Registrations',
-      'Recorded Check-ins',
+      'Recorded Attendance',
     ],
     OperationsReportType.announcements => [
       'Announcement Title',

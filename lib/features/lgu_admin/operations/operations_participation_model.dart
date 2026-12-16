@@ -42,11 +42,11 @@ class ParticipationReport {
   static const metricLabels = <String, String>{
     'registrations': 'Registration records',
     'unique_registrants': 'Unique registrants',
-    'check_ins': 'Recorded check-ins',
-    'check_outs': 'Recorded check-outs',
+    'check_ins': 'Recorded attendance',
+    'check_outs': 'Historical departure records',
     'unique_attendees': 'Unique attendees',
     'repeat_attendees': 'Repeat attendees',
-    'events_with_check_ins': 'Events with check-ins',
+    'events_with_check_ins': 'Events with recorded attendance',
   };
 
   static int count(Map<String, dynamic> row, String key) {

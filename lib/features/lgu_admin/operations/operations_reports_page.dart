@@ -410,7 +410,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
           _Charts(
             categoryTitle: 'Events by Category',
             breakdownTitle: 'Event Status Breakdown',
-            monthTitle: 'Monthly Registrations & Check-ins',
+            monthTitle: 'Monthly Registrations & Attendance',
             categories: _tally(
               data.events.map((r) => OperationsReportData.label(r['category'])),
             ),
@@ -424,7 +424,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
                 ),
             ],
             firstLabel: 'Registrations',
-            secondLabel: 'Check-ins',
+            secondLabel: 'Attendance',
           ),
         ],
         _gap,

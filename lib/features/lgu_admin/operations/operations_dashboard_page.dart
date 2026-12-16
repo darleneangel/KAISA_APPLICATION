@@ -263,8 +263,10 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text(
-              'Monitor organizations, events, and community participation.',
+            Text(
+              widget.organizationMonitoring
+                  ? 'Search and inspect individual organization performance.'
+                  : 'Citywide overview of organizations, events, and participation.',
             ),
             if (data != null)
               Text(
@@ -285,7 +287,9 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
           ),
         if (_error != null)
           _Panel(
-            title: 'Dashboard unavailable',
+            title: widget.organizationMonitoring
+                ? 'Organization Monitoring unavailable'
+                : 'Dashboard unavailable',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -300,7 +304,19 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
               ],
             ),
           ),
-        if (data != null) ..._dashboard(context, data),
+        if (data != null)
+          if (widget.organizationMonitoring) ...[
+            const SizedBox(height: 24),
+            if (data['ratings_pending'] == true)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Organization-ID matching and event ratings require the dashboard database update.',
+                ),
+              ),
+            _directory(context, _records(data['organizations'])),
+          ] else
+            ..._dashboard(context, data),
       ],
     );
   }
@@ -362,7 +378,7 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
             Icons.how_to_reg_outlined,
           ),
           _Metric(
-            'Recorded check-ins',
+            'Recorded attendance',
             '${sum('check_ins')}',
             'Confirmed event attendance',
             Icons.fact_check_outlined,
@@ -420,7 +436,16 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
         ],
       ),
       const SizedBox(height: 20),
-      _directory(context, all),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          onPressed: () => context.go(
+            '/lgu-admin/operations/organization-monitoring',
+          ),
+          icon: const Icon(Icons.apartment_outlined),
+          label: const Text('Open Organization Monitoring'),
+        ),
+      ),
     ];
   }
 
@@ -435,10 +460,15 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                     (row[key]?.toString() ?? '').toLowerCase().contains(query),
               );
         }).toList()..sort((a, b) {
+          if (_sort == 'Rating') {
+            final order = _compareRating(a, b);
+            return order == 0 ? _compareNames(a, b) : order;
+          }
           final key = switch (_sort) {
             'Events' => 'event_count',
             'Memberships' => 'memberships',
-            'Check-ins' => 'check_ins',
+            'Attendance' => 'check_ins',
+            'Registrations' => 'registrations',
             _ => null,
           };
           final order = key == null
@@ -504,7 +534,10 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
               _select(
                 'Sort by',
                 _sort,
-                const ['Name', 'Events', 'Memberships', 'Check-ins'],
+                const [
+                  'Name', 'Events', 'Memberships', 'Registrations',
+                  'Attendance', 'Rating',
+                ],
                 (value) => _sort = value ?? 'Name',
                 label: (value) => 'Sort by $value',
               ),
@@ -534,7 +567,8 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                         title: Text(_name(row)),
                         subtitle: Text(
                           '${row['category'] ?? 'Uncategorized'} · ${_status(row['status'] as String?)}\n'
-                          '${row['memberships']} members · ${row['event_count']} events · ${row['check_ins']} check-ins',
+                          '${row['memberships']} members · ${row['event_count']} events · ${row['check_ins']} attended\n'
+                          '${row['registrations']} registrations · ${_ratingLabel(row)} rating',
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _open(row),
@@ -561,7 +595,9 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                       DataColumn(label: Text('Status')),
                       DataColumn(label: Text('Memberships'), numeric: true),
                       DataColumn(label: Text('Events'), numeric: true),
-                      DataColumn(label: Text('Check-ins'), numeric: true),
+                      DataColumn(label: Text('Registrations'), numeric: true),
+                      DataColumn(label: Text('Attendance'), numeric: true),
+                      DataColumn(label: Text('Rating')),
                       DataColumn(label: Text('Details')),
                     ],
                     rows: [
@@ -592,7 +628,9 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                             ),
                             DataCell(Text('${row['memberships']}')),
                             DataCell(Text('${row['event_count']}')),
+                            DataCell(Text('${row['registrations']}')),
                             DataCell(Text('${row['check_ins']}')),
+                            DataCell(Text(_ratingLabel(row))),
                             DataCell(
                               IconButton(
                                 tooltip: 'View ${_name(row)}',
@@ -1158,7 +1196,7 @@ class _OrganizationDialogState extends State<_OrganizationDialog> {
                   ('Location', '${row['location'] ?? 'Unavailable'}'),
                   ('Memberships', '${row['memberships']}'),
                   ('Linked events', '${row['event_count']}'),
-                  ('Recorded check-ins', '${row['check_ins']}'),
+                  ('Recorded attendance', '${row['check_ins']}'),
                   (
                     'Average rating',
                     _rating(row) == null
@@ -1204,7 +1242,6 @@ class _OrganizationDialogState extends State<_OrganizationDialog> {
                       ('administrators', 'Approved admin roles'),
                       ('followers', 'Followers'),
                       ('staff_designations', 'Staff designations'),
-                      ('announcements', 'Announcements'),
                       ('upcoming_events', 'Upcoming published events'),
                     ])
                       if (row[key] case final Object value
