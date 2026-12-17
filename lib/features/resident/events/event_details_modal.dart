@@ -6,6 +6,13 @@ const _dark = Color(0xFF00301B);
 
 const _gold = Color(0xFFFDBC19);
 const _red = Color(0xFFBA1A1A);
+const _alreadyReported = 'Event already reported.';
+typedef PrivateReportSubmitter =
+    Future<PrivateReportSubmission> Function(
+      String eventId,
+      String category,
+      String explanation,
+    );
 
 class EventDetailsModal extends StatelessWidget {
   const EventDetailsModal({
@@ -22,6 +29,8 @@ class EventDetailsModal extends StatelessWidget {
     required this.registrationLabel,
     required this.register,
     this.openOrganizer,
+    this.loadReportStatus,
+    this.submitReport,
   });
 
   final String title;
@@ -36,6 +45,8 @@ class EventDetailsModal extends StatelessWidget {
   final String registrationLabel;
   final VoidCallback? register;
   final VoidCallback? openOrganizer;
+  final Future<PrivateReportStatus> Function(String)? loadReportStatus;
+  final PrivateReportSubmitter? submitReport;
 
   @override
   Widget build(BuildContext context) {
@@ -391,19 +402,11 @@ class EventDetailsModal extends StatelessWidget {
                                 SelectableText(contact),
                               ],
                               const Divider(),
-                              OutlinedButton.icon(
-                                icon: const Icon(Icons.flag_outlined),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: colors.error,
-                                ),
-                                onPressed: () => showDialog<void>(
-                                  context: context,
-                                  builder: (_) => _PrivateReportDialog(
-                                    event: data,
-                                    available: feedback != null,
-                                  ),
-                                ),
-                                label: const Text('Submit private report'),
+                              _PrivateReportAction(
+                                key: ValueKey(data.id),
+                                event: data,
+                                loadStatus: loadReportStatus,
+                                submit: submitReport,
                               ),
                             ],
                           );
@@ -588,11 +591,112 @@ class _RatingStars extends StatelessWidget {
   );
 }
 
-class _PrivateReportDialog extends StatefulWidget {
-  const _PrivateReportDialog({required this.event, required this.available});
+class _PrivateReportAction extends StatefulWidget {
+  const _PrivateReportAction({
+    super.key,
+    required this.event,
+    this.loadStatus,
+    this.submit,
+  });
 
   final KaisaEvent event;
-  final bool available;
+  final Future<PrivateReportStatus> Function(String)? loadStatus;
+  final PrivateReportSubmitter? submit;
+
+  @override
+  State<_PrivateReportAction> createState() => _PrivateReportActionState();
+}
+
+class _PrivateReportActionState extends State<_PrivateReportAction> {
+  PrivateReportStatus? _status;
+  bool _checking = true;
+  bool _dialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    setState(() => _checking = true);
+    try {
+      final load =
+          widget.loadStatus ??
+          KaisaEventsRepository.instance.getPrivateReportStatus;
+      final status = await load(widget.event.id);
+      if (mounted) setState(() => _status = status);
+    } catch (_) {
+      if (mounted) setState(() => _status = null);
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Future<void> _open() async {
+    if (_dialogOpen || _checking || _status != PrivateReportStatus.eligible) {
+      return;
+    }
+    setState(() => _dialogOpen = true);
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _PrivateReportDialog(
+        event: widget.event,
+        submit:
+            widget.submit ?? KaisaEventsRepository.instance.submitPrivateReport,
+        onReported: () {
+          if (mounted) {
+            setState(() => _status = PrivateReportStatus.alreadyReported);
+          }
+        },
+      ),
+    );
+    if (mounted) setState(() => _dialogOpen = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      OutlinedButton.icon(
+        icon: const Icon(Icons.flag_outlined),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.error,
+        ),
+        onPressed:
+            !_checking &&
+                !_dialogOpen &&
+                _status == PrivateReportStatus.eligible
+            ? _open
+            : null,
+        label: Text(
+          _status == PrivateReportStatus.alreadyReported
+              ? _alreadyReported
+              : 'Submit private report',
+        ),
+      ),
+      if (!_checking && _status == PrivateReportStatus.ineligible)
+        const Text('Tier 2 verification is required to report this event.'),
+      if (!_checking && _status == null)
+        TextButton(
+          onPressed: _check,
+          child: const Text('Could not check reporting status. Retry'),
+        ),
+    ],
+  );
+}
+
+class _PrivateReportDialog extends StatefulWidget {
+  const _PrivateReportDialog({
+    required this.event,
+    required this.submit,
+    required this.onReported,
+  });
+
+  final KaisaEvent event;
+  final PrivateReportSubmitter submit;
+  final VoidCallback onReported;
 
   @override
   State<_PrivateReportDialog> createState() => _PrivateReportDialogState();
@@ -603,7 +707,7 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
   String? _category;
   String? _error;
   bool _busy = false;
-  bool _sent = false;
+  PrivateReportSubmission? _result;
 
   @override
   void dispose() {
@@ -612,6 +716,7 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
   }
 
   Future<void> _submit() async {
+    if (_busy || _result != null) return;
     final category = _category;
     final explanation = _description.text.trim();
     if (category == null || explanation.length < 10) {
@@ -625,12 +730,15 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
       _error = null;
     });
     try {
-      await KaisaEventsRepository.instance.submitPrivateReport(
+      final result = await widget.submit(
         widget.event.id,
         category,
         explanation,
       );
-      if (mounted) setState(() => _sent = true);
+      if (mounted) {
+        widget.onReported();
+        setState(() => _result = result);
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -643,73 +751,80 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-    icon: const Icon(Icons.flag_outlined, color: _red),
-    title: const Text('Submit private report'),
-    content: SizedBox(
-      width: 440,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            Text(widget.event.title),
-            if (_sent)
-              const Text('Your report was submitted for private review.')
-            else if (!widget.available)
-              const Text('Private reporting is currently unavailable.')
-            else ...[
-              const Text('Your report is sent privately to KAISA Operations.'),
-              DropdownButtonFormField<String>(
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Report category'),
-                items: [
-                  for (final category in const [
-                    'Misleading information',
-                    'Inappropriate content',
-                    'Fraudulent or suspicious activity',
-                    'Unauthorized activity',
-                    'Harassment or discrimination',
-                    'Safety concerns',
-                    'Other',
-                  ])
-                    DropdownMenuItem(
-                      value: category,
-                      child: Text(category, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() => _category = value),
-              ),
-              TextField(
-                controller: _description,
-                enabled: !_busy,
-                minLines: 3,
-                maxLines: 6,
-                maxLength: 2000,
-                decoration: const InputDecoration(labelText: 'Explanation'),
-              ),
-              if (_error != null)
-                Text(_error!, style: const TextStyle(color: _red)),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_busy,
+    child: AlertDialog(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      icon: const Icon(Icons.flag_outlined, color: _red),
+      title: const Text('Submit private report'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              Text(widget.event.title),
+              if (_result == PrivateReportSubmission.submitted)
+                const Text('Your report was submitted for private review.')
+              else if (_result == PrivateReportSubmission.alreadyReported)
+                const Text(_alreadyReported)
+              else ...[
+                const Text(
+                  'Your report is sent privately to KAISA Operations.',
+                ),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Report category',
+                  ),
+                  items: [
+                    for (final category in const [
+                      'Misleading information',
+                      'Inappropriate content',
+                      'Fraudulent or suspicious activity',
+                      'Unauthorized activity',
+                      'Harassment or discrimination',
+                      'Safety concerns',
+                      'Other',
+                    ])
+                      DropdownMenuItem(
+                        value: category,
+                        child: Text(category, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (value) => setState(() => _category = value),
+                ),
+                TextField(
+                  controller: _description,
+                  enabled: !_busy,
+                  minLines: 3,
+                  maxLines: 6,
+                  maxLength: 2000,
+                  decoration: const InputDecoration(labelText: 'Explanation'),
+                ),
+                if (_error != null)
+                  Text(_error!, style: const TextStyle(color: _red)),
+              ],
             ],
-          ],
+          ),
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          child: Text(_result != null ? 'Close' : 'Cancel'),
+        ),
+        if (_result == null)
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _red),
+            onPressed: _busy ? null : _submit,
+            child: Text(_busy ? 'Submitting…' : 'File private report'),
+          ),
+      ],
     ),
-    actions: [
-      TextButton(
-        onPressed: _busy ? null : () => Navigator.of(context).pop(),
-        child: Text(_sent || !widget.available ? 'Close' : 'Cancel'),
-      ),
-      if (widget.available && !_sent)
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: _red),
-          onPressed: _busy ? null : _submit,
-          child: Text(_busy ? 'Submitting…' : 'File private report'),
-        ),
-    ],
   );
 }

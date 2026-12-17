@@ -1,5 +1,9 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+enum PrivateReportStatus { eligible, alreadyReported, ineligible }
+
+enum PrivateReportSubmission { submitted, alreadyReported }
+
 String? eventRegistrationRequirement(String? instructions) => RegExp(
   r'^Registration requirements:[ \t]*(\S[^\r\n]*)',
   multiLine: true,
@@ -233,16 +237,40 @@ class KaisaEventsRepository {
     return scores.reduce((a, b) => a + b) / scores.length;
   }
 
-  Future<void> submitPrivateReport(
+  Future<PrivateReportStatus> getPrivateReportStatus(String eventId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return PrivateReportStatus.ineligible;
+    final status = await _client.rpc(
+      'kaisa_event_private_report_status',
+      params: {'p_event_id': eventId},
+    );
+    if (_client.auth.currentUser?.id != userId) {
+      throw StateError('Session changed');
+    }
+    return switch (status) {
+      'eligible' => PrivateReportStatus.eligible,
+      'reported' => PrivateReportStatus.alreadyReported,
+      'ineligible' => PrivateReportStatus.ineligible,
+      _ => throw const FormatException('Invalid report status'),
+    };
+  }
+
+  Future<PrivateReportSubmission> submitPrivateReport(
     String eventId,
     String category,
     String explanation,
   ) async {
-    await _client.from('kaisa_event_private_reports').insert({
-      'event_id': eventId,
-      'category': category,
-      'explanation': explanation,
-    });
+    try {
+      await _client.from('kaisa_event_private_reports').insert({
+        'event_id': eventId,
+        'category': category,
+        'explanation': explanation,
+      });
+      return PrivateReportSubmission.submitted;
+    } on PostgrestException catch (error) {
+      if (error.code == 'KAR01') return PrivateReportSubmission.alreadyReported;
+      rethrow;
+    }
   }
 
   Future<bool> isTier2() async => await _client.rpc('kaisa_is_tier2') == true;

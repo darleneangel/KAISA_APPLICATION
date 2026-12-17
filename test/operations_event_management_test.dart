@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kaisa_application/core/theme/app_theme.dart';
+import 'package:kaisa_application/features/lgu_admin/operations/event_moderation_page.dart';
+import 'package:kaisa_application/features/lgu_admin/operations/operations_moderation_model.dart';
 import 'package:kaisa_application/features/lgu_admin/operations/event_monitoring_page.dart';
 import 'package:kaisa_application/features/lgu_admin/operations/operations_event_model.dart';
 
@@ -22,6 +24,46 @@ OperationsEvent _event(String id, String title, String start) =>
     });
 
 void main() {
+  testWidgets('historical duplicates stay reviewable outside primary counts', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1100, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    ModerationReport report(String id, bool duplicate) =>
+        ModerationReport.fromJson({
+          'report_id': id,
+          'event_title': 'Harbor cleanup',
+          'moderation_status': 'pending',
+          'historical_duplicate': duplicate,
+        });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EventModerationPage(
+          loadReports: () async => [
+            report('primary', false),
+            report('historical', true),
+            report('different-resident', false),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2'), findsNWidgets(2));
+    expect(find.text('Harbor cleanup'), findsNWidgets(2));
+    expect(find.text('Harbor cleanup (historical duplicate)'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Historical duplicates'));
+    await tester.pumpAndSettle();
+    expect(find.text('Harbor cleanup'), findsNothing);
+    await tester.tap(find.text('Harbor cleanup (historical duplicate)'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Historical duplicate. Excluded from report counts.'),
+      findsOneWidget,
+    );
+    expect(find.text('Start investigation'), findsOneWidget);
+  });
+
   testWidgets(
     'day schedule lists all events on the PHT date and opens the correct detail',
     (tester) async {
