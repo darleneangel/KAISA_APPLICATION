@@ -21,11 +21,12 @@ class OrganizationDetailsPage extends StatefulWidget {
     required this.description,
     required this.members,
     this.inDialog = false,
+    this.readOnly = false,
   });
   final String? organizationId;
   final String name, category, description;
   final int members;
-  final bool inDialog;
+  final bool inDialog, readOnly;
   @override
   State<OrganizationDetailsPage> createState() =>
       _OrganizationDetailsPageState();
@@ -68,9 +69,11 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
         links,
       ) = await (
         repository.getOrganization(id),
-        repository.isTier2(),
+        widget.readOnly ? Future.value(false) : repository.isTier2(),
         repository.profiles(id),
-        repository.followedOrganizations(),
+        widget.readOnly
+            ? Future<Set<String>?>.value()
+            : repository.followedOrganizations(),
         repository.feedback(id),
         KaisaEventsRepository.instance.listEvents(),
         repository.eventOrganizations(),
@@ -391,12 +394,14 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
           context,
         ).formatMediumDate(feedManilaTime(event.startsAt)),
       ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => showResidentEventDetails(
-        context,
-        event,
-        onRegistrationChanged: _load,
-      ),
+      trailing: widget.readOnly ? null : const Icon(Icons.chevron_right),
+      onTap: widget.readOnly
+          ? null
+          : () => showResidentEventDetails(
+              context,
+              event,
+              onRegistrationChanged: _load,
+            ),
     );
     final about = Column(
       key: _about,
@@ -520,6 +525,7 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
             height: 220,
             child: OrganizationImage(
               reference: details['cover_image'] as String?,
+              neutralFallback: widget.readOnly,
               icon: kaisaOrganizationIcon(current.category),
             ),
           ),
@@ -537,6 +543,7 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
                       height: 64,
                       child: OrganizationImage(
                         reference: details['logo_image'] as String?,
+                        neutralFallback: widget.readOnly,
                         icon: kaisaOrganizationIcon(current.category),
                       ),
                     ),
@@ -581,12 +588,12 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
                       organizationId: current.id,
                       following: follows.contains(current.id),
                     ),
-                  if (current.isMember)
+                  if (!widget.readOnly && current.isMember)
                     const Chip(
                       avatar: Icon(Icons.verified_outlined),
                       label: Text('Member'),
                     )
-                  else
+                  else if (!widget.readOnly)
                     FilledButton(
                       onPressed: busy ? null : _request,
                       child: Text(
@@ -606,14 +613,14 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
             ],
           ),
         ),
-        if (current.isPending)
+        if (!widget.readOnly && current.isPending)
           MembershipApplicationPanel(
             key: ValueKey(current.id),
             organizationId: current.id,
             onRefresh: _load,
           )
-        else if (current.myStatus == 'rejected' ||
-            current.myStatus == 'withdrawn')
+        else if (!widget.readOnly &&
+            (current.myStatus == 'rejected' || current.myStatus == 'withdrawn'))
           KaisaResidentCard(
             child: Text(
               current.myStatus == 'rejected'
@@ -660,7 +667,8 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
         KeyedSubtree(
           key: _reviews,
           child: _section('Resident comments', Icons.chat_bubble_outline, [
-            if (feedback != null &&
+            if (!widget.readOnly &&
+                feedback != null &&
                 current.isMember &&
                 current.myRole?.toLowerCase() == 'member')
               Align(

@@ -8,7 +8,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/database_reconciler.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 import '../community_affairs/verification_review_design.dart';
+import '../../resident/events/kaisa_events_repository.dart';
+import '../../resident/events/resident_event_card.dart';
+import '../../resident/organizations/kaisa_organizations_repository.dart';
+import '../../resident/organizations/organization_details_page.dart';
+import '../../resident/organizations/organization_profile_widgets.dart';
 import 'operations_event_details_dialog.dart';
+import 'operations_moderation_model.dart';
+import 'operations_moderation_service.dart';
+
+part 'organization_monitoring_details.dart';
 
 typedef _Record = Map<String, dynamic>;
 typedef OperationsDashboardLoader =
@@ -159,13 +168,16 @@ class LguAdminDashboardPage extends StatefulWidget {
 }
 
 class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
-  static const _pageSize = 5;
+  static const _pageSize = 6;
   final _search = TextEditingController();
-  _Record? _snapshot;
+  _Record? _snapshot, _selectedOrganization;
   DatabaseReconciler? _sync;
   bool _loading = true;
   String? _error, _category, _publication;
   String _sort = 'Name';
+  bool _gridView = true;
+  Map<String, _Record> _directoryProfiles = {};
+  Map<String, String> _directoryDescriptions = {};
   int _page = 0, _request = 0;
 
   OperationsDashboardLoader get _loader => widget.load ?? _loadDashboard;
@@ -177,8 +189,9 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
     if (widget.load != null) return;
     _sync = DatabaseReconciler(
       client: Supabase.instance.client,
-      tables: const {
+      tables: {
         'kaisa_organizations': null,
+        if (widget.organizationMonitoring) 'kaisa_organization_profiles': null,
         'kaisa_organization_memberships': null,
         'kaisa_organization_follows': null,
         'kaisa_events': null,
@@ -210,6 +223,9 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
           _snapshot = result;
           _error = null;
         });
+        if (widget.organizationMonitoring && widget.load == null) {
+          await _refreshDirectoryMetadata(request);
+        }
       }
     } catch (error) {
       if (!mounted || request != _request) return;
@@ -229,15 +245,47 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
     }
   }
 
-  Future<void> _open(_Record row) => showDialog<void>(
-    context: context,
-    builder: (_) => _OrganizationDialog(
-      organization: row,
-      load: _loader,
-      loadEventDetails: widget.loadEventDetails,
-      loadEventFeedback: widget.loadEventFeedback,
-    ),
-  );
+  Future<void> _refreshDirectoryMetadata(int request) async {
+    final repository = KaisaOrganizationsRepository.instance;
+    Future<void> update<T>(Future<T> read, void Function(T) apply) async {
+      try {
+        final result = await read.timeout(const Duration(seconds: 12));
+        if (mounted && request == _request) setState(() => apply(result));
+      } catch (_) {
+        // Optional profile fields can be unavailable under current access.
+        // Keep the last successful metadata during a temporary outage.
+      }
+    }
+
+    await Future.wait([
+      update(
+        repository.profiles(),
+        (profiles) => _directoryProfiles = profiles,
+      ),
+      update(repository.getOrganizations(), (organizations) {
+        _directoryDescriptions = {
+          for (final organization in organizations)
+            organization.id: organization.description,
+        };
+      }),
+    ]);
+  }
+
+  Future<void> _open(_Record row) async {
+    if (widget.organizationMonitoring) {
+      setState(() => _selectedOrganization = row);
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _OrganizationDialog(
+        organization: row,
+        load: _loader,
+        loadEventDetails: widget.loadEventDetails,
+        loadEventFeedback: widget.loadEventFeedback,
+      ),
+    );
+  }
 
   void _filter(VoidCallback update) => setState(() {
     update();
@@ -246,9 +294,20 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_selectedOrganization case final organization?) {
+      return _MonitoringDetails(
+        key: ValueKey(organization['id']),
+        organization: organization,
+        load: _loader,
+        loadExtras: widget.load == null,
+        loadEventDetails: widget.loadEventDetails,
+        loadEventFeedback: widget.loadEventFeedback,
+        onBack: () => setState(() => _selectedOrganization = null),
+      );
+    }
     final theme = Theme.of(context);
     final data = _snapshot;
-    return ListView(
+    final content = ListView(
       padding: const EdgeInsets.all(24),
       children: [
         Text(
@@ -265,7 +324,7 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
           children: [
             Text(
               widget.organizationMonitoring
-                  ? 'Search and inspect individual organization performance.'
+                  ? 'Monitor organization profiles, activities, and community engagement.'
                   : 'Citywide overview of organizations, events, and participation.',
             ),
             if (data != null)
@@ -314,11 +373,18 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                   'Organization-ID matching and event ratings require the dashboard database update.',
                 ),
               ),
-            _directory(context, _records(data['organizations'])),
+            _directory(
+              context,
+              _records(data['organizations']),
+              ratingsPending: data['ratings_pending'] == true,
+            ),
           ] else
             ..._dashboard(context, data),
       ],
     );
+    return widget.organizationMonitoring
+        ? Material(color: theme.colorScheme.surfaceContainerLow, child: content)
+        : content;
   }
 
   List<Widget> _dashboard(BuildContext context, _Record data) {
@@ -439,9 +505,8 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
       Align(
         alignment: Alignment.centerLeft,
         child: OutlinedButton.icon(
-          onPressed: () => context.go(
-            '/lgu-admin/operations/organization-monitoring',
-          ),
+          onPressed: () =>
+              context.go('/lgu-admin/operations/organization-monitoring'),
           icon: const Icon(Icons.apartment_outlined),
           label: const Text('Open Organization Monitoring'),
         ),
@@ -449,7 +514,11 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
     ];
   }
 
-  Widget _directory(BuildContext context, List<_Record> all) {
+  Widget _directory(
+    BuildContext context,
+    List<_Record> all, {
+    bool ratingsPending = false,
+  }) {
     final query = _search.text.trim().toLowerCase();
     final result =
         all.where((row) {
@@ -495,13 +564,16 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
     final page = math.min(_page, math.max(0, (result.length - 1) ~/ _pageSize));
     final first = page * _pageSize;
     final rows = result.skip(first).take(_pageSize).toList();
-    return _Panel(
-      title: 'Organization Directory',
-      subtitle: '${result.length} matching organizations',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
+    final summary = rows.isEmpty
+        ? '0 matching organizations'
+        : 'Showing ${first + 1}–${first + rows.length} of ${result.length} organizations';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        _Panel(
+          title: 'Organization Directory',
+          child: Wrap(
             spacing: 10,
             runSpacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -535,8 +607,12 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                 'Sort by',
                 _sort,
                 const [
-                  'Name', 'Events', 'Memberships', 'Registrations',
-                  'Attendance', 'Rating',
+                  'Name',
+                  'Events',
+                  'Memberships',
+                  'Registrations',
+                  'Attendance',
+                  'Rating',
                 ],
                 (value) => _sort = value ?? 'Name',
                 label: (value) => 'Sort by $value',
@@ -549,132 +625,346 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
                 }),
                 child: const Text('Clear filters'),
               ),
+              SegmentedButton<bool>(
+                style: SegmentedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                segments: const [
+                  ButtonSegment(
+                    value: true,
+                    icon: Icon(Icons.grid_view),
+                    label: Text('Grid View'),
+                  ),
+                  ButtonSegment(
+                    value: false,
+                    icon: Icon(Icons.table_rows_outlined),
+                    label: Text('Table View'),
+                  ),
+                ],
+                selected: {_gridView},
+                showSelectedIcon: false,
+                onSelectionChanged: (selected) =>
+                    setState(() => _gridView = selected.single),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (rows.isEmpty)
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Text('No organizations match the selected filters.'),
-                );
-              if (constraints.maxWidth < 630)
-                return Column(
-                  children: [
+        ),
+        Text(summary),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (rows.isEmpty)
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text('No organizations match the selected filters.'),
+              );
+            if (_gridView) {
+              return _ResponsiveGrid(
+                columns: 3,
+                minimum: 260,
+                children: [
+                  for (final row in rows)
+                    _organizationCard(context, row, ratingsPending),
+                ],
+              );
+            }
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                child: DataTable(
+                  columnSpacing: 16,
+                  horizontalMargin: 12,
+                  headingRowColor: WidgetStatePropertyAll(
+                    Theme.of(context).colorScheme.surfaceContainerLow,
+                  ),
+                  headingRowHeight: 42,
+                  dataRowMinHeight: 54,
+                  dataRowMaxHeight: 74,
+                  showCheckboxColumn: false,
+                  columns: const [
+                    DataColumn(label: Text('Organization')),
+                    DataColumn(label: Text('Category')),
+                    DataColumn(label: Text('Status')),
+                    DataColumn(label: Text('Memberships'), numeric: true),
+                    DataColumn(label: Text('Events'), numeric: true),
+                    DataColumn(label: Text('Registrations'), numeric: true),
+                    DataColumn(label: Text('Attendance'), numeric: true),
+                    DataColumn(label: Text('Rating')),
+                    DataColumn(label: Text('Details')),
+                  ],
+                  rows: [
                     for (final row in rows)
-                      ListTile(
-                        title: Text(_name(row)),
-                        subtitle: Text(
-                          '${row['category'] ?? 'Uncategorized'} · ${_status(row['status'] as String?)}\n'
-                          '${row['memberships']} members · ${row['event_count']} events · ${row['check_ins']} attended\n'
-                          '${row['registrations']} registrations · ${_ratingLabel(row)} rating',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _open(row),
+                      DataRow(
+                        onSelectChanged: (_) => _open(row),
+                        cells: [
+                          DataCell(
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 295),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 10,
+                                children: [
+                                  _directoryImage(row, cover: false, size: 40),
+                                  Flexible(
+                                    child: Text(
+                                      _name(row),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text('${row['category'] ?? 'Uncategorized'}'),
+                          ),
+                          DataCell(
+                            _StatusChip(_status(row['status'] as String?)),
+                          ),
+                          DataCell(Text('${row['memberships']}')),
+                          DataCell(Text('${row['event_count']}')),
+                          DataCell(Text('${row['registrations']}')),
+                          DataCell(Text('${row['check_ins']}')),
+                          DataCell(Text(_directoryRating(row, ratingsPending))),
+                          DataCell(
+                            IconButton(
+                              tooltip: 'View ${_name(row)}',
+                              icon: const Icon(Icons.chevron_right),
+                              onPressed: () => _open(row),
+                            ),
+                          ),
+                        ],
                       ),
                   ],
-                );
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                  child: DataTable(
-                    columnSpacing: 16,
-                    horizontalMargin: 12,
-                    headingRowColor: WidgetStatePropertyAll(
-                      Theme.of(context).colorScheme.surfaceContainerLow,
-                    ),
-                    headingRowHeight: 42,
-                    dataRowMinHeight: 54,
-                    dataRowMaxHeight: 74,
-                    showCheckboxColumn: false,
-                    columns: const [
-                      DataColumn(label: Text('Organization')),
-                      DataColumn(label: Text('Category')),
-                      DataColumn(label: Text('Status')),
-                      DataColumn(label: Text('Memberships'), numeric: true),
-                      DataColumn(label: Text('Events'), numeric: true),
-                      DataColumn(label: Text('Registrations'), numeric: true),
-                      DataColumn(label: Text('Attendance'), numeric: true),
-                      DataColumn(label: Text('Rating')),
-                      DataColumn(label: Text('Details')),
-                    ],
-                    rows: [
-                      for (final row in rows)
-                        DataRow(
-                          onSelectChanged: (_) => _open(row),
-                          cells: [
-                            DataCell(
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 295,
-                                ),
-                                child: Text(
-                                  _name(row),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            DataCell(
-                              Text('${row['category'] ?? 'Uncategorized'}'),
-                            ),
-                            DataCell(
-                              _StatusChip(_status(row['status'] as String?)),
-                            ),
-                            DataCell(Text('${row['memberships']}')),
-                            DataCell(Text('${row['event_count']}')),
-                            DataCell(Text('${row['registrations']}')),
-                            DataCell(Text('${row['check_ins']}')),
-                            DataCell(Text(_ratingLabel(row))),
-                            DataCell(
-                              IconButton(
-                                tooltip: 'View ${_name(row)}',
-                                icon: const Icon(Icons.chevron_right),
-                                onPressed: () => _open(row),
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
+                ),
+              ),
+            );
+          },
+        ),
+        if (rows.isNotEmpty) ...[
+          const Divider(),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            children: [
+              Text(summary),
+              Wrap(
+                children: [
+                  TextButton(
+                    onPressed: page == 0
+                        ? null
+                        : () => setState(() => _page = page - 1),
+                    child: const Text('Previous'),
+                  ),
+                  TextButton(
+                    onPressed: first + rows.length >= result.length
+                        ? null
+                        : () => setState(() => _page = page + 1),
+                    child: const Text('Next'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _directoryRating(_Record row, bool pending) =>
+      pending && _rating(row) == null ? 'Unavailable' : _ratingLabel(row);
+
+  Widget _directoryImage(
+    _Record row, {
+    required bool cover,
+    required double size,
+  }) {
+    final field = cover ? 'cover_image' : 'logo_image';
+    final organizationId = row['id']?.toString();
+    final profile = organizationId == null
+        ? null
+        : _directoryProfiles[organizationId];
+    final reference = profile?[field] ?? row[field];
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(cover ? 0 : 8),
+      child: SizedBox(
+        width: cover ? double.infinity : size,
+        height: size,
+        child: OrganizationImage(
+          reference: reference is String ? reference : null,
+          icon: cover ? Icons.landscape_outlined : Icons.apartment_outlined,
+          neutralFallback: true,
+        ),
+      ),
+    );
+  }
+
+  Widget _organizationCard(
+    BuildContext context,
+    _Record row,
+    bool ratingsPending,
+  ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final metrics = [
+      (
+        'Members',
+        'Approved memberships',
+        moderationText(row['memberships'], 'Unavailable'),
+      ),
+      (
+        'Events',
+        'Hosted published events',
+        moderationText(row['event_count'], 'Unavailable'),
+      ),
+      (
+        'Attendance',
+        'Recorded attendance',
+        moderationText(row['check_ins'], 'Unavailable'),
+      ),
+      ('Rating', 'Average event rating', _directoryRating(row, ratingsPending)),
+    ];
+    return Card(
+      key: ValueKey(row['id']),
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 26),
+                child: _directoryImage(row, cover: true, size: 120),
+              ),
+              PositionedDirectional(
+                top: 10,
+                end: 10,
+                child: _StatusChip(_status(row['status'] as String?)),
+              ),
+              PositionedDirectional(
+                bottom: 0,
+                start: 16,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(3),
+                    child: _directoryImage(row, cover: false, size: 50),
                   ),
                 ),
-              );
-            },
+              ),
+            ],
           ),
-          if (rows.isNotEmpty) ...[
-            const Divider(),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 6,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
               children: [
                 Text(
-                  'Showing ${first + 1}–${first + rows.length} of ${result.length} organizations',
+                  moderationText(row['category'], 'Uncategorized'),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.primary,
+                  ),
                 ),
-                Wrap(
+                Text(
+                  _name(row),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge,
+                ),
+                Row(
+                  spacing: 6,
                   children: [
-                    TextButton(
-                      onPressed: page == 0
-                          ? null
-                          : () => setState(() => _page = page - 1),
-                      child: const Text('Previous'),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 16,
+                      color: colors.onSurfaceVariant,
                     ),
-                    TextButton(
-                      onPressed: first + rows.length >= result.length
-                          ? null
-                          : () => setState(() => _page = page + 1),
-                      child: const Text('Next'),
+                    Expanded(
+                      child: Text(
+                        moderationText(row['location'], 'Location unavailable'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
+                ),
+                Text(
+                  moderationText(
+                    row['description'] ?? _directoryDescriptions[row['id']],
+                    'Description unavailable.',
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const Divider(),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns =
+                        constraints.maxWidth >= 235 &&
+                            MediaQuery.textScalerOf(context).scale(12) <= 15
+                        ? 4
+                        : 2;
+                    const gap = 4.0;
+                    final width =
+                        (constraints.maxWidth - (columns - 1) * gap) / columns;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: 8,
+                      children: [
+                        for (final (label, fullLabel, value) in metrics)
+                          SizedBox(
+                            width: width,
+                            child: Tooltip(
+                              message: fullLabel,
+                              child: Column(
+                                children: [
+                                  Text(
+                                    value,
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  Text(
+                                    label,
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const Divider(),
+                FilledButton.icon(
+                  onPressed: () => _open(row),
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.arrow_forward, size: 18),
+                  label: const Text('View Organization'),
                 ),
               ],
             ),
-          ],
+          ),
         ],
       ),
     );
