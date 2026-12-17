@@ -2,6 +2,7 @@ import 'package:kaisa_application/features/lgu_admin/operations/operations_event
 import 'package:kaisa_application/features/lgu_admin/operations/organization_monitoring_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:kaisa_application/features/resident/organizations/organization_profile_widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kaisa_application/core/theme/app_theme.dart';
 import 'package:kaisa_application/features/lgu_admin/operations/operations_dashboard_page.dart';
@@ -208,6 +209,121 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
     },
   );
+
+  testWidgets('monitoring detail switches tabs and returns to the directory', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 840));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final row = organization('reef', 'Reef Team', 1, 4.5);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: Scaffold(
+          body: OrganizationMonitoringPage(
+            load: (id) async {
+              if (id == null)
+                return {
+                  'organizations': [row],
+                  'unlinked_events': 0,
+                };
+              return {
+                'organization': {...row, 'mission': 'Restore Cavite reefs'},
+                'events': [
+                  {
+                    'id': 'cleanup',
+                    'title': 'Reef cleanup',
+                    'status': 'Completed',
+                    'starts_at': '2026-12-10T08:00:00Z',
+                    'registrations': 4,
+                    'check_ins': 2,
+                  },
+                ],
+                'distribution': {'4': 1, '5': 2},
+              };
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final open = find.text('View Organization');
+    await tester.scrollUntilVisible(
+      open,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.text('Restore Cavite reefs'), findsOneWidget);
+    await tester.tap(find.text('Events'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reef cleanup'), findsOneWidget);
+    await tester.tap(find.text('Engagement'));
+    await tester.pumpAndSettle();
+    expect(find.text('Engagement Snapshot'), findsOneWidget);
+    await tester.ensureVisible(find.text('Moderation'));
+    await tester.tap(find.text('Moderation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Moderation data is unavailable.'), findsOneWidget);
+    await tester.tap(find.text('Back to Organization Monitoring'));
+    await tester.pumpAndSettle();
+    expect(find.text('Organization Directory'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('directory modes share search and use neutral missing images', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var directoryReads = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OrganizationMonitoringPage(
+            load: (_) async {
+              directoryReads++;
+              return {
+                'organizations': [
+                  organization('reef', 'Reef Team', 3, null),
+                  organization('park', 'Park Group', 7, 4.5),
+                ],
+              };
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(DataTable), findsNothing);
+    expect(find.text('View Organization'), findsNWidgets(2));
+    expect(find.byIcon(Icons.landscape_outlined), findsNWidgets(2));
+    expect(
+      tester
+          .widgetList<OrganizationImage>(find.byType(OrganizationImage))
+          .every((image) => image.neutralFallback && image.reference == null),
+      isTrue,
+    );
+    await tester.enterText(find.byType(TextField), 'reef');
+    await tester.pumpAndSettle();
+    expect(find.text('Park Group'), findsNothing);
+    await tester.tap(find.text('Table View'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DataTable), findsOneWidget);
+    expect(find.text('Reef Team'), findsOneWidget);
+    expect(find.text('Park Group'), findsNothing);
+    expect(find.byType(OrganizationImage), findsOneWidget);
+    await tester.tap(find.text('Grid View'));
+    await tester.pumpAndSettle();
+    expect(find.text('View Organization'), findsOneWidget);
+    expect(find.text('Park Group'), findsNothing);
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Park Group'), findsOneWidget);
+    expect(directoryReads, 1);
+  });
 
   testWidgets(
     'monitoring shows only the searchable directory on compact widths',

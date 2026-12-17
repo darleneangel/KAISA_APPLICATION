@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../widgets/kaisa_resident_design.dart';
 import 'kaisa_organizations_repository.dart';
@@ -8,32 +9,58 @@ class OrganizationImage extends StatelessWidget {
     super.key,
     required this.reference,
     required this.icon,
+    this.neutralFallback = false,
   });
 
   final String? reference;
   final IconData icon;
+  final bool neutralFallback;
+
+  static String? resolvedSource(String? reference) {
+    final source = reference?.trim();
+    if (source == null || source.isEmpty) return null;
+    if (RegExp(r'^assets/images/cavite/[a-zA-Z0-9_\-.]+$').hasMatch(source)) {
+      return source;
+    }
+    final url = Uri.tryParse(source);
+    if (url?.scheme == 'https' && url!.host.isNotEmpty) return url.toString();
+    if (source.startsWith('/') ||
+        source.contains('..') ||
+        !RegExp(r'^[a-zA-Z0-9_./-]+$').hasMatch(source) ||
+        source.split('/').length < 3)
+      return null;
+    return Supabase.instance.client.storage
+        .from('kaisa-org-branding')
+        .getPublicUrl(source);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final fallback = DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: KaisaResidentDesign.heroGradient,
-      ),
-      child: Center(child: Icon(icon, size: 38, color: Colors.white)),
-    );
-    final source = reference;
-    if (source == null || source.isEmpty) return fallback;
-    if (RegExp(r'^assets/images/cavite/[a-zA-Z0-9_\-.]+$').hasMatch(source)) {
+    final colors = Theme.of(context).colorScheme;
+    final fallback = neutralFallback
+        ? ColoredBox(
+            color: colors.surfaceContainerHighest,
+            child: Center(
+              child: Icon(icon, size: 38, color: colors.onSurfaceVariant),
+            ),
+          )
+        : DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: KaisaResidentDesign.heroGradient,
+            ),
+            child: Center(child: Icon(icon, size: 38, color: Colors.white)),
+          );
+    final source = resolvedSource(reference);
+    if (source == null) return fallback;
+    if (source.startsWith('assets/')) {
       return Image.asset(
         source,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => fallback,
       );
     }
-    final url = Uri.tryParse(source);
-    if (url?.scheme != 'https' || url!.host.isEmpty) return fallback;
     return Image.network(
-      url.toString(),
+      source,
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => fallback,
     );

@@ -15,6 +15,7 @@ class ResidentEventCard extends StatelessWidget {
     this.saved = false,
     this.saving = false,
     this.onSave,
+    this.onOpenMonitoring,
     required this.rating,
     this.organizer,
     this.featured = false,
@@ -26,7 +27,7 @@ class ResidentEventCard extends StatelessWidget {
 
   final KaisaEvent event;
   final bool saved, saving;
-  final VoidCallback? onSave;
+  final VoidCallback? onSave, onOpenMonitoring;
   final Future<double?> rating;
   final KaisaOrganization? organizer;
   final bool featured;
@@ -41,8 +42,14 @@ class ResidentEventCard extends StatelessWidget {
     final localizations = MaterialLocalizations.of(context);
     final time = localizations.formatTimeOfDay(TimeOfDay.fromDateTime(start));
     final date = localizations.formatMediumDate(start);
-    final status =
-        event.registrationStatus == 'cancelled' && showRegistrationStatus
+    final monitoring = onOpenMonitoring != null;
+    final status = monitoring
+        ? (event.isPast
+              ? 'Completed'
+              : event.startsAt.isAfter(DateTime.now())
+              ? 'Upcoming'
+              : 'Ongoing')
+        : event.registrationStatus == 'cancelled' && showRegistrationStatus
         ? 'Cancelled'
         : event.registrationStatus == 'attended'
         ? 'Attended'
@@ -65,8 +72,8 @@ class ResidentEventCard extends StatelessWidget {
     final coverImageUrl = event.coverImagePath == null
         ? null
         : KaisaEventsRepository.instance.coverImageUrl(event.coverImagePath);
-    final router = GoRouter.of(context);
     void openOrganizer() {
+      final router = GoRouter.of(context);
       final organization = organizer;
       if (organization != null) {
         router.push(
@@ -83,11 +90,28 @@ class ResidentEventCard extends StatelessWidget {
       }
     }
 
-    void openDetails() => showResidentEventDetails(
-      context,
-      event,
-      onOpenOrganizer: openOrganizer,
-      onRegistrationChanged: onRegistrationChanged,
+    void openDetails() {
+      if (onOpenMonitoring case final open?) {
+        open();
+        return;
+      }
+      showResidentEventDetails(
+        context,
+        event,
+        onOpenOrganizer: openOrganizer,
+        onRegistrationChanged: onRegistrationChanged,
+      );
+    }
+
+    Widget neutralCover() => ColoredBox(
+      color: colors.surfaceContainerHighest,
+      child: Center(
+        child: Icon(
+          Icons.event_outlined,
+          color: colors.onSurfaceVariant,
+          size: 40,
+        ),
+      ),
     );
     final statusBadge = DecoratedBox(
       decoration: BoxDecoration(
@@ -112,7 +136,16 @@ class ResidentEventCard extends StatelessWidget {
               gradient: KaisaResidentDesign.heroGradient,
             ),
           ),
-          if (coverImageUrl != null)
+          if (monitoring)
+            if (coverImageUrl != null)
+              Image.network(
+                coverImageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => neutralCover(),
+              )
+            else
+              neutralCover()
+          else if (coverImageUrl != null)
             Image.network(
               coverImageUrl,
               fit: BoxFit.cover,
@@ -232,7 +265,7 @@ class ResidentEventCard extends StatelessWidget {
             ],
           ),
           TextButton.icon(
-            onPressed: openOrganizer,
+            onPressed: monitoring ? null : openOrganizer,
             style: TextButton.styleFrom(
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
