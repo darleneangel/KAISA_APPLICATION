@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'dart:async';
 import '../../features/account/account_settings_page.dart';
 
@@ -253,7 +254,10 @@ final appRouter = GoRouter(
         return '/resident/home';
       }
 
-      if (path == '/lgu-admin/account-settings') return null;
+      if (path == '/lgu-admin/account-settings' ||
+          path == '/lgu-admin/settings') {
+        return null;
+      }
 
       if (role == 'lgu_verification_admin') {
         if (!path.startsWith('/lgu-admin/verification/')) {
@@ -488,7 +492,7 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/it/system-settings',
-          builder: (context, state) => const SystemSettingsPage(),
+          redirect: (_, _) => '/lgu-admin/settings',
         ),
 
         // Community Affairs workspace
@@ -535,7 +539,7 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/verification/settings',
-          builder: (context, state) => const VerificationSettingsPage(),
+          redirect: (_, _) => '/lgu-admin/settings',
         ),
 
         GoRoute(
@@ -611,11 +615,28 @@ final appRouter = GoRouter(
         // 7. LGU Settings
         GoRoute(
           path: '/lgu-admin/account-settings',
-          builder: (_, _) => const AccountSettingsPage(),
+          redirect: (_, _) => '/lgu-admin/settings',
         ),
         GoRoute(
           path: '/lgu-admin/settings',
-          builder: (context, state) => const LguSettingsPage(),
+          builder: (context, state) {
+            final user = Supabase.instance.client.auth.currentUser;
+            return switch (user == null ? null : getLguRole(user)) {
+              'lgu_operations_admin' => LguSettingsPage(
+                key: ValueKey(user!.id),
+                unified: true,
+              ),
+              'lgu_verification_admin' => VerificationSettingsPage(
+                key: ValueKey(user!.id),
+                unified: true,
+              ),
+              'lgu_it_admin' => SystemSettingsPage(
+                key: ValueKey(user!.id),
+                unified: true,
+              ),
+              _ => const SizedBox.shrink(),
+            };
+          },
         ),
       ],
     ),
@@ -725,9 +746,8 @@ final appRouter = GoRouter(
         // Retired organization announcement links open Events Management.
         GoRoute(
           path: '/organization-admin/announcements',
-          redirect: (_, state) => state.uri
-              .replace(path: '/organization-admin/events')
-              .toString(),
+          redirect: (_, state) =>
+              state.uri.replace(path: '/organization-admin/events').toString(),
         ),
         GoRoute(
           path: '/organization-admin/settings',

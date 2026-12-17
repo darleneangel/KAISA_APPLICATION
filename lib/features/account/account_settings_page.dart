@@ -33,7 +33,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     ),
   ];
   final _db = Supabase.instance.client;
-  final _theme = KaisaThemeController.instance;
   Map<String, dynamic> _values = {};
   bool _loading = true;
   bool _saving = false;
@@ -72,7 +71,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     }
   }
 
-  Future<void> _save({bool notifications = false}) async {
+  Future<void> _save() async {
     final id = _db.auth.currentUser?.id;
     if (id == null || _saving) return;
     setState(() => _saving = true);
@@ -81,13 +80,11 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           .from('kaisa_user_preferences')
           .upsert({
             'user_id': id,
-            if (notifications)
-              for (final (key, _, _) in _preferences) key: _values[key] == true,
-            if (!notifications) 'theme_mode': _theme.mode.value.name,
+            for (final (key, _, _) in _preferences) key: _values[key] == true,
           })
           .timeout(const Duration(seconds: 12));
       if (!mounted || _db.auth.currentUser?.id != id) return;
-      if (notifications) setState(() => _dirty = false);
+      setState(() => _dirty = false);
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Settings saved.')));
@@ -96,9 +93,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              notifications
-                  ? 'Could not save notification preferences. Try again.'
-                  : 'Could not sync appearance. Your choice is saved on this device.',
+              'Could not save notification preferences. Try again.',
             ),
           ),
         );
@@ -147,39 +142,13 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: FilledButton(
-            onPressed: _dirty && !_saving
-                ? () => _save(notifications: true)
-                : null,
+            onPressed: _dirty && !_saving ? _save : null,
             child: Text(_saving ? 'Saving…' : 'Save changes'),
           ),
         ),
       ],
     );
   }
-
-  Future<void> _selectAppearance(ThemeMode mode) async {
-    await _theme.change(mode);
-    if (mounted) await _save();
-  }
-
-  Widget _appearance() => ValueListenableBuilder<ThemeMode>(
-    valueListenable: _theme.mode,
-    builder: (context, selected, _) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Color theme', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        const Text(
-          'Choose a theme, or use System Default to follow your device.',
-        ),
-        const SizedBox(height: 20),
-        AppearanceModePicker(
-          selected: selected,
-          onSelected: _saving ? null : _selectAppearance,
-        ),
-      ],
-    ),
-  );
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
@@ -211,12 +180,75 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               children: [
                 if (widget.residentNotifications)
                   SingleChildScrollView(child: _notifications()),
-                SingleChildScrollView(child: _appearance()),
+                const SingleChildScrollView(child: AccountAppearanceSettings()),
               ],
             ),
           ),
         ],
       ),
+    ),
+  );
+}
+
+class AccountAppearanceSettings extends StatefulWidget {
+  const AccountAppearanceSettings({super.key});
+
+  @override
+  State<AccountAppearanceSettings> createState() =>
+      _AccountAppearanceSettingsState();
+}
+
+class _AccountAppearanceSettingsState extends State<AccountAppearanceSettings> {
+  final _theme = KaisaThemeController.instance;
+  bool _saving = false;
+
+  Future<void> _selectAppearance(ThemeMode mode) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final client = Supabase.instance.client;
+    final id = client.auth.currentUser?.id;
+    try {
+      await _theme.change(mode);
+      if (id == null || client.auth.currentUser?.id != id) return;
+      await client
+          .from('kaisa_user_preferences')
+          .upsert({'user_id': id, 'theme_mode': mode.name})
+          .timeout(const Duration(seconds: 12));
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Settings saved.')));
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not sync appearance. Your choice is saved on this device.',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+    valueListenable: _theme.mode,
+    builder: (context, selected, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Color theme', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        const Text(
+          'Choose a theme, or use System Default to follow your device.',
+        ),
+        const SizedBox(height: 20),
+        AppearanceModePicker(
+          selected: selected,
+          onSelected: _saving ? null : _selectAppearance,
+        ),
+      ],
     ),
   );
 }

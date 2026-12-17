@@ -69,6 +69,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'unified tabs expose saved Operations preferences only to Operations',
+    (tester) async {
+      final store = _Store();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: LguSettingsPage(store: store, unified: true)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Test Administrator'), findsOneWidget);
+      expect(find.text('Maintenance'), findsNothing);
+      await tester.tap(find.text('Notifications'));
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(SwitchListTile, 'Event Activity'),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LguSettingsPage(
+              key: const ValueKey('different-role'),
+              store: _Store()..allowed = false,
+              unified: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Notifications'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(
+        find.text('Operations Administrator access is required.'),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('does not expose Operations controls to another role', (
     tester,
   ) async {

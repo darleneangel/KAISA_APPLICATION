@@ -4,20 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../shared/lgu_settings_layout.dart';
 
 import 'community_settings_dialogs.dart';
 import 'community_settings_service.dart';
 
-const _bgSurface = Color(0xFFF9F9FF);
 const _forest = Color(0xFF00492C);
 const _deepForest = Color(0xFF00301B);
 const _mintAvatar = Color(0xFFB0F1C8);
-const _panelBg = Color(0xFFF3F6FC);
-const _codeBg = Color(0xFFF0F3FF);
 const _ink = Color(0xFF151C27);
 const _muted = Color(0xFF404942);
-const _border = Color(0xFFD5DDD6);
-const _divider = Color(0xFFE3E9E4);
 const _danger = Color(0xFFBA1A1A);
 const _warnBg = Color(0xFFFFF3CD);
 const _warnInk = Color(0xFF7A5300);
@@ -25,7 +21,12 @@ const _warnInk = Color(0xFF7A5300);
 /// Community Affairs Settings redesigned from Stitch (`KAISA LGU — Community Affairs Settings`)
 /// with live Supabase persistence, MFA & session controls, and Realtime sync.
 class VerificationSettingsPage extends StatefulWidget {
-  const VerificationSettingsPage({super.key, this.service});
+  const VerificationSettingsPage({
+    super.key,
+    this.service,
+    this.unified = false,
+  });
+  final bool unified;
 
   final CommunitySettingsService? service;
 
@@ -360,10 +361,30 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
     }
   }
 
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+
   @override
   Widget build(BuildContext context) {
+    if (widget.unified) {
+      final overview = _overview;
+      final status = _loading ? _buildLoadingState() : _buildErrorState();
+      return LguSettingsLayout(
+        general: overview == null
+            ? status
+            : Column(
+                children: [
+                  _buildProfileCard(overview),
+                  _buildResponsibilitiesCard(),
+                ],
+              ),
+        security: overview == null ? status : _buildSecurityCard(overview),
+        notifications: overview == null
+            ? status
+            : _buildNotificationsCard(overview),
+      );
+    }
     return ColoredBox(
-      color: _bgSurface,
+      color: _colors.surface,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 680;
@@ -423,19 +444,19 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
             fontSize: compact ? 26 : 32,
             fontWeight: FontWeight.w600,
             height: 1.2,
-            color: _ink,
+            color: _colors.onSurface,
           ),
         ),
         const SizedBox(height: 8),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: const Text(
+          child: Text(
             'Personal verification-review preferences and guidance for handling sensitive evidence.',
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 15,
               height: 1.5,
-              color: _muted,
+              color: _colors.onSurfaceVariant,
             ),
           ),
         ),
@@ -445,7 +466,7 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
 
   Widget _buildLoadingState() {
     return _SettingsCard(
-      child: const Padding(
+      child: Padding(
         padding: EdgeInsets.symmetric(vertical: 56),
         child: Center(
           child: Column(
@@ -455,7 +476,7 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
               SizedBox(height: 16),
               Text(
                 'Loading administrator settings...',
-                style: TextStyle(color: _muted, fontSize: 14),
+                style: TextStyle(color: _colors.onSurfaceVariant, fontSize: 14),
               ),
             ],
           ),
@@ -473,20 +494,20 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
           children: [
             const Icon(Icons.cloud_off_rounded, color: _danger, size: 36),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Unable to load verification settings',
               style: TextStyle(
                 fontFamily: 'Outfit',
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: _ink,
+                color: _colors.onSurface,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               _errorMessage ?? 'Please check your connection and try again.',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: _muted),
+              style: TextStyle(fontSize: 13, color: _colors.onSurfaceVariant),
             ),
             const SizedBox(height: 18),
             FilledButton.icon(
@@ -592,20 +613,20 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                           children: [
                             Text(
                               overview.displayName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'Outfit',
                                 fontSize: 20,
                                 fontWeight: FontWeight.w600,
-                                color: _ink,
+                                color: _colors.onSurface,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               overview.email,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 14,
-                                color: _muted,
+                                color: _colors.onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -637,9 +658,9 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                   ),
                 ],
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
-                child: Divider(height: 1, color: _divider),
+                child: Divider(height: 1, color: _colors.outlineVariant),
               ),
               // 2x3 Metadata Grid
               LayoutBuilder(
@@ -664,16 +685,16 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: _codeBg,
+                                    color: _colors.surfaceContainerHigh,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: SelectableText(
                                     overview.userId,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: 'Inter',
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
-                                      color: _ink,
+                                      color: _colors.onSurface,
                                     ),
                                   ),
                                 ),
@@ -692,7 +713,9 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                                       ? Icons.check_rounded
                                       : Icons.content_copy_outlined,
                                   size: 18,
-                                  color: _copiedId ? _forest : _muted,
+                                  color: _copiedId
+                                      ? _forest
+                                      : _colors.onSurfaceVariant,
                                 ),
                               ),
                             ],
@@ -710,11 +733,11 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                             children: [
                               Text(
                                 overview.roleLabel,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Inter',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: _ink,
+                                  color: _colors.onSurface,
                                 ),
                               ),
                               _StatusBadge(
@@ -741,11 +764,11 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                           label: 'Email (read-only)',
                           child: SelectableText(
                             overview.email,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: _ink,
+                              color: _colors.onSurface,
                             ),
                           ),
                         ),
@@ -756,11 +779,11 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                           label: 'Account Created',
                           child: Text(
                             formatPhtTimestamp(overview.createdAt),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: _ink,
+                              color: _colors.onSurface,
                             ),
                           ),
                         ),
@@ -771,11 +794,11 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                           label: 'Last Successful Sign-in',
                           child: Text(
                             formatPhtTimestamp(overview.lastSignInAt),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: _ink,
+                              color: _colors.onSurface,
                             ),
                           ),
                         ),
@@ -802,18 +825,18 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
               ),
             ],
           ),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(height: 20),
-              Divider(height: 1, color: _divider),
+              Divider(height: 1, color: _colors.outlineVariant),
               SizedBox(height: 12),
               Text(
                 'Display names are self-entered. Official staff identity and role assignments are managed by the LGU Admin Directory.',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 12,
-                  color: _muted,
+                  color: _colors.onSurfaceVariant,
                   height: 1.45,
                 ),
               ),
@@ -850,7 +873,7 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -860,7 +883,7 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                         fontFamily: 'Outfit',
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
-                        color: _ink,
+                        color: _colors.onSurface,
                       ),
                     ),
                     SizedBox(height: 2),
@@ -869,7 +892,7 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 13,
-                        color: _muted,
+                        color: _colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -877,38 +900,40 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
               ),
             ],
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 18),
-            child: Divider(height: 1, color: _divider),
+            child: Divider(height: 1, color: _colors.outlineVariant),
           ),
           // Password & Recovery inner panel
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _panelBg,
+              color: _colors.surfaceContainerLow,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _border.withValues(alpha: 0.7)),
+              border: Border.all(
+                color: _colors.outlineVariant.withValues(alpha: 0.7),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Password & Recovery',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: _ink,
+                    color: _colors.onSurface,
                   ),
                 ),
                 const SizedBox(height: 3),
-                const Text(
+                Text(
                   'Request a password recovery email',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
-                    color: _muted,
+                    color: _colors.onSurfaceVariant,
                   ),
                 ),
                 if (overview.passwordResetRequestedAt != null) ...[
@@ -977,13 +1002,13 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Two-Factor Authentication',
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: _ink,
+                            color: _colors.onSurface,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -991,10 +1016,10 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                           overview.mfaEnabled
                               ? 'Authenticator app verification (${overview.mfaFactors.length} active)'
                               : 'Authenticator app verification',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 13,
-                            color: _muted,
+                            color: _colors.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -1005,14 +1030,16 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                     label: overview.mfaEnabled ? 'Enabled' : 'Not Enabled',
                     background: overview.mfaEnabled
                         ? _forest.withValues(alpha: 0.1)
-                        : _codeBg,
-                    foreground: overview.mfaEnabled ? _forest : _muted,
+                        : _colors.surfaceContainerHigh,
+                    foreground: overview.mfaEnabled
+                        ? _forest
+                        : _colors.onSurfaceVariant,
                   ),
                 ],
               ),
             ),
           ),
-          const Divider(height: 1, color: _divider),
+          Divider(height: 1, color: _colors.outlineVariant),
           // Active Sessions row
           InkWell(
             borderRadius: BorderRadius.circular(10),
@@ -1021,9 +1048,9 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.desktop_windows_outlined,
-                    color: _muted,
+                    color: _colors.onSurfaceVariant,
                     size: 20,
                   ),
                   const SizedBox(width: 12),
@@ -1031,35 +1058,35 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Active Sessions',
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: _ink,
+                            color: _colors.onSurface,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           sessionSubtitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 13,
-                            color: _muted,
+                            color: _colors.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
+                  Text(
                     'Current',
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: _muted,
+                      color: _colors.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -1103,7 +1130,7 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1113,7 +1140,7 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                         fontFamily: 'Outfit',
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
-                        color: _ink,
+                        color: _colors.onSurface,
                       ),
                     ),
                     SizedBox(height: 3),
@@ -1122,7 +1149,7 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 13,
-                        color: _muted,
+                        color: _colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -1149,12 +1176,12 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
               ),
             ],
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(height: 1, color: _divider),
+            child: Divider(height: 1, color: _colors.outlineVariant),
           ),
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: _divider),
+            if (i > 0) Divider(height: 1, color: _colors.outlineVariant),
             Padding(
               padding: EdgeInsets.only(
                 top: i == 0 ? 4 : 18,
@@ -1174,20 +1201,20 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                       children: [
                         Text(
                           items[i].title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: _ink,
+                            color: _colors.onSurface,
                           ),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           items[i].subtitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 13,
-                            color: _muted,
+                            color: _colors.onSurfaceVariant,
                             height: 1.4,
                           ),
                         ),
@@ -1248,28 +1275,32 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Administrator Responsibilities',
             style: TextStyle(
               fontFamily: 'Outfit',
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: _ink,
+              color: _colors.onSurface,
             ),
           ),
           const SizedBox(height: 3),
-          const Text(
+          Text(
             'What the Verification Administrator is assigned to oversee',
-            style: TextStyle(fontFamily: 'Inter', fontSize: 13, color: _muted),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              color: _colors.onSurfaceVariant,
+            ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(height: 1, color: _divider),
+            child: Divider(height: 1, color: _colors.outlineVariant),
           ),
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(height: 14),
             Material(
-              color: _panelBg,
+              color: _colors.surfaceContainerLow,
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -1278,7 +1309,9 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _border.withValues(alpha: 0.7)),
+                    border: Border.all(
+                      color: _colors.outlineVariant.withValues(alpha: 0.7),
+                    ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1299,20 +1332,20 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
                           children: [
                             Text(
                               items[i].title,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: _ink,
+                                color: _colors.onSurface,
                               ),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               items[i].description,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 13,
-                                color: _muted,
+                                color: _colors.onSurfaceVariant,
                                 height: 1.4,
                               ),
                             ),
@@ -1342,9 +1375,9 @@ class _SettingsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _border),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: child,
     );
