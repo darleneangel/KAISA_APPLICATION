@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../resident/verification/integrated_identity_api.dart';
+
 // KAISA / IT SUPERADMIN / SYSTEM HEALTH
-// All service readings are static examples. No Supabase health API is queried.
+// Live monitoring requires an authorized backend integration.
 const _deep = Color(0xFF0B3024);
 const _forest = Color(0xFF124732);
 const _green = Color(0xFF26805A);
@@ -13,36 +15,47 @@ const _line = Color(0xFFE3EBE4);
 const _mint = Color(0xFFEAF5EE);
 const _yellow = Color(0xFFFFCF4B);
 
-enum _HealthStatus { operational, degraded, outage, unknown }
+enum SystemHealthStatus {
+  operational,
+  degraded,
+  unavailable,
+  notConfigured,
+  notMonitored,
+}
 
-extension _StatusInfo on _HealthStatus {
+extension SystemHealthStatusInfo on SystemHealthStatus {
   String get label => switch (this) {
-    _HealthStatus.operational => 'Operational',
-    _HealthStatus.degraded => 'Degraded',
-    _HealthStatus.outage => 'Outage',
-    _HealthStatus.unknown => 'Unknown',
+    SystemHealthStatus.operational => 'Operational',
+    SystemHealthStatus.degraded => 'Degraded',
+    SystemHealthStatus.unavailable => 'Unavailable',
+    SystemHealthStatus.notConfigured => 'Not configured',
+    SystemHealthStatus.notMonitored => 'Not monitored',
   };
   String get definition => switch (this) {
-    _HealthStatus.operational =>
+    SystemHealthStatus.operational =>
       'The monitored service meets its defined health checks. This does not guarantee all functions are error-free.',
-    _HealthStatus.degraded =>
+    SystemHealthStatus.degraded =>
       'The service may be available but is experiencing elevated errors, latency, or reduced capacity.',
-    _HealthStatus.outage =>
+    SystemHealthStatus.unavailable =>
       'A required service is unavailable or failing its defined availability checks.',
-    _HealthStatus.unknown =>
-      'No reliable or recent measurement is available. Unknown must never be interpreted as healthy.',
+    SystemHealthStatus.notConfigured =>
+      'The service endpoint is not configured.',
+    SystemHealthStatus.notMonitored =>
+      'No authorized live health check is configured.',
   };
   Color get color => switch (this) {
-    _HealthStatus.operational => _green,
-    _HealthStatus.degraded => const Color(0xFF987014),
-    _HealthStatus.outage => const Color(0xFFC34A49),
-    _HealthStatus.unknown => _muted,
+    SystemHealthStatus.operational => _green,
+    SystemHealthStatus.degraded => const Color(0xFF987014),
+    SystemHealthStatus.unavailable => const Color(0xFFC34A49),
+    SystemHealthStatus.notMonitored ||
+    SystemHealthStatus.notConfigured => _muted,
   };
   Color get background => switch (this) {
-    _HealthStatus.operational => _mint,
-    _HealthStatus.degraded => const Color(0xFFFFF4D8),
-    _HealthStatus.outage => const Color(0xFFFFEAEA),
-    _HealthStatus.unknown => const Color(0xFFF0F3F0),
+    SystemHealthStatus.operational => _mint,
+    SystemHealthStatus.degraded => const Color(0xFFFFF4D8),
+    SystemHealthStatus.unavailable => const Color(0xFFFFEAEA),
+    SystemHealthStatus.notMonitored ||
+    SystemHealthStatus.notConfigured => const Color(0xFFF0F3F0),
   };
 }
 
@@ -52,7 +65,7 @@ class _Service {
   final String description;
   final String check;
   final IconData icon;
-  final _HealthStatus status;
+  final SystemHealthStatus status;
   const _Service(
     this.name,
     this.category,
@@ -63,6 +76,70 @@ class _Service {
   );
 }
 
+final _services = <_Service>[
+  _Service(
+    'Supabase Database',
+    'Database',
+    SystemHealthStatus.notMonitored,
+    'KAISA Postgres database.',
+    'Monitor Postgres connections, CPU, memory, disk and slow queries.',
+    Icons.storage_rounded,
+  ),
+  _Service(
+    'Authentication Service',
+    'Authentication',
+    SystemHealthStatus.notMonitored,
+    'KAISA authentication and sessions.',
+    'Monitor sign-in errors, Auth API errors and service response time.',
+    Icons.lock_outline_rounded,
+  ),
+  _Service(
+    'Application API',
+    'API',
+    SystemHealthStatus.notMonitored,
+    'Application API and Edge Functions.',
+    'Monitor API error rate, latency and critical endpoint availability.',
+    Icons.api_rounded,
+  ),
+  _Service(
+    'Notification Service',
+    'Notifications',
+    SystemHealthStatus.notMonitored,
+    'KAISA notifications and delivery.',
+    'Monitor delivery failures and queue health for KAISA notifications.',
+    Icons.notifications_active_outlined,
+  ),
+  _Service(
+    'File Storage',
+    'Storage',
+    SystemHealthStatus.notMonitored,
+    'KAISA file storage.',
+    'Monitor authorized file upload/download failures and storage usage.',
+    Icons.folder_outlined,
+  ),
+
+  _Service(
+    'Realtime Service',
+    'Realtime',
+    SystemHealthStatus.notMonitored,
+    'KAISA realtime subscriptions.',
+    'Monitor subscription availability and delivery latency.',
+    Icons.sync,
+  ),
+  _Service(
+    'Identity Screening / OCR Backend',
+    'Identity',
+    integratedIdentityEnabled
+        ? SystemHealthStatus.notMonitored
+        : SystemHealthStatus.notConfigured,
+    'Integrated identity screening endpoint.',
+    'Check the configured endpoint through authorized monitoring.',
+    Icons.document_scanner_outlined,
+  ),
+];
+Iterable<({String name, SystemHealthStatus status})> get systemServiceHealth =>
+    _services.map((service) => (name: service.name, status: service.status));
+
 class _Incident {
   final String id;
   final String service;
@@ -71,12 +148,9 @@ class _Incident {
   final DateTime createdAt;
   String state;
   String note;
-  _Incident(
-    this.id,
-    this.service,
-    this.title,
-    this.impact,
-    this.createdAt) : note = '', state = 'Open';
+  _Incident(this.id, this.service, this.title, this.impact, this.createdAt)
+    : note = '',
+      state = 'Open';
 }
 
 class SystemHealthPage extends StatefulWidget {
@@ -92,50 +166,6 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   String _category = 'All';
   final List<_Incident> _incidents = [];
   final Set<int> _checklist = {};
-
-  // Original sample statuses retained, with a more explicit monitoring definition.
-  static const _services = <_Service>[
-    _Service(
-      'Supabase Database',
-      'Database',
-      _HealthStatus.operational,
-      'Fictional database service reading.',
-      'Monitor Postgres connections, CPU, memory, disk and slow queries.',
-      Icons.storage_rounded,
-    ),
-    _Service(
-      'Authentication Service',
-      'Authentication',
-      _HealthStatus.operational,
-      'Fictional authentication service reading.',
-      'Monitor sign-in errors, Auth API errors and service response time.',
-      Icons.lock_outline_rounded,
-    ),
-    _Service(
-      'Application API',
-      'API',
-      _HealthStatus.degraded,
-      'Fictional example of slow API responses.',
-      'Monitor API error rate, latency and critical endpoint availability.',
-      Icons.api_rounded,
-    ),
-    _Service(
-      'Notification Service',
-      'Notifications',
-      _HealthStatus.operational,
-      'Fictional notification service reading.',
-      'Monitor delivery failures and queue health for KAISA notifications.',
-      Icons.notifications_active_outlined,
-    ),
-    _Service(
-      'File Storage',
-      'Storage',
-      _HealthStatus.unknown,
-      'No sample measurement provided.',
-      'Monitor authorized file upload/download failures and storage usage.',
-      Icons.folder_outlined,
-    ),
-  ];
 
   static const _tasks = <String>[
     'Define acceptable API latency and error-rate thresholds',
@@ -187,7 +217,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
 
   Future<void> _copyCsv() async {
     final rows = [
-      'Service,Category,Sample status,Description,Recommended check',
+      'Service,Category,Monitoring status,Description,Recommended check',
       for (final s in _visible)
         [
           s.name,
@@ -200,9 +230,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     await Clipboard.setData(ClipboardData(text: rows.join('\r\n')));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Filtered fictional service records copied as CSV.'),
-      ),
+      const SnackBar(content: Text('Filtered service records copied as CSV.')),
     );
   }
 
@@ -444,7 +472,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
             ),
             const SizedBox(height: 5),
             const Text(
-              'Static example only. This status is not queried from Supabase and does not indicate actual uptime.',
+              'Live uptime data is unavailable.',
               style: TextStyle(color: _muted),
             ),
           ],
@@ -471,13 +499,17 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 690;
     final ok = _services
-        .where((s) => s.status == _HealthStatus.operational)
+        .where((s) => s.status == SystemHealthStatus.operational)
         .length;
     final degraded = _services
-        .where((s) => s.status == _HealthStatus.degraded)
+        .where((s) => s.status == SystemHealthStatus.degraded)
         .length;
-    final unknown = _services
-        .where((s) => s.status == _HealthStatus.unknown)
+    final withoutTelemetry = _services
+        .where(
+          (s) =>
+              s.status == SystemHealthStatus.notMonitored ||
+              s.status == SystemHealthStatus.notConfigured,
+        )
         .length;
     return ColoredBox(
       color: _paper,
@@ -511,26 +543,26 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
                         runSpacing: gap,
                         children: [
                           _stat(
-                            'Services in preview',
+                            'Services listed',
                             '${_services.length}',
                             Icons.dns_outlined,
                             w,
                           ),
                           _stat(
-                            'Sample operational',
+                            'Operational readings',
                             '$ok',
                             Icons.check_circle_outline,
                             w,
                           ),
                           _stat(
-                            'Sample degraded',
+                            'Degraded readings',
                             '$degraded',
                             Icons.warning_amber_outlined,
                             w,
                           ),
                           _stat(
                             'No measurement',
-                            '$unknown',
+                            '$withoutTelemetry',
                             Icons.help_outline_rounded,
                             w,
                           ),
@@ -686,7 +718,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
         SizedBox(width: 11),
         Expanded(
           child: Text(
-            'DEVELOPMENT PREVIEW — Sample statuses are fictional and must not be used to assess KAISA or Supabase uptime. Live monitoring requires an authorized backend integration.',
+            'Live monitoring requires an authorized backend integration.',
             style: TextStyle(
               fontSize: 12,
               color: Color(0xFF735715),
@@ -738,15 +770,15 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
       );
 
   Widget _distribution() => _panel(
-    'Sample service distribution',
+    'Service monitoring coverage',
     Icons.donut_large_outlined,
     [
       const Text(
-        'Illustrative breakdown of five fictional service readings.',
+        'Current service status and monitoring coverage.',
         style: TextStyle(fontSize: 12, color: _muted),
       ),
       const SizedBox(height: 20),
-      for (final status in _HealthStatus.values) ...[
+      for (final status in SystemHealthStatus.values) ...[
         Row(
           children: [
             Expanded(child: _status(status)),
@@ -790,7 +822,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
         style: TextStyle(fontSize: 12, color: _muted),
       ),
       const SizedBox(height: 15),
-      for (final s in _HealthStatus.values)
+      for (final s in SystemHealthStatus.values)
         Padding(
           padding: const EdgeInsets.only(bottom: 13),
           child: Row(
@@ -852,7 +884,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
           ),
           _dropdown('Status', _filter, [
             'All',
-            ..._HealthStatus.values.map((e) => e.label),
+            ...SystemHealthStatus.values.map((e) => e.label),
           ], (v) => setState(() => _filter = v)),
           _dropdown('Category', _category, [
             'All',
@@ -1195,7 +1227,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     ),
   );
 
-  Widget _status(_HealthStatus s) => Tooltip(
+  Widget _status(SystemHealthStatus s) => Tooltip(
     message: '${s.label}: ${s.definition}',
     waitDuration: const Duration(milliseconds: 250),
     child: Container(

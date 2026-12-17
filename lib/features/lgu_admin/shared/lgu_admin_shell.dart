@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../shared/models/lgu_admin_role.dart';
+import '../systems/systems_dashboard_page.dart';
 
 // KAISA | LGU shared layout. Planned modules are explicitly non-operational.
 // Existing live permissions remain in their original domains until migration.
@@ -244,11 +245,7 @@ class LguAdminShell extends StatelessWidget {
     final Widget content = !allowed
         ? const _PreviewUnavailable()
         : role == LguAdminRole.it && path == '/lgu-admin/dashboard'
-        ? const LguPlannedModulePage(
-            title: 'Systems Dashboard',
-            description:
-                'Live system metrics are unavailable in this workspace.',
-          )
+        ? LguItDashboardPage(key: ValueKey(user?.id))
         : child;
 
     final theme = Theme.of(context);
