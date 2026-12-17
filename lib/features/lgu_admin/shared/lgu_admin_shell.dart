@@ -68,12 +68,6 @@ class LguAdminShell extends StatelessWidget {
       '/lgu-admin/settings',
       'GOVERNANCE',
     ),
-    _NavItem(
-      'Account Settings',
-      Icons.tune_rounded,
-      '/lgu-admin/account-settings',
-      'GOVERNANCE',
-    ),
   ];
 
   static const _itItems = <_NavItem>[
@@ -116,13 +110,7 @@ class LguAdminShell extends StatelessWidget {
     _NavItem(
       'Settings',
       Icons.settings_rounded,
-      '/lgu-admin/it/system-settings',
-      'GOVERNANCE',
-    ),
-    _NavItem(
-      'Account Settings',
-      Icons.tune_rounded,
-      '/lgu-admin/account-settings',
+      '/lgu-admin/settings',
       'GOVERNANCE',
     ),
   ];
@@ -179,13 +167,7 @@ class LguAdminShell extends StatelessWidget {
     _NavItem(
       'Settings',
       Icons.settings_rounded,
-      '/lgu-admin/verification/settings',
-      'GOVERNANCE',
-    ),
-    _NavItem(
-      'Account Settings',
-      Icons.tune_rounded,
-      '/lgu-admin/account-settings',
+      '/lgu-admin/settings',
       'GOVERNANCE',
     ),
   ];
@@ -252,7 +234,7 @@ class LguAdminShell extends StatelessWidget {
         : child;
 
     final theme = Theme.of(context);
-    final accountSettings = path == '/lgu-admin/account-settings';
+    final accountSettings = path == '/lgu-admin/settings';
     return Scaffold(
       backgroundColor: _paper,
       drawer: desktop
@@ -640,7 +622,7 @@ class LguAdminShell extends StatelessWidget {
               ),
               onSelected: (value) async {
                 if (value == 'settings') {
-                  context.go('/lgu-admin/account-settings');
+                  context.go('/lgu-admin/settings');
                   return;
                 }
                 if (value != 'logout') return;

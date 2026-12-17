@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shared/lgu_settings_layout.dart';
 
 // KAISA IT Superadmin — least-privilege System Settings.
 // Preview-only: nothing here changes Supabase, project configuration,
@@ -6,7 +7,6 @@ import 'package:flutter/material.dart';
 const _deep = Color(0xFF103F2D);
 const _green = Color(0xFF247951);
 const _paper = Color(0xFFF7F9F7);
-const _ink = Color(0xFF183729);
 const _muted = Color(0xFF718075);
 const _line = Color(0xFFE2EBE4);
 const _mint = Color(0xFFEAF4ED);
@@ -15,7 +15,8 @@ const _yellow = Color(0xFFFFCF4A);
 enum _Section { general, notifications, maintenance, security }
 
 class SystemSettingsPage extends StatefulWidget {
-  const SystemSettingsPage({super.key});
+  const SystemSettingsPage({super.key, this.unified = false});
+  final bool unified;
 
   @override
   State<SystemSettingsPage> createState() => _SystemSettingsPageState();
@@ -122,6 +123,14 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.unified) {
+      return LguSettingsLayout(
+        general: Column(children: [_notice(), _general()]),
+        security: _security(),
+        notifications: _previewSection(_notifications()),
+        maintenance: _previewSection(_maintenance()),
+      );
+    }
     return ColoredBox(
       color: _paper,
       child: LayoutBuilder(
@@ -214,6 +223,29 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
       ),
     );
   }
+
+  Widget _previewSection(Widget content) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _notice(),
+      content,
+      const SizedBox(height: 16),
+      Wrap(
+        spacing: 12,
+        children: [
+          FilledButton(
+            onPressed: _dirty ? _saveDraft : null,
+            child: const Text('Save preview'),
+          ),
+          if (_dirty)
+            OutlinedButton(
+              onPressed: _discard,
+              child: const Text('Discard changes'),
+            ),
+        ],
+      ),
+    ],
+  );
 
   Widget _header(bool compact) => Container(
     width: double.infinity,
@@ -313,19 +345,24 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     );
   }
 
+  ColorScheme get _sectionColors => Theme.of(context).colorScheme;
+
   Widget _intro(String title, String description) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 19,
-          color: _ink,
+          color: _sectionColors.onSurface,
           fontWeight: FontWeight.bold,
         ),
       ),
       const SizedBox(height: 5),
-      Text(description, style: const TextStyle(color: _muted, fontSize: 12)),
+      Text(
+        description,
+        style: TextStyle(color: _sectionColors.onSurfaceVariant, fontSize: 12),
+      ),
       const SizedBox(height: 20),
     ],
   );
@@ -377,9 +414,13 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
         (v) => setState(() => _backupAlerts = v),
       ),
       const SizedBox(height: 10),
-      const Text(
+      Text(
         'Mandatory incident escalation and official security notices must remain enforced by backend policy; these switches cannot disable them.',
-        style: TextStyle(fontSize: 11, color: _muted, height: 1.5),
+        style: TextStyle(
+          fontSize: 11,
+          color: _sectionColors.onSurfaceVariant,
+          height: 1.5,
+        ),
       ),
     ],
   );
@@ -454,16 +495,16 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
           width: double.infinity,
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
-            color: _mint,
+            color: _sectionColors.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'INTERNAL PREVIEW · NOT PUBLISHED',
                 style: TextStyle(
-                  color: _deep,
+                  color: _sectionColors.onSurface,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
                 ),
@@ -471,7 +512,7 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
               const SizedBox(height: 7),
               Text(
                 _maintenanceMessage.text,
-                style: const TextStyle(color: _ink, fontSize: 13),
+                style: TextStyle(color: _sectionColors.onSurface, fontSize: 13),
               ),
             ],
           ),
@@ -511,17 +552,21 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: _mint,
+          color: _sectionColors.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(Icons.lock_outline_rounded, color: _green),
+            Icon(Icons.lock_outline_rounded, color: _sectionColors.primary),
             SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Least privilege: administrators can view operational guidance here but cannot weaken infrastructure safeguards.',
-                style: TextStyle(color: _ink, fontSize: 12, height: 1.5),
+                style: TextStyle(
+                  color: _sectionColors.onSurface,
+                  fontSize: 12,
+                  height: 1.5,
+                ),
               ),
             ),
           ],
@@ -535,7 +580,11 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.lock_outline_rounded, size: 18, color: _green),
+        Icon(
+          Icons.lock_outline_rounded,
+          size: 18,
+          color: _sectionColors.primary,
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -543,8 +592,8 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: _ink,
+                style: TextStyle(
+                  color: _sectionColors.onSurface,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -552,8 +601,8 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
               const SizedBox(height: 4),
               Text(
                 description,
-                style: const TextStyle(
-                  color: _muted,
+                style: TextStyle(
+                  color: _sectionColors.onSurfaceVariant,
                   fontSize: 12,
                   height: 1.4,
                 ),
@@ -582,8 +631,8 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: _ink,
+                    style: TextStyle(
+                      color: _sectionColors.onSurface,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -591,8 +640,8 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                   const SizedBox(height: 5),
                   Text(
                     description,
-                    style: const TextStyle(
-                      color: _muted,
+                    style: TextStyle(
+                      color: _sectionColors.onSurfaceVariant,
                       fontSize: 11,
                       height: 1.45,
                     ),
@@ -601,11 +650,15 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
               ),
             ),
             const SizedBox(width: 12),
-            Switch(value: value, onChanged: changed, activeThumbColor: _green),
+            Switch(
+              value: value,
+              onChanged: changed,
+              activeThumbColor: _sectionColors.primary,
+            ),
           ],
         ),
       ),
-      const Divider(color: _line),
+      Divider(color: _sectionColors.outlineVariant),
     ],
   );
 

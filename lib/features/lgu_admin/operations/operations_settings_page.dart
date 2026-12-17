@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../shared/lgu_settings_layout.dart';
 
 import '../../../core/services/database_reconciler.dart';
 import 'operations_participation_model.dart';
@@ -43,7 +44,8 @@ class OperationsSettingsStore {
 }
 
 class LguSettingsPage extends StatefulWidget {
-  const LguSettingsPage({super.key, this.store});
+  const LguSettingsPage({super.key, this.store, this.unified = false});
+  final bool unified;
   final OperationsSettingsStore? store;
   @override
   State<LguSettingsPage> createState() => _LguSettingsPageState();
@@ -177,6 +179,24 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.unified) {
+      return LguSettingsLayout(
+        general: Column(
+          children: [
+            if (_authorized) ...[
+              _profilePanel(false),
+              const SizedBox(height: 16),
+              _responsibilitiesPanel(),
+            ] else if (_loading)
+              const LinearProgressIndicator()
+            else
+              _notificationPanel(),
+          ],
+        ),
+        security: _securityPanel(),
+        notifications: _notificationPanel(),
+      );
+    }
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return ColoredBox(
@@ -245,19 +265,17 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
         children: [left, const SizedBox(height: 16), right],
       );
     }
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(flex: leftFlex, child: left),
-          const SizedBox(width: 18),
-          Expanded(flex: rightFlex, child: right),
-        ],
-      ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: leftFlex, child: left),
+        const SizedBox(width: 18),
+        Expanded(flex: rightFlex, child: right),
+      ],
     );
   }
 
-  void _accountSettings() => context.push('/lgu-admin/account-settings');
+  void _passwordRecovery() => context.push('/forgot-password');
 
   Widget _profilePanel(bool wide) {
     final theme = Theme.of(context);
@@ -304,30 +322,13 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
         ),
       ],
     );
-    final edit = OutlinedButton.icon(
-      onPressed: _authorized ? _accountSettings : null,
-      icon: const Icon(Icons.edit_outlined, size: 16),
-      label: const Text('Edit Profile'),
-    );
     return _SettingsPanel(
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (wide)
-              Row(
-                children: [
-                  Expanded(child: identity),
-                  const SizedBox(width: 8),
-                  edit,
-                ],
-              )
-            else ...[
-              identity,
-              const SizedBox(height: 8),
-              Align(alignment: Alignment.centerRight, child: edit),
-            ],
+            identity,
             const Divider(height: 26),
             _pair(
               _field('Official email', account?.email ?? 'Unavailable'),
@@ -407,9 +408,9 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
                   const Text('Manage your password and recovery options.'),
                   const SizedBox(height: 10),
                   FilledButton.icon(
-                    onPressed: _authorized ? _accountSettings : null,
+                    onPressed: _authorized ? _passwordRecovery : null,
                     icon: const Icon(Icons.manage_accounts_outlined, size: 17),
-                    label: const Text('Account Settings'),
+                    label: const Text('Password Recovery'),
                   ),
                 ],
               ),
