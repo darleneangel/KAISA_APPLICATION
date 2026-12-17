@@ -6,7 +6,9 @@ import 'operations_moderation_model.dart';
 import 'operations_moderation_service.dart';
 
 class EventModerationPage extends StatefulWidget {
-  const EventModerationPage({super.key});
+  const EventModerationPage({super.key, this.loadReports});
+
+  final Future<List<ModerationReport>> Function()? loadReports;
   @override
   State<EventModerationPage> createState() => _EventModerationPageState();
 }
@@ -23,6 +25,7 @@ class _EventModerationPageState extends State<EventModerationPage> {
   void initState() {
     super.initState();
     _load();
+    if (widget.loadReports != null) return;
     _reconciler = DatabaseReconciler(
       client: Supabase.instance.client,
       tables: const {'kaisa_event_private_reports': null, 'kaisa_events': null},
@@ -42,14 +45,15 @@ class _EventModerationPageState extends State<EventModerationPage> {
 
   Future<void> _load({bool background = false}) async {
     final request = ++_request;
-    if (!background)
+    if (!background) {
       setState(() {
         _loading = true;
         _failed = false;
         _rows = null;
       });
+    }
     try {
-      final rows = await _service.fetchReports();
+      final rows = await (widget.loadReports ?? _service.fetchReports)();
       if (!mounted || request != _request) return;
       setState(() {
         _rows = rows;
@@ -103,6 +107,10 @@ class _EventModerationPageState extends State<EventModerationPage> {
               children: [
                 Text('${r.host} • ${moderationLabel(r.status)}'),
                 const Divider(),
+                if (r.historicalDuplicate)
+                  const Text(
+                    'Historical duplicate. Excluded from report counts.',
+                  ),
                 _field('Case reference', r.id),
                 _field('Reported at', r.reportedAt),
                 _field('Report category (allegation)', r.category),
@@ -189,11 +197,16 @@ class _EventModerationPageState extends State<EventModerationPage> {
   @override
   Widget build(BuildContext context) {
     final rows = _rows;
+    final primary = rows?.where((report) => !report.historicalDuplicate);
+    final duplicateCount =
+        rows?.where((report) => report.historicalDuplicate).length ?? 0;
+    final showingDuplicates = _status == 'duplicates';
     final query = _search.text.trim().toLowerCase();
     final filtered = rows
         ?.where(
           (r) =>
-              (_status == 'all' || r.status == _status) &&
+              r.historicalDuplicate == showingDuplicates &&
+              (showingDuplicates || _status == 'all' || r.status == _status) &&
               '${r.title} ${r.host} ${r.category} ${r.id}'
                   .toLowerCase()
                   .contains(query),
@@ -235,16 +248,18 @@ class _EventModerationPageState extends State<EventModerationPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _metric('Total reports', rows.length),
+                _metric('Total reports', primary!.length),
                 _metric(
                   'Pending review',
-                  rows.where((r) => r.status == 'pending').length,
+                  primary.where((r) => r.status == 'pending').length,
                 ),
                 _metric(
                   'Investigating',
-                  rows.where((r) => r.status == 'investigating').length,
+                  primary.where((r) => r.status == 'investigating').length,
                 ),
-                _metric('Closed cases', rows.where((r) => r.closed).length),
+                _metric('Closed cases', primary.where((r) => r.closed).length),
+                if (duplicateCount > 0)
+                  _metric('Historical duplicates', duplicateCount),
               ],
             ),
             const SizedBox(height: 16),
@@ -274,6 +289,12 @@ class _EventModerationPageState extends State<EventModerationPage> {
                     selected: _status == s,
                     onSelected: (_) => setState(() => _status = s),
                   ),
+                if (duplicateCount > 0)
+                  ChoiceChip(
+                    label: const Text('Historical duplicates'),
+                    selected: showingDuplicates,
+                    onSelected: (_) => setState(() => _status = 'duplicates'),
+                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -284,7 +305,7 @@ class _EventModerationPageState extends State<EventModerationPage> {
                   child: Text('No matching reports.'),
                 ),
               ),
-            for (final r in filtered!)
+            for (final r in filtered)
               Card(
                 child: ListTile(
                   isThreeLine: true,
@@ -292,7 +313,11 @@ class _EventModerationPageState extends State<EventModerationPage> {
                     Icons.flag_outlined,
                     color: Color(0xffa16b20),
                   ),
-                  title: Text(r.title),
+                  title: Text(
+                    r.historicalDuplicate
+                        ? '${r.title} (historical duplicate)'
+                        : r.title,
+                  ),
                   subtitle: Text(
                     '${r.category}\n${r.host} • ${r.reportedAt}\n${moderationLabel(r.status)}',
                   ),

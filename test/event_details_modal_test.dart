@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -70,6 +72,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     var organizerOpened = false;
+    var reportCalls = 0;
+    final pendingReport = Completer<PrivateReportSubmission>();
     final event = KaisaEvent(
       id: 'd32111fd-8580-48bc-9ab6-c7f4afb96301',
       title: '[TEST] Cavite volunteer day',
@@ -110,6 +114,15 @@ void main() {
                       title: event.title,
                       coverAsset: null,
                       event: event,
+                      loadReportStatus: (_) async =>
+                          PrivateReportStatus.eligible,
+                      submitReport: (eventId, category, explanation) {
+                        expect(eventId, event.id);
+                        expect(category, 'Safety concerns');
+                        expect(explanation, 'The venue was unsafe.');
+                        reportCalls++;
+                        return pendingReport.future;
+                      },
                       openOrganizer: () => organizerOpened = true,
                       info: const {
                         'instructions':
@@ -188,12 +201,124 @@ void main() {
       find.text('Choose a category and enter at least 10 characters.'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Report category'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Safety concerns').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'The venue was unsafe.');
+    final submit = tester
+        .widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'File private report'),
+        )
+        .onPressed!;
+    submit();
+    submit();
+    await tester.pumpAndSettle();
+    expect(reportCalls, 1);
+    pendingReport.complete(PrivateReportSubmission.submitted);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Your report was submitted for private review.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    final reported = find.widgetWithText(
+      OutlinedButton,
+      'Event already reported.',
+    );
+    expect(tester.widget<OutlinedButton>(reported).onPressed, isNull);
     await tester.tap(find.byTooltip('Close event details'));
     await tester.pumpAndSettle();
     expect(find.byType(EventDetailsModal), findsNothing);
   });
+
+  for (final status in [
+    PrivateReportStatus.alreadyReported,
+    PrivateReportStatus.ineligible,
+    PrivateReportStatus.eligible,
+  ]) {
+    testWidgets('handles report status and stale eligibility: $status', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 1280));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final event = KaisaEvent.fromJson({
+        'id': 'event-1',
+        'title': 'Community cleanup',
+        'starts_at': '2027-02-01T01:00:00Z',
+        'ends_at': '2027-02-01T03:00:00Z',
+        'capacity': 30,
+        'registered_count': 0,
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EventDetailsModal(
+            title: event.title,
+            coverAsset: null,
+            event: event,
+            info: const {},
+            feedback: null,
+            loading: false,
+            error: null,
+            retry: () {},
+            registrationLabel: 'Register',
+            register: null,
+            loadReportStatus: (_) async => status,
+            submitReport: (_, _, _) async =>
+                PrivateReportSubmission.alreadyReported,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      if (status == PrivateReportStatus.alreadyReported) {
+        final button = find.widgetWithText(
+          OutlinedButton,
+          'Event already reported.',
+        );
+        expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+      } else if (status == PrivateReportStatus.ineligible) {
+        final button = find.widgetWithText(
+          OutlinedButton,
+          'Submit private report',
+        );
+        expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+        expect(
+          find.textContaining('Tier 2 verification is required'),
+          findsOneWidget,
+        );
+      } else {
+        await tester.tap(find.text('Submit private report'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Report category'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Other').last);
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextField),
+          'The resident reported this on another device.',
+        );
+        await tester.tap(find.text('File private report'));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Event already reported.'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('File private report'), findsNothing);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        final button = find.widgetWithText(
+          OutlinedButton,
+          'Event already reported.',
+        );
+        expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+      }
+    });
+  }
 
   testWidgets('organization name and icon stay legible in dark mode', (
     tester,

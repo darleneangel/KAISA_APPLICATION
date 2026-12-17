@@ -39,6 +39,7 @@ class ModerationReport {
   String get category => moderationText(data['report_category']);
   String get explanation => moderationText(data['explanation']);
   String get reportedAt => moderationDate(data['reported_at']);
+  bool get historicalDuplicate => data['historical_duplicate'] == true;
   bool get closed => status == 'resolved' || status == 'dismissed';
 }
 
