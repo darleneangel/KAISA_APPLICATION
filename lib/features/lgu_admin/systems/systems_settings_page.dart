@@ -1,214 +1,565 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import '../shared/lgu_settings_layout.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-// KAISA IT Superadmin — least-privilege System Settings.
-// Preview-only: nothing here changes Supabase, project configuration,
-// authentication, actual notifications, or resident-facing maintenance notices.
-const _deep = Color(0xFF103F2D);
-const _green = Color(0xFF247951);
-const _paper = Color(0xFFF7F9F7);
-const _muted = Color(0xFF718075);
-const _line = Color(0xFFE2EBE4);
-const _mint = Color(0xFFEAF4ED);
-const _yellow = Color(0xFFFFCF4A);
+import 'systems_settings_service.dart';
 
-enum _Section { general, notifications, maintenance, security }
+const _bgSurface = Color(0xFFF8FAF4);
+const _cardSurface = Color(0xFFFFFFFF);
+const _surfaceLow = Color(0xFFF2F4EF);
+const _primaryForest = Color(0xFF003418);
+const _successContainer = Color(0xFFDCFCE7);
+const _onSuccessContainer = Color(0xFF14532D);
+const _warningContainer = Color(0xFFFEF3C7);
+const _onWarningContainer = Color(0xFF78350F);
+const _ink = Color(0xFF191C19);
+const _muted = Color(0xFF414941);
+const _border = Color(0xFFD5DBD4);
+const _danger = Color(0xFFBA1A1A);
 
+/// Systems Administration Settings redesigned from Stitch:
+/// - `KAISA LGU — Systems Administration Settings (Desktop)`
+/// - `KAISA LGU — Edit Administrator Profile Modal (Desktop)`
+/// - `KAISA LGU — Restore Default Preferences Confirmation Modal (Desktop)`
 class SystemSettingsPage extends StatefulWidget {
-  const SystemSettingsPage({super.key, this.unified = false});
+  const SystemSettingsPage({super.key, this.unified = false, this.service});
+
   final bool unified;
+  final SystemsSettingsService? service;
 
   @override
   State<SystemSettingsPage> createState() => _SystemSettingsPageState();
 }
 
 class _SystemSettingsPageState extends State<SystemSettingsPage> {
-  _Section _section = _Section.general;
-  bool _securityAlerts = true;
-  bool _serviceAlerts = true;
-  bool _backupAlerts = true;
-  bool _maintenanceDraftEnabled = false;
-  DateTime? _maintenanceDate;
-  TimeOfDay? _maintenanceTime;
-  final _maintenanceMessage = TextEditingController(
-    text: 'KAISA may be temporarily unavailable during scheduled maintenance.',
-  );
-  late Map<String, String> _saved;
+  late final SystemsSettingsService _service;
+  SupabaseClient get _client => Supabase.instance.client;
+
+  SystemsAdminSettingsOverview? _overview;
+  bool _loading = true;
+  bool _failed = false;
+  String? _errorMessage;
+  bool _savingName = false;
+  bool _sendingReset = false;
+  bool _resetQueued = false;
+  bool _restoringDefaults = false;
+  bool _savedBadgeVisible = false;
+  final Set<String> _savingKeys = <String>{};
+
+  RealtimeChannel? _realtimeChannel;
+  StreamSubscription<AuthState>? _authSubscription;
+  Timer? _savedBadgeTimer;
+  int _loadToken = 0;
 
   @override
   void initState() {
     super.initState();
-    _saved = _snapshot();
+    _service = widget.service ?? SystemsSettingsService(_client);
+    unawaited(_load());
+    if (widget.service == null) {
+      _subscribeRealtime();
+      _authSubscription = _client.auth.onAuthStateChange.listen((event) {
+        if (!mounted) return;
+        if (event.event == AuthChangeEvent.userUpdated ||
+            event.event == AuthChangeEvent.signedIn ||
+            event.event == AuthChangeEvent.tokenRefreshed) {
+          unawaited(_load(background: true));
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
-    _maintenanceMessage.dispose();
+    _savedBadgeTimer?.cancel();
+    _authSubscription?.cancel();
+    final channel = _realtimeChannel;
+    if (channel != null) unawaited(_client.removeChannel(channel));
     super.dispose();
   }
 
-  Map<String, String> _snapshot() => {
-    'security': _securityAlerts.toString(),
-    'service': _serviceAlerts.toString(),
-    'backup': _backupAlerts.toString(),
-    'maintenance': _maintenanceDraftEnabled.toString(),
-    'date': _maintenanceDate?.toIso8601String() ?? '',
-    'time': _maintenanceTime == null
-        ? ''
-        : '${_maintenanceTime!.hour}:${_maintenanceTime!.minute}',
-    'message': _maintenanceMessage.text,
-  };
-
-  bool get _dirty {
-    final now = _snapshot();
-    return now.keys.any((key) => now[key] != _saved[key]);
+  void _subscribeRealtime() {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    final channel = _client.channel('systems-settings:$userId');
+    channel.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'kaisa_systems_admin_settings',
+      filter: PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: 'user_id',
+        value: userId,
+      ),
+      callback: (_) {
+        if (mounted) unawaited(_load(background: true));
+      },
+    );
+    _realtimeChannel = channel.subscribe();
   }
 
-  void _saveDraft() {
-    if (_maintenanceDraftEnabled &&
-        (_maintenanceDate == null ||
-            _maintenanceTime == null ||
-            _maintenanceMessage.text.trim().isEmpty)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Choose a date and time and enter a maintenance message.',
-          ),
+  Future<void> _load({bool background = false}) async {
+    final token = ++_loadToken;
+    if (!background) {
+      setState(() {
+        _loading = true;
+        _failed = false;
+        _errorMessage = null;
+      });
+    }
+    try {
+      final overview = await _service.loadOverview();
+      if (!mounted || token != _loadToken) return;
+      setState(() {
+        _overview = overview;
+        _loading = false;
+        _failed = false;
+        _errorMessage = null;
+      });
+    } catch (error) {
+      if (!mounted || token != _loadToken) return;
+      if (!background || _overview == null) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+          _errorMessage = error is PostgrestException
+              ? error.message
+              : 'Could not load Systems Administration settings from the database.';
+        });
+      }
+    }
+  }
+
+  void _showSavedFeedback(String message) {
+    if (!mounted) return;
+    _savedBadgeTimer?.cancel();
+    setState(() => _savedBadgeVisible = true);
+    _savedBadgeTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _savedBadgeVisible = false);
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: _primaryForest,
+          content: Text(message),
         ),
       );
-      setState(() => _section = _Section.maintenance);
-      return;
-    }
-    setState(() => _saved = _snapshot());
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Preview preferences saved for this page session only.'),
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: _danger,
+          content: Text(message),
+        ),
+      );
+  }
+
+  Future<void> _openEditProfileModal() async {
+    final overview = _overview;
+    if (overview == null || _savingName) return;
+
+    final controller = TextEditingController(text: overview.fullName);
+    String? validationError;
+
+    final nextName = await showDialog<String>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setModalState) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 24,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 512),
+            child: Container(
+              decoration: BoxDecoration(
+                color: _cardSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _border),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x26000000),
+                    blurRadius: 32,
+                    offset: Offset(0, 12),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Header
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 18,
+                    ),
+                    decoration: const BoxDecoration(
+                      border: Border(bottom: BorderSide(color: _border)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Edit Administrator Profile',
+                                style: TextStyle(
+                                  fontFamily: 'Outfit',
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: _ink,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Update your display name. Role and authentication email remain read-only.',
+                                style: TextStyle(fontSize: 12, color: _muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _modalCloseButton(() => Navigator.pop(dialogContext)),
+                      ],
+                    ),
+                  ),
+
+                  // Body
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text.rich(
+                          TextSpan(
+                            text: 'Full name ',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _ink,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: '*',
+                                style: TextStyle(color: _danger),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: controller,
+                          autofocus: true,
+                          maxLength: 80,
+                          textCapitalization: TextCapitalization.words,
+                          onChanged: (_) {
+                            if (validationError != null) {
+                              setModalState(() => validationError = null);
+                            }
+                          },
+                          decoration: InputDecoration(
+                            counterText: '',
+                            errorText: validationError,
+                            isDense: true,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: const BorderSide(color: _border),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text.rich(
+                          TextSpan(
+                            text: 'Email address ',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _ink,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: '(Managed by Authentication)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w400,
+                                  fontSize: 12,
+                                  color: _muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _readOnlyInput(overview.email),
+                        const SizedBox(height: 16),
+                        const Text.rich(
+                          TextSpan(
+                            text: 'Assigned role ',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _ink,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: '(Read-only)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w400,
+                                  fontSize: 12,
+                                  color: _muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _readOnlyInput(overview.roleLabel),
+                      ],
+                    ),
+                  ),
+
+                  // Footer
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 16,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: _surfaceLow,
+                      border: Border(top: BorderSide(color: _border)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: _cardSurface,
+                            foregroundColor: _ink,
+                            side: const BorderSide(color: _border),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Text('Cancel'),
+                        ),
+                        const SizedBox(width: 10),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _primaryForest,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          onPressed: () {
+                            final trimmed = controller.text.trim();
+                            if (trimmed.length < 2 || trimmed.length > 80) {
+                              setModalState(() {
+                                validationError =
+                                    'Enter a full name between 2 and 80 characters.';
+                              });
+                              return;
+                            }
+                            Navigator.pop(dialogContext, trimmed);
+                          },
+                          child: const Text('Save Changes'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
-  }
+    controller.dispose();
+    if (!mounted || nextName == null || nextName == overview.fullName) return;
 
-  void _discard() {
-    setState(() {
-      _securityAlerts = _saved['security'] == 'true';
-      _serviceAlerts = _saved['service'] == 'true';
-      _backupAlerts = _saved['backup'] == 'true';
-      _maintenanceDraftEnabled = _saved['maintenance'] == 'true';
-      final date = _saved['date'] ?? '';
-      _maintenanceDate = date.isEmpty ? null : DateTime.tryParse(date);
-      final time = _saved['time'] ?? '';
-      final parts = time.split(':');
-      _maintenanceTime = parts.length == 2
-          ? TimeOfDay(
-              hour: int.tryParse(parts[0]) ?? 0,
-              minute: int.tryParse(parts[1]) ?? 0,
-            )
-          : null;
-      _maintenanceMessage.text = _saved['message'] ?? '';
-    });
-  }
-
-  String _sectionLabel(_Section section) => switch (section) {
-    _Section.general => 'General',
-    _Section.notifications => 'Notifications',
-    _Section.maintenance => 'Maintenance',
-    _Section.security => 'Security & access',
-  };
-
-  IconData _sectionIcon(_Section section) => switch (section) {
-    _Section.general => Icons.tune_rounded,
-    _Section.notifications => Icons.notifications_none_rounded,
-    _Section.maintenance => Icons.build_outlined,
-    _Section.security => Icons.shield_outlined,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.unified) {
-      return LguSettingsLayout(
-        general: Column(children: [_notice(), _general()]),
-        security: _security(),
-        notifications: _previewSection(_notifications()),
-        maintenance: _previewSection(_maintenance()),
-      );
+    setState(() => _savingName = true);
+    try {
+      final updated = await _service.updateFullName(nextName);
+      if (!mounted) return;
+      setState(() => _overview = updated);
+      _showSavedFeedback('Administrator profile updated.');
+    } on AuthException catch (e) {
+      _showError(e.message);
+    } on PostgrestException catch (e) {
+      _showError(e.message);
+    } catch (_) {
+      _showError('Could not update administrator profile.');
+    } finally {
+      if (mounted) setState(() => _savingName = false);
     }
-    return ColoredBox(
-      color: _paper,
-      child: LayoutBuilder(
-        builder: (context, dimensions) {
-          final compact = dimensions.maxWidth < 650;
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              compact ? 15 : 28,
-              24,
-              compact ? 15 : 28,
-              40,
+  }
+
+  Future<void> _sendPasswordReset() async {
+    final overview = _overview;
+    if (overview == null || overview.email.isEmpty || _sendingReset) return;
+    setState(() => _sendingReset = true);
+    try {
+      final updated = await _service.requestPasswordReset(overview.email);
+      if (!mounted) return;
+      setState(() {
+        _overview = updated;
+        _resetQueued = true;
+      });
+      _showSavedFeedback(
+        'Password reset instructions queued for ${overview.email}.',
+      );
+    } on AuthException catch (e) {
+      _showError(e.message);
+    } catch (_) {
+      _showError('Could not request password reset email.');
+    } finally {
+      if (mounted) setState(() => _sendingReset = false);
+    }
+  }
+
+  Future<void> _togglePreference(String key, bool nextValue) async {
+    final overview = _overview;
+    if (overview == null || _savingKeys.contains(key)) return;
+    final previous = overview;
+
+    setState(() {
+      _savingKeys.add(key);
+      _overview = switch (key) {
+        'security_incident_updates' => overview.copyWith(
+          securityIncidentUpdates: nextValue,
+        ),
+        'account_access_changes' => overview.copyWith(
+          accountAccessChanges: nextValue,
+        ),
+        'role_permission_changes' => overview.copyWith(
+          rolePermissionChanges: nextValue,
+        ),
+        'system_health_alerts' => overview.copyWith(
+          systemHealthAlerts: nextValue,
+        ),
+        _ => overview,
+      };
+    });
+
+    try {
+      final updated = await _service.updatePreference(
+        key: key,
+        value: nextValue,
+      );
+      if (!mounted) return;
+      setState(() => _overview = updated);
+      _showSavedFeedback('Notification preferences saved.');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _overview = previous);
+      _showError('Could not save notification preference.');
+    } finally {
+      if (mounted) setState(() => _savingKeys.remove(key));
+    }
+  }
+
+  Future<void> _openRestoreDefaultsModal() async {
+    final overview = _overview;
+    if (overview == null || _restoringDefaults) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 448),
+          child: Container(
+            decoration: BoxDecoration(
+              color: _cardSurface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _border),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x26000000),
+                  blurRadius: 32,
+                  offset: Offset(0, 12),
+                ),
+              ],
             ),
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1180),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Header
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 18,
+                  ),
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: _border)),
+                  ),
+                  child: Row(
                     children: [
-                      _header(compact),
-                      const SizedBox(height: 17),
-                      _notice(),
-                      const SizedBox(height: 22),
+                      const Expanded(
+                        child: Text(
+                          'Restore Default Preferences?',
+                          style: TextStyle(
+                            fontFamily: 'Outfit',
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: _ink,
+                          ),
+                        ),
+                      ),
+                      _modalCloseButton(
+                        () => Navigator.pop(dialogContext, false),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Body
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Your saved notification preferences in Supabase will be reset to the default Systems Administrator configuration:',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: _ink,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
                       Container(
-                        decoration: _surface(),
-                        padding: EdgeInsets.all(compact ? 16 : 24),
-                        child: Column(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: _surfaceLow,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: _border),
+                        ),
+                        child: const Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  for (final section in _Section.values) ...[
-                                    _tab(section),
-                                    const SizedBox(width: 8),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            const Divider(height: 34, color: _line),
-                            if (_section == _Section.general) _general(),
-                            if (_section == _Section.notifications)
-                              _notifications(),
-                            if (_section == _Section.maintenance)
-                              _maintenance(),
-                            if (_section == _Section.security) _security(),
-                            const SizedBox(height: 22),
-                            const Divider(color: _line),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              alignment: WrapAlignment.end,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                if (_dirty)
-                                  OutlinedButton(
-                                    onPressed: _discard,
-                                    child: const Text('Discard changes'),
-                                  ),
-                                FilledButton.icon(
-                                  onPressed: _dirty ? _saveDraft : null,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: _deep,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.save_outlined,
-                                    size: 17,
-                                  ),
-                                  label: const Text('Save preview'),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            const Text(
-                              'Preview values are temporary. Critical security policies are not configurable from this screen.',
-                              style: TextStyle(fontSize: 11, color: _muted),
+                            _DefaultPrefLine('Security Incident Updates'),
+                            _DefaultPrefLine('Account Access Changes'),
+                            _DefaultPrefLine('Role and Permission Changes'),
+                            _DefaultPrefLine(
+                              'System Health Alerts',
+                              last: true,
                             ),
                           ],
                         ),
@@ -216,458 +567,835 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                     ],
                   ),
                 ),
+
+                // Footer
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: _surfaceLow,
+                    border: Border(top: BorderSide(color: _border)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: _cardSurface,
+                          foregroundColor: _ink,
+                          side: const BorderSide(color: _border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _primaryForest,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        child: const Text('Confirm Restore Defaults'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _restoringDefaults = true);
+    try {
+      final updated = await _service.restoreDefaults();
+      if (!mounted) return;
+      setState(() => _overview = updated);
+      _showSavedFeedback('Default preferences restored in Supabase.');
+    } catch (_) {
+      _showError('Could not restore default preferences.');
+    } finally {
+      if (mounted) setState(() => _restoringDefaults = false);
+    }
+  }
+
+  Widget _modalCloseButton(VoidCallback onTap) => InkWell(
+    borderRadius: BorderRadius.circular(8),
+    onTap: onTap,
+    child: Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: _cardSurface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _border),
+      ),
+      child: const Icon(Icons.close_rounded, size: 18, color: _muted),
+    ),
+  );
+
+  Widget _readOnlyInput(String value) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: _surfaceLow,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: _border),
+    ),
+    child: Text(value, style: const TextStyle(fontSize: 14, color: _muted)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: _bgSurface,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final padding = constraints.maxWidth < 680 ? 16.0 : 24.0;
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(padding),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1280),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Editorial Page Header
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: 16,
+                      runSpacing: 10,
+                      children: [
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'KAISA / GOVERNANCE / PREFERENCES',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.4,
+                                color: _muted,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Systems Administration Settings',
+                              style: TextStyle(
+                                fontFamily: 'Outfit',
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                                color: _ink,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'Manage your administrator profile, account security actions, and persistent notification preferences.',
+                              style: TextStyle(fontSize: 14, color: _muted),
+                            ),
+                          ],
+                        ),
+                        if (_savedBadgeVisible)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _successContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_outline_rounded,
+                                  size: 15,
+                                  color: _onSuccessContainer,
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Preferences saved',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: _onSuccessContainer,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    if (_loading && _overview == null)
+                      Container(
+                        padding: const EdgeInsets.all(48),
+                        decoration: BoxDecoration(
+                          color: _cardSurface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: _border),
+                        ),
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            color: _primaryForest,
+                          ),
+                        ),
+                      )
+                    else if (_failed && _overview == null)
+                      Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: _cardSurface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: _border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _errorMessage ??
+                                  'Unable to load Systems Administration settings.',
+                              style: const TextStyle(color: _ink),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: _load,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (_overview != null)
+                      _buildSettingsContainer(_overview!),
+                  ],
+                ),
               ),
-            ],
+            ),
           );
         },
       ),
     );
   }
 
-  Widget _previewSection(Widget content) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _notice(),
-      content,
-      const SizedBox(height: 16),
-      Wrap(
-        spacing: 12,
+  Widget _buildSettingsContainer(SystemsAdminSettingsOverview overview) {
+    final activeStatus = overview.accountStatus == 'Active';
+    final prefs = overview.preferenceMap;
+    const prefItems = [
+      (
+        key: 'security_incident_updates',
+        title: 'Security Incident Updates',
+        subtitle: 'New incident logs and status transitions',
+      ),
+      (
+        key: 'account_access_changes',
+        title: 'Account Access Changes',
+        subtitle: 'Account suspensions, reactivations, and archival actions',
+      ),
+      (
+        key: 'role_permission_changes',
+        title: 'Role and Permission Changes',
+        subtitle: 'Flagged RBAC inconsistencies and role updates',
+      ),
+      (
+        key: 'system_health_alerts',
+        title: 'System Health Alerts',
+        subtitle: 'Degraded or unavailable service connectivity probes',
+      ),
+    ];
+    const responsibilities = [
+      (
+        label: 'Account Management',
+        icon: Icons.manage_accounts_outlined,
+        route: '/lgu-admin/it/accounts',
+      ),
+      (
+        label: 'Roles & Permissions',
+        icon: Icons.admin_panel_settings_outlined,
+        route: '/lgu-admin/it/roles',
+      ),
+      (
+        label: 'System Health',
+        icon: Icons.monitor_heart_outlined,
+        route: '/lgu-admin/it/system-health',
+      ),
+      (
+        label: 'Security Management',
+        icon: Icons.shield_outlined,
+        route: '/lgu-admin/it/security',
+      ),
+      (
+        label: 'Security & Audit Logs',
+        icon: Icons.history_rounded,
+        route: '/lgu-admin/it/security-logs',
+      ),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: _cardSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FilledButton(
-            onPressed: _dirty ? _saveDraft : null,
-            child: const Text('Save preview'),
-          ),
-          if (_dirty)
-            OutlinedButton(
-              onPressed: _discard,
-              child: const Text('Discard changes'),
+          // Section 1: Administrator Profile
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Administrator Profile',
+                          style: TextStyle(
+                            fontFamily: 'Outfit',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: _ink,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Account identity and read-only role assignment',
+                          style: TextStyle(fontSize: 12, color: _muted),
+                        ),
+                      ],
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _savingName ? null : _openEditProfileModal,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: _cardSurface,
+                        foregroundColor: _ink,
+                        side: const BorderSide(color: _border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      label: Text(_savingName ? 'Saving...' : 'Edit Profile'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: _surfaceLow,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _border),
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      final cols = bounds.maxWidth >= 820
+                          ? 3
+                          : bounds.maxWidth >= 480
+                          ? 2
+                          : 1;
+                      const gap = 20.0;
+                      final itemW = (bounds.maxWidth - gap * (cols - 1)) / cols;
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: 16,
+                        children: [
+                          SizedBox(
+                            width: itemW,
+                            child: _profileField(
+                              'Full name',
+                              overview.fullName,
+                              bold: true,
+                            ),
+                          ),
+                          SizedBox(
+                            width: itemW,
+                            child: _profileField(
+                              'Email address',
+                              overview.email,
+                            ),
+                          ),
+                          SizedBox(
+                            width: itemW,
+                            child: _profileField(
+                              'Administrator ID',
+                              overview.userId,
+                              mono: true,
+                            ),
+                          ),
+                          SizedBox(
+                            width: itemW,
+                            child: _profileField(
+                              'Assigned role (read-only)',
+                              overview.roleLabel,
+                              bold: true,
+                            ),
+                          ),
+                          SizedBox(
+                            width: itemW,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Account status',
+                                  style: TextStyle(fontSize: 12, color: _muted),
+                                ),
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: activeStatus
+                                        ? _successContainer
+                                        : _warningContainer,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    overview.accountStatus,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: activeStatus
+                                          ? _onSuccessContainer
+                                          : _onWarningContainer,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(
+                            width: itemW,
+                            child: _profileField(
+                              'Date registered',
+                              formatSystemsManilaDate(
+                                overview.createdAt,
+                                includeTime: false,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            width: itemW,
+                            child: _profileField(
+                              'Last successful sign-in',
+                              formatSystemsManilaDate(overview.lastSignInAt),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
+          ),
+
+          const Divider(height: 1, color: _border),
+
+          // Section 2: Account Security
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Account Security',
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'Password recovery and personal sign-in audit history',
+                  style: TextStyle(fontSize: 12, color: _muted),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Password recovery',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: _ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Send a verification reset link to ${overview.email}',
+                          style: const TextStyle(fontSize: 12, color: _muted),
+                        ),
+                      ],
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _sendingReset ? null : _sendPasswordReset,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: _cardSurface,
+                        foregroundColor: _ink,
+                        side: const BorderSide(color: _border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      icon: const Icon(Icons.mail_outline_rounded, size: 16),
+                      label: Text(
+                        _sendingReset
+                            ? 'Sending...'
+                            : 'Send Password Reset Email',
+                      ),
+                    ),
+                  ],
+                ),
+                if (_resetQueued) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _successContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Password reset instructions have been queued for ${overview.email}.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: _onSuccessContainer,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Divider(height: 1, color: _border),
+                ),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Recorded account activity',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: _ink,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Inspect your recorded sign-ins and administrative actions',
+                          style: TextStyle(fontSize: 12, color: _muted),
+                        ),
+                      ],
+                    ),
+                    TextButton.icon(
+                      onPressed: () =>
+                          context.go('/lgu-admin/it/security-logs'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: _primaryForest,
+                      ),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                      iconAlignment: IconAlignment.end,
+                      label: const Text(
+                        'View recorded account activity',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const Divider(height: 1, color: _border),
+
+          // Section 3: Notification Preferences
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Notification Preferences',
+                          style: TextStyle(
+                            fontFamily: 'Outfit',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: _ink,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Persisted to your account profile in Supabase. Email or push delivery depends on active notification channels.',
+                          style: TextStyle(fontSize: 12, color: _muted),
+                        ),
+                      ],
+                    ),
+                    OutlinedButton(
+                      onPressed: _restoringDefaults
+                          ? null
+                          : _openRestoreDefaultsModal,
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: _cardSurface,
+                        foregroundColor: _ink,
+                        side: const BorderSide(color: _border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: Text(
+                        _restoringDefaults
+                            ? 'Restoring...'
+                            : 'Restore Defaults',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Material(
+                    color: _cardSurface,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < prefItems.length; i++) ...[
+                          if (i > 0) const Divider(height: 1, color: _border),
+                          CheckboxListTile(
+                            key: ValueKey('sys-pref-${prefItems[i].key}'),
+                            value: prefs[prefItems[i].key] ?? true,
+                            activeColor: _primaryForest,
+                            controlAffinity: ListTileControlAffinity.trailing,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 6,
+                            ),
+                            title: Text(
+                              prefItems[i].title,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: _ink,
+                              ),
+                            ),
+                            subtitle: Text(
+                              prefItems[i].subtitle,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: _muted,
+                              ),
+                            ),
+                            onChanged:
+                                (_savingKeys.contains(prefItems[i].key) ||
+                                    _restoringDefaults)
+                                ? null
+                                : (val) {
+                                    if (val != null) {
+                                      unawaited(
+                                        _togglePreference(
+                                          prefItems[i].key,
+                                          val,
+                                        ),
+                                      );
+                                    }
+                                  },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const Divider(height: 1, color: _border),
+
+          // Section 4: Administrator Responsibilities
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Administrator Responsibilities',
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'Authorized modules within the Systems Administration workspace',
+                  style: TextStyle(fontSize: 12, color: _muted),
+                ),
+                const SizedBox(height: 14),
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final cols = bounds.maxWidth >= 820
+                        ? 3
+                        : bounds.maxWidth >= 480
+                        ? 2
+                        : 1;
+                    const gap = 10.0;
+                    final itemW = (bounds.maxWidth - gap * (cols - 1)) / cols;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        for (final item in responsibilities)
+                          SizedBox(
+                            width: itemW,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () => context.go(item.route),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 11,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _surfaceLow,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: _border),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      item.icon,
+                                      size: 18,
+                                      color: _primaryForest,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        item.label,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: _ink,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
         ],
       ),
-    ],
-  );
+    );
+  }
 
-  Widget _header(bool compact) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.all(compact ? 22 : 30),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF092D23), _deep, Color(0xFF257A54)],
-      ),
-      borderRadius: BorderRadius.circular(23),
-    ),
-    child: Column(
+  Widget _profileField(
+    String label,
+    String value, {
+    bool bold = false,
+    bool mono = false,
+  }) {
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'KAISA  /  IT ADMINISTRATION',
+        Text(label, style: const TextStyle(fontSize: 12, color: _muted)),
+        const SizedBox(height: 4),
+        SelectableText(
+          value,
           style: TextStyle(
-            color: _yellow,
-            fontSize: 10,
-            letterSpacing: 1.8,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'System Settings',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: compact ? 26 : 32,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 7),
-        const Text(
-          'Essential operational preferences with least-privilege access.',
-          style: TextStyle(color: Color(0xFFDFEDE3), fontSize: 13),
-        ),
-      ],
-    ),
-  );
-
-  Widget _notice() => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF6DB),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: const Row(
-      children: [
-        Icon(Icons.info_outline_rounded, color: Color(0xFF92650D)),
-        SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            'DEVELOPMENT PREVIEW — Changes stay on this screen only. No Supabase configuration, actual alerts, or public maintenance announcements are changed.',
-            style: TextStyle(
-              color: Color(0xFF73550E),
-              fontSize: 12,
-              height: 1.45,
-            ),
+            fontFamily: mono ? 'monospace' : null,
+            fontSize: mono ? 12 : 14,
+            fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+            color: _ink,
           ),
         ),
       ],
-    ),
-  );
+    );
+  }
+}
 
-  Widget _tab(_Section section) {
-    final selected = _section == section;
-    return InkWell(
-      onTap: () => setState(() => _section = section),
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: selected ? _mint : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: selected ? _green : _line),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              _sectionIcon(section),
-              size: 17,
-              color: selected ? _deep : _muted,
-            ),
-            const SizedBox(width: 7),
-            Text(
-              _sectionLabel(section),
-              style: TextStyle(
-                fontSize: 12,
-                color: selected ? _deep : _muted,
-                fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-              ),
+class _DefaultPrefLine extends StatelessWidget {
+  const _DefaultPrefLine(this.label, {this.last = false});
+
+  final String label;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : 6),
+      child: Text.rich(
+        TextSpan(
+          text: '$label: ',
+          style: const TextStyle(fontSize: 12, color: _ink),
+          children: const [
+            TextSpan(
+              text: 'Enabled',
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ],
         ),
       ),
     );
   }
-
-  ColorScheme get _sectionColors => Theme.of(context).colorScheme;
-
-  Widget _intro(String title, String description) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        title,
-        style: TextStyle(
-          fontSize: 19,
-          color: _sectionColors.onSurface,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      const SizedBox(height: 5),
-      Text(
-        description,
-        style: TextStyle(color: _sectionColors.onSurfaceVariant, fontSize: 12),
-      ),
-      const SizedBox(height: 20),
-    ],
-  );
-
-  Widget _general() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _intro(
-        'General information',
-        'Read-only deployment details. Change these through authorized releases.',
-      ),
-      _info('Application', 'KAISA'),
-      _info('Purpose', 'Community engagement and organization management'),
-      _info('System owner after deployment', 'Cavite City LGU IT Department'),
-      _info(
-        'Infrastructure',
-        'Supabase — managed by authorized LGU technical personnel',
-      ),
-      _info(
-        'Deployment environment',
-        'Use your deployment configuration as the source of truth',
-      ),
-    ],
-  );
-
-  Widget _notifications() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _intro(
-        'Administrator notifications',
-        'Choose which non-mandatory operational alert categories appear in your personal preview.',
-      ),
-      _toggle(
-        'Security event alerts',
-        'Suspicious logins, privileged changes, and security incidents.',
-        _securityAlerts,
-        (v) => setState(() => _securityAlerts = v),
-      ),
-      _toggle(
-        'Service health alerts',
-        'System outages, API errors, and degraded service.',
-        _serviceAlerts,
-        (v) => setState(() => _serviceAlerts = v),
-      ),
-      _toggle(
-        'Backup failure alerts',
-        'Missing or failed backup jobs and recovery test failures.',
-        _backupAlerts,
-        (v) => setState(() => _backupAlerts = v),
-      ),
-      const SizedBox(height: 10),
-      Text(
-        'Mandatory incident escalation and official security notices must remain enforced by backend policy; these switches cannot disable them.',
-        style: TextStyle(
-          fontSize: 11,
-          color: _sectionColors.onSurfaceVariant,
-          height: 1.5,
-        ),
-      ),
-    ],
-  );
-
-  Widget _maintenance() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _intro(
-        'Maintenance planning',
-        'Prepare an internal maintenance notice draft. Publishing requires an authorized workflow.',
-      ),
-      _toggle(
-        'Prepare maintenance notice',
-        'Enable a local draft; this does not put KAISA into maintenance mode.',
-        _maintenanceDraftEnabled,
-        (v) => setState(() => _maintenanceDraftEnabled = v),
-      ),
-      if (_maintenanceDraftEnabled) ...[
-        const SizedBox(height: 14),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () async {
-                final date = await showDatePicker(
-                  context: context,
-                  initialDate: _maintenanceDate ?? DateTime.now(),
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime.now().add(const Duration(days: 365)),
-                );
-                if (date != null && mounted) {
-                  setState(() => _maintenanceDate = date);
-                }
-              },
-              icon: const Icon(Icons.event_outlined),
-              label: Text(
-                _maintenanceDate == null
-                    ? 'Choose date'
-                    : '${_maintenanceDate!.year}-${_maintenanceDate!.month.toString().padLeft(2, '0')}-${_maintenanceDate!.day.toString().padLeft(2, '0')}',
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () async {
-                final selected = await showTimePicker(
-                  context: context,
-                  initialTime:
-                      _maintenanceTime ?? const TimeOfDay(hour: 22, minute: 0),
-                );
-                if (selected != null && mounted) {
-                  setState(() => _maintenanceTime = selected);
-                }
-              },
-              icon: const Icon(Icons.schedule_outlined),
-              label: Text(_maintenanceTime?.format(context) ?? 'Choose time'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 15),
-        TextField(
-          controller: _maintenanceMessage,
-          onChanged: (_) => setState(() {}),
-          maxLines: 3,
-          maxLength: 280,
-          decoration: const InputDecoration(
-            labelText: 'Draft notice',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            color: _sectionColors.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'INTERNAL PREVIEW · NOT PUBLISHED',
-                style: TextStyle(
-                  color: _sectionColors.onSurface,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                _maintenanceMessage.text,
-                style: TextStyle(color: _sectionColors.onSurface, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ],
-  );
-
-  Widget _security() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _intro(
-        'Security & access',
-        'Security safeguards are managed by authorized technical personnel, not editable UI toggles.',
-      ),
-      _info(
-        'Five-minute IT admin inactivity logout',
-        'Enforced by the existing LGU administrator session guard',
-      ),
-      _info(
-        'Administrator roles',
-        'Server-side authorization required; role requests belong in Roles & Permissions',
-      ),
-      _info(
-        'Multi-factor authentication',
-        'Configure and enforce via approved authentication policies',
-      ),
-      _info(
-        'Audit logging',
-        'Must not be disabled by an application administrator',
-      ),
-      _info(
-        'Database keys, RLS, backups',
-        'Managed through restricted LGU Supabase infrastructure access',
-      ),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _sectionColors.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.lock_outline_rounded, color: _sectionColors.primary),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Least privilege: administrators can view operational guidance here but cannot weaken infrastructure safeguards.',
-                style: TextStyle(
-                  color: _sectionColors.onSurface,
-                  fontSize: 12,
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ],
-  );
-
-  Widget _info(String title, String description) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 15),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          Icons.lock_outline_rounded,
-          size: 18,
-          color: _sectionColors.primary,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: _sectionColors.onSurface,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                description,
-                style: TextStyle(
-                  color: _sectionColors.onSurfaceVariant,
-                  fontSize: 12,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _toggle(
-    String title,
-    String description,
-    bool value,
-    ValueChanged<bool> changed,
-  ) => Column(
-    children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: _sectionColors.onSurface,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      color: _sectionColors.onSurfaceVariant,
-                      fontSize: 11,
-                      height: 1.45,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Switch(
-              value: value,
-              onChanged: changed,
-              activeThumbColor: _sectionColors.primary,
-            ),
-          ],
-        ),
-      ),
-      Divider(color: _sectionColors.outlineVariant),
-    ],
-  );
-
-  BoxDecoration _surface() => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(20),
-    border: Border.all(color: _line),
-    boxShadow: const [
-      BoxShadow(color: Color(0x0A00492C), blurRadius: 22, offset: Offset(0, 7)),
-    ],
-  );
 }

@@ -18,6 +18,7 @@ import '../../features/lgu_admin/operations/participation_monitoring_page.dart';
 import '../../features/lgu_admin/operations/official_announcements_page.dart';
 
 import '../../features/lgu_admin/systems/systems_settings_page.dart';
+import '../../features/lgu_admin/systems/system_health_page.dart';
 import '../../features/lgu_admin/systems/account_management_page.dart';
 import '../../features/lgu_admin/systems/roles_permissions_page.dart';
 import '../../features/lgu_admin/systems/security_logs_page.dart';
@@ -483,16 +484,15 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/it/system-health',
-          builder: (context, state) => const LguPlannedModulePage(
-            title: 'System Health',
-            description:
-                'A live authorized data source is required for this module.',
-          ),
+          builder: (context, state) => const SystemHealthPage(),
         ),
 
         GoRoute(
           path: '/lgu-admin/it/system-settings',
-          redirect: (_, _) => '/lgu-admin/settings',
+          builder: (context, state) => SystemSettingsPage(
+            key: ValueKey(Supabase.instance.client.auth.currentUser?.id),
+            unified: true,
+          ),
         ),
 
         // Community Affairs workspace
