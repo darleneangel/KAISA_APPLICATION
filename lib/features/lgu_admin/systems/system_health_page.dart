@@ -16,13 +16,14 @@ class SystemHealthPage extends StatefulWidget {
 
 class _SystemHealthPageState extends State<SystemHealthPage> {
   static const _cooldown = Duration(seconds: 15);
-  static const _historyLimit = 40;
+
   final _latest = <HealthService, HealthReading>{};
   final _successes = <HealthService, HealthReading>{};
   final _running = <HealthService>{};
   final _history = <HealthReading>[];
   final _revision = ValueNotifier(0);
   late final HealthProbe _probe;
+  SystemsHealthSession? _sharedReadings;
   StreamSubscription<AuthState>? _auth;
   Timer? _cooldownTimer;
   String? _owner;
@@ -32,7 +33,12 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
 
   bool get _busy => _running.isNotEmpty;
   bool get _canRun => !_busy && _cooldownTimer == null;
-  DateTime? get _lastCheck => _history.firstOrNull?.checkedAt;
+  DateTime? get _lastCheck => _latest.values.fold<DateTime?>(
+    null,
+    (latest, reading) => latest == null || reading.checkedAt.isAfter(latest)
+        ? reading.checkedAt
+        : latest,
+  );
 
   @override
   void initState() {
@@ -43,6 +49,11 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     } else {
       final client = Supabase.instance.client;
       _probe = HealthProbe.supabase(client);
+      final shared = SystemsHealthSession.forClient(client);
+      _sharedReadings = shared;
+      shared.addListener(_syncSharedReadings);
+      _latest.addAll(shared.latest);
+      _successes.addAll(shared.successes);
       _owner = client.auth.currentUser?.id;
       _auth = client.auth.onAuthStateChange.listen((event) {
         final owner = event.session?.user.id;
@@ -61,6 +72,18 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     }
   }
 
+  void _syncSharedReadings() {
+    final shared = _sharedReadings!;
+    _update(() {
+      _latest
+        ..clear()
+        ..addAll(shared.latest);
+      _successes
+        ..clear()
+        ..addAll(shared.successes);
+    });
+  }
+
   void _update(VoidCallback change) {
     setState(change);
     _revision.value++;
@@ -69,6 +92,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   @override
   void dispose() {
     _auth?.cancel();
+    _sharedReadings?.removeListener(_syncSharedReadings);
     _cooldownTimer?.cancel();
     _revision.dispose();
     super.dispose();
@@ -77,16 +101,26 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   Future<void> _run(Iterable<HealthService> services) async {
     if (!_canRun) return;
     final generation = _generation;
+    final shared = _sharedReadings;
+    final owner = _owner;
+    final sharedGeneration = shared?.generation;
     _update(() => _running.addAll(services));
     await Future.wait(
       services.map((service) async {
         final reading = await _probe.run(service);
+        if (shared != null &&
+            sharedGeneration != null &&
+            reading.status != HealthStatus.notChecked) {
+          shared.record(owner, sharedGeneration, reading);
+          return;
+        }
         if (!mounted || generation != _generation) return;
         _update(() {
           _latest[service] = reading;
           if (reading.succeeded) _successes[service] = reading;
           _history.insert(0, reading);
-          if (_history.length > _historyLimit) _history.removeLast();
+          if (_history.length > SystemsHealthSession.historyLimit)
+            _history.removeLast();
         });
       }),
     );
@@ -251,7 +285,8 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     final cutoff = _historyRange == null
         ? null
         : DateTime.now().subtract(_historyRange!);
-    final rows = _history
+    final history = _sharedReadings?.history ?? _history;
+    final rows = history
         .where(
           (reading) =>
               (_historyService == null || _historyService == reading.service) &&
@@ -263,7 +298,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
         _summary(
           context,
           'System check history',
-          'Results from this visit. History clears when you leave this page.',
+          'Last 40 checks from this signed-in app session.',
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -315,7 +350,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Center(
               child: Text(
-                _history.isEmpty
+                history.isEmpty
                     ? 'Run health checks to record your first results.'
                     : 'No checks match these filters.',
               ),

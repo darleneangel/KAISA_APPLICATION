@@ -167,227 +167,15 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
     final overview = _overview;
     if (overview == null || _savingName) return;
 
-    final controller = TextEditingController(text: overview.fullName);
-    String? validationError;
-
     final nextName = await showDialog<String>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.45),
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setModalState) => Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 24,
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 512),
-            child: Container(
-              decoration: BoxDecoration(
-                color: _cardSurface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _border),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x26000000),
-                    blurRadius: 32,
-                    offset: Offset(0, 12),
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Header
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 18,
-                    ),
-                    decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: _border)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Edit Administrator Profile',
-                                style: TextStyle(
-                                  fontFamily: 'Outfit',
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: _ink,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Update your display name. Role and authentication email remain read-only.',
-                                style: TextStyle(fontSize: 12, color: _muted),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _modalCloseButton(() => Navigator.pop(dialogContext)),
-                      ],
-                    ),
-                  ),
-
-                  // Body
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text.rich(
-                          TextSpan(
-                            text: 'Full name ',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: _ink,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: '*',
-                                style: TextStyle(color: _danger),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: controller,
-                          autofocus: true,
-                          maxLength: 80,
-                          textCapitalization: TextCapitalization.words,
-                          onChanged: (_) {
-                            if (validationError != null) {
-                              setModalState(() => validationError = null);
-                            }
-                          },
-                          decoration: InputDecoration(
-                            counterText: '',
-                            errorText: validationError,
-                            isDense: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: _border),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text.rich(
-                          TextSpan(
-                            text: 'Email address ',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: _ink,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: '(Managed by Authentication)',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w400,
-                                  fontSize: 12,
-                                  color: _muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        _readOnlyInput(overview.email),
-                        const SizedBox(height: 16),
-                        const Text.rich(
-                          TextSpan(
-                            text: 'Assigned role ',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: _ink,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: '(Read-only)',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w400,
-                                  fontSize: 12,
-                                  color: _muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        _readOnlyInput(overview.roleLabel),
-                      ],
-                    ),
-                  ),
-
-                  // Footer
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 16,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: _surfaceLow,
-                      border: Border(top: BorderSide(color: _border)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        OutlinedButton(
-                          onPressed: () => Navigator.pop(dialogContext),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: _cardSurface,
-                            foregroundColor: _ink,
-                            side: const BorderSide(color: _border),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: const Text('Cancel'),
-                        ),
-                        const SizedBox(width: 10),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: _primaryForest,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          onPressed: () {
-                            final trimmed = controller.text.trim();
-                            if (trimmed.length < 2 || trimmed.length > 80) {
-                              setModalState(() {
-                                validationError =
-                                    'Enter a full name between 2 and 80 characters.';
-                              });
-                              return;
-                            }
-                            Navigator.pop(dialogContext, trimmed);
-                          },
-                          child: const Text('Save Changes'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      builder: (dialogContext) => _EditProfileDialog(
+        initialName: overview.fullName,
+        email: overview.email,
+        roleLabel: overview.roleLabel,
       ),
     );
-    controller.dispose();
     if (!mounted || nextName == null || nextName == overview.fullName) return;
 
     setState(() => _savingName = true);
@@ -578,8 +366,10 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                     color: _surfaceLow,
                     border: Border(top: BorderSide(color: _border)),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 10,
+                    runSpacing: 8,
                     children: [
                       OutlinedButton(
                         onPressed: () => Navigator.pop(dialogContext, false),
@@ -593,7 +383,6 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                         ),
                         child: const Text('Cancel'),
                       ),
-                      const SizedBox(width: 10),
                       FilledButton(
                         style: FilledButton.styleFrom(
                           backgroundColor: _primaryForest,
@@ -641,17 +430,6 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
       ),
       child: const Icon(Icons.close_rounded, size: 18, color: _muted),
     ),
-  );
-
-  Widget _readOnlyInput(String value) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    decoration: BoxDecoration(
-      color: _surfaceLow,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: _border),
-    ),
-    child: Text(value, style: const TextStyle(fontSize: 14, color: _muted)),
   );
 
   @override
@@ -1370,6 +1148,274 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _EditProfileDialog extends StatefulWidget {
+  const _EditProfileDialog({
+    required this.initialName,
+    required this.email,
+    required this.roleLabel,
+  });
+
+  final String initialName;
+  final String email;
+  final String roleLabel;
+
+  @override
+  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends State<_EditProfileDialog> {
+  late final TextEditingController _controller;
+  String? _validationError;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _readOnlyField(String value) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: _surfaceLow,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: _border),
+    ),
+    child: Text(value, style: const TextStyle(fontSize: 14, color: _muted)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 512),
+        child: Container(
+          decoration: BoxDecoration(
+            color: _cardSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _border),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x26000000),
+                blurRadius: 32,
+                offset: Offset(0, 12),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 18,
+                ),
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: _border)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Edit Administrator Profile',
+                            style: TextStyle(
+                              fontFamily: 'Outfit',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: _ink,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Update your display name. Role and authentication email remain read-only.',
+                            style: TextStyle(fontSize: 12, color: _muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: _cardSurface,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: _border),
+                        ),
+                        child: const Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: _muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text.rich(
+                      TextSpan(
+                        text: 'Full name ',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: _ink,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: '*',
+                            style: TextStyle(color: _danger),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _controller,
+                      autofocus: true,
+                      maxLength: 80,
+                      textCapitalization: TextCapitalization.words,
+                      onChanged: (_) {
+                        if (_validationError != null) {
+                          setState(() => _validationError = null);
+                        }
+                      },
+                      decoration: InputDecoration(
+                        counterText: '',
+                        errorText: _validationError,
+                        isDense: true,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: _border),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text.rich(
+                      TextSpan(
+                        text: 'Email address ',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: _ink,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: '(Managed by Authentication)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w400,
+                              fontSize: 12,
+                              color: _muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _readOnlyField(widget.email),
+                    const SizedBox(height: 16),
+                    const Text.rich(
+                      TextSpan(
+                        text: 'Assigned role ',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: _ink,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: '(Read-only)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w400,
+                              fontSize: 12,
+                              color: _muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _readOnlyField(widget.roleLabel),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
+                decoration: const BoxDecoration(
+                  color: _surfaceLow,
+                  border: Border(top: BorderSide(color: _border)),
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: _cardSurface,
+                        foregroundColor: _ink,
+                        side: const BorderSide(color: _border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _primaryForest,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () {
+                        final trimmed = _controller.text.trim();
+                        if (trimmed.length < 2 || trimmed.length > 80) {
+                          setState(() {
+                            _validationError =
+                                'Enter a full name between 2 and 80 characters.';
+                          });
+                          return;
+                        }
+                        Navigator.pop(context, trimmed);
+                      },
+                      child: const Text('Save Changes'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

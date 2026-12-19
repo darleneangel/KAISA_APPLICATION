@@ -6,8 +6,24 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/database_reconciler.dart';
 import 'account_management_dialogs.dart';
 
+const systemsAccountRoles = {
+  'systems': 'Systems Administrator',
+  'community': 'Community Affairs Administrator',
+  'operations': 'Operations Administrator',
+  'organization_admin': 'Organization Admin',
+  'organization_officer': 'Organization Officer',
+  'resident': 'Resident',
+  'other': 'Other account',
+};
+
 class AccountManagementPage extends StatefulWidget {
-  const AccountManagementPage({super.key, this.loadDirectory});
+  const AccountManagementPage({
+    super.key,
+    this.loadDirectory,
+    this.initialStatus,
+  });
+
+  final String? initialStatus;
 
   // Allows a deterministic widget test without a real Supabase session.
   final Future<Map<String, dynamic>> Function(Map<String, dynamic>)?
@@ -19,15 +35,6 @@ class AccountManagementPage extends StatefulWidget {
 
 class _AccountManagementPageState extends State<AccountManagementPage> {
   static const _pageSize = 20;
-  static const _roles = {
-    'systems': 'Systems Administrator',
-    'community': 'Community Affairs Administrator',
-    'operations': 'Operations Administrator',
-    'organization_admin': 'Organization Admin',
-    'organization_officer': 'Organization Officer',
-    'resident': 'Resident',
-    'other': 'Other account',
-  };
   static const _statuses = {
     'enabled': 'Active',
     'suspended': 'Suspended',
@@ -48,6 +55,9 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
   @override
   void initState() {
     super.initState();
+    if (_statuses.containsKey(widget.initialStatus)) {
+      _status = widget.initialStatus;
+    }
     if (widget.loadDirectory == null) {
       _reconciler = DatabaseReconciler(
         client: Supabase.instance.client,
@@ -141,7 +151,8 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
     unawaited(_load());
   }
 
-  String _roleLabel(Map row) => _roles[row['role']] ?? 'Other account';
+  String _roleLabel(Map row) =>
+      systemsAccountRoles[row['role']] ?? 'Other account';
 
   Future<void> _accountAction(String action, Map<String, dynamic> row) async {
     final live = widget.loadDirectory == null;
@@ -271,7 +282,13 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
     final filters = [
       SizedBox(
         width: 166,
-        child: _filter(context, 'All roles', _role, _roles, (v) => _role = v),
+        child: _filter(
+          context,
+          'All roles',
+          _role,
+          systemsAccountRoles,
+          (v) => _role = v,
+        ),
       ),
       SizedBox(
         width: 128,

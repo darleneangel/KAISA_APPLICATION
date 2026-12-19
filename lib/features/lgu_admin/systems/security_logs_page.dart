@@ -64,6 +64,7 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
   int _page = 0;
   int _request = 0;
   String _source = '';
+  Set<String> _generalSources = {'auth', 'staff', 'accounts'};
   String _actionFilter = '';
   String _search = '';
   bool _loading = true;
@@ -79,7 +80,7 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
         client: Supabase.instance.client,
         tables: const {},
         refresh: () async {
-          if (!_loading && !_exporting && _source == 'incidents') await _load();
+          if (!_loading && !_exporting) await _load();
         },
         visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
       );
@@ -110,7 +111,8 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
       'p_limit': limit,
       'p_offset': offset,
     };
-    final incidents = _source == 'incidents';
+    final incidents =
+        _source == 'incidents' && !_generalSources.contains('incidents');
     if (incidents) params.remove('p_source');
     final loader = widget.loadLogs;
     final client = loader == null ? Supabase.instance.client : null;
@@ -145,11 +147,11 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
       _data = null;
     });
     try {
-      final data = await _fetchPage(
-        limit: _pageSize,
-        offset: _page * _pageSize,
-      );
-      if (!mounted || request != _request) return;
+      final action = _actionFilter;
+      final data = action.isEmpty
+          ? await _fetchPage(limit: _pageSize, offset: _page * _pageSize)
+          : await _loadActionPage(action, request);
+      if (!mounted || request != _request || data == null) return;
       final total = (data['total'] as num).toInt();
       if (_page > 0 && _page * _pageSize >= total) {
         _page = total == 0 ? 0 : (total - 1) ~/ _pageSize;
@@ -158,6 +160,11 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
       }
       setState(() {
         _data = data;
+        if (_source != 'incidents') {
+          _generalSources = (data['summary'] as Map).keys
+              .whereType<String>()
+              .toSet();
+        }
         _loading = false;
       });
     } catch (error) {
@@ -173,6 +180,37 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
             : 'Unable to load security logs. Check your Systems access and connection.';
       });
     }
+  }
+
+  Future<Map<String, dynamic>?> _loadActionPage(
+    String action,
+    int request,
+  ) async {
+    const batch = 50;
+    final records = <Map<String, dynamic>>[];
+    final actions = <String>{};
+    final first = await _fetchPage(limit: batch, offset: 0);
+    var data = first;
+    var offset = 0;
+    final total = (first['total'] as num).toInt();
+    while (true) {
+      if (!mounted || request != _request) return null;
+      final rows = data['rows'] as List;
+      for (final row in rows.whereType<Map>()) {
+        final label = _actionLabel(row['action']);
+        actions.add(label);
+        if (label == action) records.add(Map<String, dynamic>.from(row));
+      }
+      offset += rows.length;
+      if (rows.isEmpty || offset >= total) break;
+      data = await _fetchPage(limit: batch, offset: offset);
+    }
+    return {
+      ...first,
+      'total': records.length,
+      'rows': records.skip(_page * _pageSize).take(_pageSize).toList(),
+      'actions': actions,
+    };
   }
 
   void _searchNow() {
@@ -332,15 +370,7 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
       if (widget.loadLogs == null) {
         try {
           await Supabase.instance.client.rpc<void>(
-            'kaisa_systems_log_audit_event',
-            params: {
-              'p_source': 'security',
-              'p_action': 'Audit Log Export',
-              'p_subject':
-                  'CSV Export (${_days}d · ${filtered.length} records)',
-              'p_details':
-                  'Exported ${filtered.length} authorized security audit records.',
-            },
+            'kaisa_systems_log_audit_export',
           );
         } catch (_) {
           // Migration may not be deployed yet; export still succeeded.
@@ -821,16 +851,17 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
   @override
   Widget build(BuildContext context) {
     final summary = _data?['summary'] as Map?;
-    final rawRows = (_data?['rows'] as List? ?? [])
+    final rows = (_data?['rows'] as List? ?? [])
         .map((r) => Map<String, dynamic>.from(r as Map))
         .toList();
-    final rows = _applyActionFilter(rawRows);
+
     final total = (_data?['total'] as num?)?.toInt() ?? 0;
     final summaryTotal = (summary?['total'] as num?)?.toInt() ?? total;
-    final availableActions = _availableActions(rawRows);
-    if (!availableActions.contains(_actionFilter)) {
-      _actionFilter = '';
-    }
+    final availableActions = {
+      ..._availableActions(rows),
+      ...(_data?['actions'] as Set<String>? ?? const <String>{}),
+      _actionFilter,
+    }.toList()..sort();
     final totalPages = total == 0 ? 1 : ((total - 1) ~/ _pageSize) + 1;
 
     return ColoredBox(
@@ -1091,39 +1122,42 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
                                       ),
                                     ),
                                   ),
-                                  items: const [
-                                    DropdownMenuItem(
+                                  items: [
+                                    const DropdownMenuItem(
                                       value: '',
                                       child: Text('All sources'),
                                     ),
-                                    DropdownMenuItem(
+                                    const DropdownMenuItem(
                                       value: 'incidents',
                                       child: Text('Security incidents'),
                                     ),
-                                    DropdownMenuItem(
+                                    const DropdownMenuItem(
                                       value: 'auth',
                                       child: Text('Authentication'),
                                     ),
-                                    DropdownMenuItem(
+                                    const DropdownMenuItem(
                                       value: 'accounts',
                                       child: Text('Account Management'),
                                     ),
-                                    DropdownMenuItem(
+                                    const DropdownMenuItem(
                                       value: 'staff',
                                       child: Text('Organization staff'),
                                     ),
-                                    DropdownMenuItem(
-                                      value: 'roles',
-                                      child: Text('Roles & Permissions'),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: 'security',
-                                      child: Text('Security Management'),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: 'settings',
-                                      child: Text('Settings'),
-                                    ),
+                                    if (_generalSources.contains('roles'))
+                                      const DropdownMenuItem(
+                                        value: 'roles',
+                                        child: Text('Roles & Permissions'),
+                                      ),
+                                    if (_generalSources.contains('security'))
+                                      const DropdownMenuItem(
+                                        value: 'security',
+                                        child: Text('Security Management'),
+                                      ),
+                                    if (_generalSources.contains('settings'))
+                                      const DropdownMenuItem(
+                                        value: 'settings',
+                                        child: Text('Settings'),
+                                      ),
                                   ],
                                   onChanged: (v) {
                                     if (v == null) return;
@@ -1167,7 +1201,9 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
                                   ],
                                   onChanged: (v) {
                                     if (v != null) {
-                                      setState(() => _actionFilter = v);
+                                      _actionFilter = v;
+                                      _page = 0;
+                                      unawaited(_load());
                                     }
                                   },
                                 ),

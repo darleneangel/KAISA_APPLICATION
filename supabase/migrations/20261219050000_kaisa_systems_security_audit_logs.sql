@@ -8,7 +8,7 @@ create table if not exists kaisa_systems_private.systems_audit_events (
   id uuid primary key default gen_random_uuid(),
   source text not null check (source in ('auth', 'roles', 'security', 'settings')),
   action text not null check (char_length(btrim(action)) between 1 and 100),
-  actor_id uuid not null references auth.users(id) on delete cascade,
+  actor_id uuid not null,
   subject text not null check (char_length(btrim(subject)) between 1 and 200),
   details text not null check (char_length(btrim(details)) between 1 and 400),
   reason text,
@@ -32,16 +32,9 @@ create index if not exists systems_audit_events_created_idx
 alter table kaisa_systems_private.systems_audit_events enable row level security;
 revoke all on kaisa_systems_private.systems_audit_events from public, anon, authenticated;
 
-create or replace function kaisa_systems_private.log_systems_audit_event(
-  p_source text,
-  p_action text,
-  p_subject text,
-  p_details text,
-  p_reason text default null,
-  p_previous_status text default null,
-  p_new_status text default null,
-  p_session_id uuid default null
-)
+-- The current client only reports that it exported an audit CSV. Keep this
+-- separate from server-authored lifecycle and Auth events.
+create or replace function kaisa_systems_private.log_audit_export()
 returns void
 language plpgsql
 volatile
@@ -49,96 +42,36 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_uid uuid := auth.uid();
+  v_uid uuid := kaisa_systems_private.require_incident_admin();
 begin
-  if v_uid is null or not exists (
-    select 1
-    from auth.users u
-    join auth.sessions s on s.user_id = u.id
-    where u.id = v_uid
-      and s.id::text = auth.jwt()->>'session_id'
-      and (s.not_after is null or s.not_after > now())
-      and u.deleted_at is null
-      and (u.banned_until is null or u.banned_until <= now())
-      and u.raw_app_meta_data->'is_super_admin' = 'true'::jsonb
-      and u.raw_app_meta_data->>'kaisa_lgu_role' = 'lgu_it_admin'
-  ) then
-    raise exception 'Systems administrator access required' using errcode = '42501';
-  end if;
-
-  if p_source is null or p_source not in ('auth', 'roles', 'security', 'settings') then
-    raise exception 'Invalid audit source.' using errcode = '22023';
-  end if;
-
-  if p_action is null or char_length(btrim(p_action)) not between 1 and 100 then
-    raise exception 'Invalid audit action.' using errcode = '22023';
-  end if;
-
-  insert into kaisa_systems_private.systems_audit_events (
-    source,
-    action,
-    actor_id,
-    subject,
-    details,
-    reason,
-    previous_status,
-    new_status,
-    session_id
-  )
-  values (
-    p_source,
-    btrim(p_action),
-    v_uid,
-    left(coalesce(nullif(btrim(p_subject), ''), 'Systems Workspace'), 200),
-    left(coalesce(nullif(btrim(p_details), ''), btrim(p_action)), 400),
-    nullif(left(btrim(coalesce(p_reason, '')), 400), ''),
-    nullif(left(btrim(coalesce(p_previous_status, '')), 120), ''),
-    nullif(left(btrim(coalesce(p_new_status, '')), 120), ''),
-    p_session_id
-  )
-  on conflict do nothing;
+  insert into kaisa_systems_private.systems_audit_events(source, action, actor_id, subject, details)
+  values ('security', 'Audit Log Export', v_uid, 'Security & Audit Logs',
+    'The client reported that it exported a CSV.');
 end;
 $$;
 
-revoke all on function kaisa_systems_private.log_systems_audit_event(text, text, text, text, text, text, text, uuid)
-  from public, anon, authenticated;
+revoke all on function kaisa_systems_private.log_audit_export() from public, anon, authenticated;
+grant execute on function kaisa_systems_private.log_audit_export() to authenticated;
 
-create or replace function public.kaisa_systems_log_audit_event(
-  p_source text,
-  p_action text,
-  p_subject text,
-  p_details text,
-  p_reason text default null
-)
+create or replace function public.kaisa_systems_log_audit_export()
 returns void
 language sql
 volatile
+security invoker
 set search_path = ''
 as $$
-  select kaisa_systems_private.log_systems_audit_event(
-    p_source,
-    p_action,
-    p_subject,
-    p_details,
-    p_reason,
-    null,
-    null,
-    null
-  );
+  select kaisa_systems_private.log_audit_export();
 $$;
 
-revoke all on function public.kaisa_systems_log_audit_event(text, text, text, text, text)
-  from public, anon, authenticated;
-grant execute on function public.kaisa_systems_log_audit_event(text, text, text, text, text)
-  to authenticated;
+revoke all on function public.kaisa_systems_log_audit_export() from public, anon, authenticated;
+grant execute on function public.kaisa_systems_log_audit_export() to authenticated;
 
 create or replace function kaisa_systems_private.security_logs(
   p_days integer default 30,
   p_source text default null,
   p_search text default null,
   p_limit integer default 25,
-  p_offset integer default 0,
-  p_action text default null
+  p_offset integer default 0
 )
 returns jsonb
 language plpgsql
@@ -148,7 +81,6 @@ set search_path = ''
 as $audit$
 declare
   v_search text := lower(btrim(coalesce(p_search, '')));
-  v_action text := lower(btrim(coalesce(p_action, '')));
   v_result jsonb;
 begin
   if auth.uid() is null or not exists (
@@ -167,9 +99,8 @@ begin
   end if;
 
   if p_days is null or p_days not in (7, 30, 90)
-    or (p_source is not null and p_source not in ('auth', 'staff', 'accounts', 'roles', 'security', 'settings'))
+    or (p_source is not null and p_source not in ('auth', 'staff', 'accounts', 'roles', 'security', 'settings', 'incidents'))
     or char_length(v_search) > 100
-    or char_length(v_action) > 100
     or p_limit is null or p_limit not between 1 and 50
     or p_offset is null or p_offset < 0
   then
@@ -262,6 +193,18 @@ begin
       e.new_status
     from kaisa_systems_private.systems_audit_events e
     where e.created_at >= now() - make_interval(days => p_days)
+
+    union all
+
+    select 'incidents', 'incident-' || h.id::text, h.created_at,
+      case when h.previous_status is null then 'Incident created'
+        else 'Incident status changed' end,
+      h.performed_by::text, h.incident_id::text, null::text, i.title,
+      'Status activity recorded in the security incident history.',
+      h.reason, h.previous_status, h.new_status
+    from kaisa_systems_private.security_incident_history h
+    join kaisa_systems_private.security_incidents i on i.id = h.incident_id
+    where h.created_at >= now() - make_interval(days => p_days)
   ),
   enriched as (
     select
@@ -287,7 +230,6 @@ begin
     select *
     from enriched r
     where (p_source is null or r.source = p_source)
-      and (v_action = '' or lower(r.action) = v_action)
       and (
         v_search = ''
         or strpos(lower(r.action), v_search) > 0
@@ -314,7 +256,8 @@ begin
         'accounts', count(*) filter (where source = 'accounts'),
         'security', count(*) filter (where source = 'security'),
         'roles', count(*) filter (where source = 'roles'),
-        'settings', count(*) filter (where source = 'settings')
+        'settings', count(*) filter (where source = 'settings'),
+        'incidents', count(*) filter (where source = 'incidents')
       )
       from records
     ),
@@ -335,8 +278,7 @@ create or replace function public.kaisa_systems_security_logs(
   p_source text default null,
   p_search text default null,
   p_limit integer default 25,
-  p_offset integer default 0,
-  p_action text default null
+  p_offset integer default 0
 )
 returns jsonb
 language sql
@@ -348,14 +290,13 @@ as $$
     p_source,
     p_search,
     p_limit,
-    p_offset,
-    p_action
+    p_offset
   );
 $$;
 
-revoke all on function public.kaisa_systems_security_logs(integer, text, text, integer, integer, text)
+revoke all on function public.kaisa_systems_security_logs(integer, text, text, integer, integer)
   from public, anon, authenticated;
-grant execute on function public.kaisa_systems_security_logs(integer, text, text, integer, integer, text)
+grant execute on function public.kaisa_systems_security_logs(integer, text, text, integer, integer)
   to authenticated;
 
 notify pgrst, 'reload schema';

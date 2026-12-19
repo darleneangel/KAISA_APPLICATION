@@ -49,9 +49,10 @@ void main() {
     await Supabase.initialize(
       url: 'https://kaisa-sys-settings.invalid',
       publishableKey: 'test-key',
-      authOptions: const FlutterAuthClientOptions(
+      authOptions: FlutterAuthClientOptions(
         autoRefreshToken: false,
-        localStorage: EmptyLocalStorage(),
+        localStorage: const EmptyLocalStorage(),
+        pkceAsyncStorage: _TestPkceStorage(),
       ),
       httpClient: MockClient((request) async {
         final seg = request.url.pathSegments.isEmpty
@@ -197,6 +198,7 @@ void main() {
       expect(find.text('Ramon Mendoza'), findsOneWidget);
 
       // Password recovery
+      await tester.ensureVisible(find.text('Send Password Reset Email'));
       await tester.tap(find.text('Send Password Reset Email'));
       await tester.pumpAndSettle();
       expect(recoverCalls, 1);
@@ -227,7 +229,27 @@ void main() {
       await tester.tap(find.text('View recorded account activity'));
       await tester.pumpAndSettle();
       expect(find.text('Security Logs Destination'), findsOneWidget);
+      // The SDK keeps an idle socket briefly after the route unsubscribes.
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+class _TestPkceStorage extends GotrueAsyncStorage {
+  final _values = <String, String>{};
+
+  @override
+  Future<String?> getItem({required String key}) async => _values[key];
+
+  @override
+  Future<void> setItem({required String key, required String value}) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> removeItem({required String key}) async {
+    _values.remove(key);
+  }
 }

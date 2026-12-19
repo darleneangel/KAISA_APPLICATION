@@ -131,4 +131,50 @@ void main() {
     );
     expect(find.text('Audit records'), findsOneWidget);
   });
+  testWidgets(
+    'action filter includes matching records beyond the current audit page',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1250, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final offsets = <int>[];
+      final records = List.generate(
+        52,
+        (i) => {
+          'event_id': 'fixture-$i',
+          'source': 'staff',
+          'action': i == 0 || i == 51 ? 'invitation_created' : 'other_action',
+          'subject': 'Audit subject $i',
+          'created_at': '2026-12-16T01:00:00Z',
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SecurityLogsPage(
+              loadLogs: (params) async {
+                final offset = params['p_offset'] as int;
+                offsets.add(offset);
+                return {
+                  'summary': {'total': records.length, 'staff': records.length},
+                  'total': records.length,
+                  'rows': records
+                      .skip(offset)
+                      .take(params['p_limit'] as int)
+                      .toList(),
+                };
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('act--3')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Invitation Created').last);
+      await tester.pumpAndSettle();
+      expect(offsets, contains(50));
+      expect(find.text('Audit subject 51'), findsOneWidget);
+      expect(find.textContaining('of 2 audit records'), findsOneWidget);
+    },
+  );
 }

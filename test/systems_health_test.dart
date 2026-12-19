@@ -141,6 +141,8 @@ void main() {
                 'expires_in': 3600,
                 'user': user,
               };
+            case '/auth/v1/logout':
+              data = null;
             case '/auth/v1/user':
               calls.add(request);
               data = user;
@@ -167,18 +169,30 @@ void main() {
         password: 'test-password',
       );
       final probe = HealthProbe.supabase(client);
+      final session = SystemsHealthSession.forClient(client);
+      final generation = session.generation;
       for (final service in [
         HealthService.authentication,
         HealthService.database,
         HealthService.storage,
       ]) {
         final reading = await probe.run(service);
+        session.record(uid, generation, reading);
         expect(
           reading.succeeded,
           isTrue,
           reason: '${service.label}: ${reading.summary}',
         );
       }
+      final reopened = SystemsHealthSession.forClient(client);
+      expect(reopened.history.map((r) => r.service), [
+        HealthService.storage,
+        HealthService.database,
+        HealthService.authentication,
+      ]);
+      await client.auth.signOut();
+      await Future<void>.delayed(Duration.zero);
+      expect(reopened.history, isEmpty);
       expect(calls, hasLength(3));
       for (final call in calls) {
         expect(call.headers['authorization'], startsWith('Bearer e30.'));

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 enum HealthService {
@@ -188,5 +189,55 @@ class _SupabaseChecks {
             .then<void>((_) {}, onError: (Object _) {}),
       );
     }
+  }
+}
+
+/// The dashboard and System Health share the latest measurements from the
+/// signed-in app session. A refresh of the browser starts a new measurement set.
+class SystemsHealthSession extends ChangeNotifier {
+  SystemsHealthSession._(SupabaseClient client)
+    : _owner = client.auth.currentSession?.user.id {
+    client.auth.onAuthStateChange.listen((event) {
+      final owner = event.session?.user.id;
+      if (event.event == AuthChangeEvent.signedOut || owner != _owner) {
+        _latest.clear();
+        _successes.clear();
+        _history.clear();
+        _generation++;
+        _owner = owner;
+        notifyListeners();
+      }
+    });
+  }
+
+  static final _sessions = Expando<SystemsHealthSession>();
+  static SystemsHealthSession forClient(SupabaseClient client) =>
+      _sessions[client] ??= SystemsHealthSession._(client);
+
+  static const historyLimit = 40;
+  String? _owner;
+  int _generation = 0;
+  int get generation => _generation;
+  final _history = <HealthReading>[];
+  List<HealthReading> get history => List.unmodifiable(_history);
+  final _latest = <HealthService, HealthReading>{};
+  final _successes = <HealthService, HealthReading>{};
+
+  Map<HealthService, HealthReading> get latest => Map.unmodifiable(_latest);
+  Map<HealthService, HealthReading> get successes =>
+      Map.unmodifiable(_successes);
+
+  void record(String? owner, int generation, HealthReading reading) {
+    if (owner == null ||
+        _owner != owner ||
+        _generation != generation ||
+        reading.status == HealthStatus.notChecked) {
+      return;
+    }
+    _latest[reading.service] = reading;
+    if (reading.succeeded) _successes[reading.service] = reading;
+    _history.insert(0, reading);
+    if (_history.length > historyLimit) _history.removeLast();
+    notifyListeners();
   }
 }

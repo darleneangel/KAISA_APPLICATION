@@ -16,7 +16,7 @@ create table if not exists public.kaisa_systems_admin_settings (
 
 alter table public.kaisa_systems_admin_settings enable row level security;
 revoke all on public.kaisa_systems_admin_settings from public, anon, authenticated;
-grant select, insert, update on public.kaisa_systems_admin_settings to authenticated;
+grant select on public.kaisa_systems_admin_settings to authenticated;
 
 create or replace function kaisa_systems_private.is_systems_admin()
 returns boolean
@@ -284,55 +284,20 @@ begin
       else public.kaisa_systems_admin_settings.password_reset_requested_at
     end;
 
-  if to_regprocedure('kaisa_systems_private.log_systems_audit_event(text,text,text,text,text,text,text,uuid)') is not null then
-    if p_full_name is not null and v_name is distinct from v_prev.full_name then
-      perform kaisa_systems_private.log_systems_audit_event(
-        'settings',
-        'Administrative Settings Changes',
-        'Administrator Profile',
-        'Updated Systems Administrator display name.',
-        null,
-        v_prev.full_name,
-        v_name,
-        null
-      );
-    elsif p_restore_defaults then
-      perform kaisa_systems_private.log_systems_audit_event(
-        'settings',
-        'Administrative Settings Changes',
-        'Notification Preferences',
-        'Restored default Systems notification preferences.',
-        null,
-        null,
-        'all_enabled',
-        null
-      );
-    elsif p_mark_password_reset then
-      perform kaisa_systems_private.log_systems_audit_event(
-        'settings',
-        'Administrative Settings Changes',
-        'Password Recovery',
-        'Requested password recovery email for Systems Administrator account.',
-        null,
-        null,
-        null,
-        null
-      );
-    elsif p_security_incident_updates is not null
-       or p_account_access_changes is not null
-       or p_role_permission_changes is not null
-       or p_system_health_alerts is not null then
-      perform kaisa_systems_private.log_systems_audit_event(
-        'settings',
-        'Administrative Settings Changes',
-        'Notification Preferences',
-        'Updated Systems notification preferences.',
-        null,
-        null,
-        null,
-        null
-      );
-    end if;
+  if p_full_name is not null and v_name is distinct from v_prev.full_name then
+    insert into kaisa_systems_private.systems_audit_events(source, action, actor_id, subject, details)
+    values ('settings', 'Administrative Settings Changes', v_uid, 'Administrator Profile', 'Updated the administrator display name.');
+  end if;
+
+  if p_restore_defaults or p_mark_password_reset
+     or p_security_incident_updates is not null or p_account_access_changes is not null
+     or p_role_permission_changes is not null or p_system_health_alerts is not null then
+    insert into kaisa_systems_private.systems_audit_events(source, action, actor_id, subject, details)
+    values ('settings', 'Administrative Settings Changes', v_uid,
+      case when p_mark_password_reset then 'Password Recovery' else 'Notification Preferences' end,
+      case when p_restore_defaults then 'Restored default notification preferences.'
+           when p_mark_password_reset then 'The client reported a password recovery request.'
+           else 'Updated notification preferences.' end);
   end if;
 
   return kaisa_systems_private.systems_settings_overview();

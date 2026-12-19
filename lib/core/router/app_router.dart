@@ -469,7 +469,9 @@ final appRouter = GoRouter(
 
         GoRoute(
           path: '/lgu-admin/it/accounts',
-          builder: (context, state) => const AccountManagementPage(),
+          builder: (context, state) => AccountManagementPage(
+            initialStatus: state.uri.queryParameters['status'],
+          ),
         ),
 
         GoRoute(
