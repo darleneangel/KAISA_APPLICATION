@@ -48,21 +48,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Test Administrator'), findsOneWidget);
-    final events = find.widgetWithText(SwitchListTile, 'Event Activity');
-    expect(tester.widget<SwitchListTile>(events).value, isFalse);
+    final events = find.widgetWithText(CheckboxListTile, 'Event Activity');
+    expect(tester.widget<CheckboxListTile>(events).value, isFalse);
     store.fail = true;
     await tester.ensureVisible(events);
     await tester.tap(events);
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not confirm the save'), findsOneWidget);
-    expect(tester.widget<SwitchListTile>(events).value, isFalse);
+    expect(tester.widget<CheckboxListTile>(events).value, isFalse);
     store.fail = false;
     await tester.ensureVisible(find.text('Restore Defaults'));
     await tester.tap(find.text('Restore Defaults'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Restore'));
     await tester.pumpAndSettle();
-    expect(tester.widget<SwitchListTile>(events).value, isTrue);
+    expect(tester.widget<CheckboxListTile>(events).value, isTrue);
     expect(store.values['events'], isTrue);
     await tester.binding.setSurfaceSize(const Size(510, 860));
     await tester.pumpAndSettle();
@@ -70,7 +70,7 @@ void main() {
   });
 
   testWidgets(
-    'unified tabs expose saved Operations preferences only to Operations',
+    'the workspace entry point displays all four Operations sections in order',
     (tester) async {
       final store = _Store();
       await tester.pumpWidget(
@@ -80,31 +80,24 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Test Administrator'), findsOneWidget);
-      expect(find.text('Maintenance'), findsNothing);
-      await tester.tap(find.text('Notifications'));
-      await tester.pumpAndSettle();
+      expect(find.text('Operations Settings'), findsOneWidget);
+      expect(find.byType(TabBar), findsNothing);
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
+      var previousSectionTop = 0.0;
+      for (final title in [
+        'Administrator Profile',
+        'Account Security',
+        'Notification Preferences',
+        'Administrator Responsibilities',
+      ]) {
+        final section = find.text(title);
+        expect(section, findsOneWidget);
+        final top = tester.getTopLeft(section).dy;
+        expect(top, greaterThan(previousSectionTop));
+        previousSectionTop = top;
+      }
       expect(
-        find.widgetWithText(SwitchListTile, 'Event Activity'),
-        findsOneWidget,
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: LguSettingsPage(
-              key: const ValueKey('different-role'),
-              store: _Store()..allowed = false,
-              unified: true,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Notifications'));
-      await tester.pumpAndSettle();
-      expect(find.byType(SwitchListTile), findsNothing);
-      expect(
-        find.text('Operations Administrator access is required.'),
+        find.widgetWithText(CheckboxListTile, 'Event Activity'),
         findsOneWidget,
       );
     },
@@ -116,12 +109,17 @@ void main() {
     final store = _Store()..allowed = false;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: LguSettingsPage(store: store)),
+        home: Scaffold(body: LguSettingsPage(store: store, unified: true)),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.text('Password Recovery'), findsNothing);
     expect(find.text('Administrator Responsibilities'), findsNothing);
+    expect(
+      find.text('Operations Administrator access is required.'),
+      findsOneWidget,
+    );
     expect(store.saves, 0);
   });
 }

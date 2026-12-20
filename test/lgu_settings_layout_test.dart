@@ -6,35 +6,73 @@ import 'package:kaisa_application/core/theme/kaisa_theme_controller.dart';
 import 'package:kaisa_application/features/lgu_admin/shared/lgu_settings_layout.dart';
 
 void main() {
-  testWidgets('Maintenance is present only when the role supplies it', (
+  testWidgets('settings share one scroll view at desktop and compact widths', (
     tester,
   ) async {
-    Future<void> pump({Widget? maintenance}) => tester.pumpWidget(
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 600);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    Future<void> pump(ThemeData theme) => tester.pumpWidget(
       MaterialApp(
+        theme: theme,
         home: Scaffold(
-          body: LguSettingsLayout(
-            general: const Text('Profile'),
-            security: const Text('Security controls'),
-            notifications: const Text('Role preferences'),
-            maintenance: maintenance,
+          body: const LguSettingsLayout(
+            eyebrow: 'KAISA / SETTINGS',
+            title: 'Settings',
+            description: 'Manage your administrator account.',
+            sections: [
+              SizedBox(height: 200, child: Text('Profile')),
+              SizedBox(height: 200, child: Text('Security controls')),
+              SizedBox(height: 200, child: Text('Role preferences')),
+              Align(
+                alignment: Alignment.topLeft,
+                child: Text('Responsibilities'),
+              ),
+            ],
           ),
         ),
       ),
     );
 
-    await pump();
-    expect(find.text('Maintenance'), findsNothing);
-    expect(find.text('Appearance'), findsOneWidget);
+    final layout = find.byType(LguSettingsLayout);
+    final background = find
+        .descendant(of: layout, matching: find.byType(ColoredBox))
+        .first;
+    final card = find.descendant(of: layout, matching: find.byType(Material));
+    final scrollView = find.byType(SingleChildScrollView);
+    await pump(ThemeData.light());
+    expect(
+      tester.widget<ColoredBox>(background).color,
+      const Color(0xFFF8FAF4),
+    );
+    expect(tester.getSize(card).width, 1280);
+    expect(
+      tester.widget<SingleChildScrollView>(scrollView).padding,
+      const EdgeInsets.all(24),
+    );
+    expect(find.byType(Divider), findsNWidgets(3));
+    expect(find.byType(TabBar), findsNothing);
     expect(find.text('Profile'), findsOneWidget);
-    await tester.tap(find.text('Notifications'));
-    await tester.pumpAndSettle();
-    expect(find.text('Role preferences'), findsOneWidget);
 
-    await pump(maintenance: const Text('Maintenance preview'));
-    await tester.ensureVisible(find.text('Maintenance'));
-    await tester.tap(find.text('Maintenance'));
+    tester.view.physicalSize = const Size(360, 480);
+    final dark = ThemeData.dark();
+    await pump(dark);
     await tester.pumpAndSettle();
-    expect(find.text('Maintenance preview'), findsOneWidget);
+    expect(
+      tester.widget<ColoredBox>(background).color,
+      dark.colorScheme.surface,
+    );
+    expect(tester.getSize(card).width, 328);
+    expect(
+      tester.widget<SingleChildScrollView>(scrollView).padding,
+      const EdgeInsets.all(16),
+    );
+    expect(find.text('Responsibilities').hitTestable(), findsNothing);
+    await tester.drag(scrollView, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('Responsibilities').hitTestable(), findsOneWidget);
   });
 
   test('Theme controller restores each supported appearance choice', () async {

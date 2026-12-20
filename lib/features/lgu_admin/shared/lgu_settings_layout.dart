@@ -1,61 +1,88 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/kaisa_responsive_layout.dart';
-import '../../account/account_settings_page.dart';
+import 'lgu_settings_sections.dart';
 
 class LguSettingsLayout extends StatelessWidget {
   const LguSettingsLayout({
     super.key,
-    required this.general,
-    required this.security,
-    required this.notifications,
-    this.maintenance,
+    required this.eyebrow,
+    required this.title,
+    required this.description,
+    required this.sections,
   });
 
-  final Widget general;
-  final Widget security;
-  final Widget notifications;
-  final Widget? maintenance;
+  final String eyebrow;
+  final String title;
+  final String description;
+  final List<Widget> sections;
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: maintenance == null ? 4 : 5,
-    child: KaisaAdaptiveContent(
-      maxWidth: 1000,
-      verticalPadding: 22,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Settings', style: Theme.of(context).textTheme.headlineLarge),
-          const SizedBox(height: 16),
-          TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              const Tab(text: 'General'),
-              const Tab(text: 'Account & Security'),
-              const Tab(text: 'Notifications'),
-              const Tab(text: 'Appearance'),
-              if (maintenance != null) const Tab(text: 'Maintenance'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: TabBarView(
-              children: [
-                for (final section in [
-                  general,
-                  security,
-                  notifications,
-                  const AccountAppearanceSettings(),
-                  if (maintenance case final section?) section,
-                ])
-                  SingleChildScrollView(child: section),
-              ],
+  Widget build(BuildContext context) {
+    final colors = lguSettingsColors(context);
+    return ColoredBox(
+      color: colors.surface,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: EdgeInsets.all(constraints.maxWidth < 680 ? 16 : 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1280),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    eyebrow,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.4,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'Outfit',
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    description,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Material(
+                    color: colors.surfaceContainerLowest,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: colors.outlineVariant),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (index, section) in sections.indexed) ...[
+                          if (index > 0) const LguSettingsDivider(),
+                          Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: section,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
