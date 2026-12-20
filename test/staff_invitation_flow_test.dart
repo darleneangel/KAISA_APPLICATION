@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kaisa_application/core/theme/app_theme.dart';
 import 'package:kaisa_application/features/organization_admin/invitations/kaisa_invite_staff_page.dart';
 import 'package:kaisa_application/shared/organization/kaisa_my_staff_invitations_page.dart';
 import 'package:kaisa_application/shared/organization/kaisa_organization_access.dart';
@@ -168,6 +169,45 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+
+  for (final width in [390.0, 1080.0]) {
+    testWidgets('staff workspace controls follow the theme at width $width', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 850);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: const Scaffold(
+              body: KaisaInviteStaffPage(organizationId: organization),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Existing Officer'), findsOneWidget);
+        final selected = tester
+            .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+            .firstWhere((chip) => chip.selected);
+        final colors = theme.colorScheme;
+        final isDark = theme.brightness == Brightness.dark;
+        expect(
+          selected.selectedColor,
+          isDark ? colors.primary : const Color(0xFF00492C),
+        );
+        expect(
+          selected.labelStyle?.color,
+          isDark ? colors.onPrimary : Colors.white,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
   }
 
   testWidgets('admin sends an invitation and sees its queued email status', (

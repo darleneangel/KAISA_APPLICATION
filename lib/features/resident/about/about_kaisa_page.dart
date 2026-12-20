@@ -82,9 +82,9 @@ class AboutKaisaPage extends StatelessWidget {
                   ])
                     Chip(
                       label: Text(x),
-                      avatar: const Icon(
+                      avatar: Icon(
                         Icons.check_circle_outline,
-                        color: AppColors.green,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                 ],

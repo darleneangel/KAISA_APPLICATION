@@ -64,27 +64,27 @@ class _KaisaFriendsPageState extends State<KaisaFriendsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: KaisaResidentDesign.paper,
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     body: RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 20, 18, 90),
         children: [
-          const Text(
+          Text(
             'FRIEND CONNECTIONS',
             style: TextStyle(
-              color: KaisaResidentDesign.green,
+              color: Theme.of(context).colorScheme.primary,
               fontSize: 12,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Friends & Requests',
             style: TextStyle(
               fontFamily: 'Outfit',
               fontSize: 27,
-              color: KaisaResidentDesign.forest,
+              color: Theme.of(context).colorScheme.primary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -117,7 +117,6 @@ class _KaisaFriendsPageState extends State<KaisaFriendsPage> {
           else
             for (final item in items)
               Card(
-                color: Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(

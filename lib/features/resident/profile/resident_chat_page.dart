@@ -132,12 +132,13 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final mobile = MediaQuery.sizeOf(context).width < 600;
     final imageUrl = _avatarPath == null || _avatarPath!.isEmpty
         ? null
         : _db.storage.from('kaisa-avatars').getPublicUrl(_avatarPath!);
     return Scaffold(
-      backgroundColor: KaisaResidentDesign.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
@@ -157,9 +158,9 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                       horizontal: 12,
                       vertical: 9,
                     ),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: KaisaResidentDesign.border),
+                        bottom: BorderSide(color: colors.outlineVariant),
                       ),
                     ),
                     child: Row(
@@ -171,14 +172,14 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                         ),
                         CircleAvatar(
                           radius: 21,
-                          backgroundColor: const Color(0xFFE5F2E9),
+                          backgroundColor: colors.primaryContainer,
                           backgroundImage: imageUrl == null
                               ? null
                               : NetworkImage(imageUrl),
                           child: imageUrl == null
-                              ? const Icon(
+                              ? Icon(
                                   Icons.person_rounded,
-                                  color: KaisaResidentDesign.green,
+                                  color: colors.onPrimaryContainer,
                                 )
                               : null,
                         ),
@@ -195,16 +196,16 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                                   _name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: KaisaResidentDesign.ink,
+                                  style: TextStyle(
+                                    color: colors.onSurface,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 16,
                                   ),
                                 ),
-                                const Text(
+                                Text(
                                   'Private conversation',
                                   style: TextStyle(
-                                    color: KaisaResidentDesign.muted,
+                                    color: colors.onSurfaceVariant,
                                     fontSize: 11,
                                   ),
                                 ),
@@ -215,9 +216,9 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                         IconButton(
                           tooltip: 'Refresh conversation',
                           onPressed: () => _load(),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.refresh_rounded,
-                            color: KaisaResidentDesign.green,
+                            color: colors.primary,
                           ),
                         ),
                       ],
@@ -228,20 +229,20 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                       padding: const EdgeInsets.all(9),
                       child: Text(
                         _error!,
-                        style: const TextStyle(color: Colors.red),
+                        style: TextStyle(color: colors.error),
                       ),
                     ),
                   Expanded(
                     child: _loading
                         ? const Center(child: CircularProgressIndicator())
                         : _messages.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.waving_hand_outlined,
-                                  color: KaisaResidentDesign.green,
+                                  color: colors.primary,
                                   size: 39,
                                 ),
                                 SizedBox(height: 13),
@@ -257,7 +258,7 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                                 Text(
                                   'Your conversation starts here.',
                                   style: TextStyle(
-                                    color: KaisaResidentDesign.muted,
+                                    color: colors.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -292,7 +293,7 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                                     decoration: BoxDecoration(
                                       color: mine
                                           ? KaisaResidentDesign.forest
-                                          : const Color(0xFFF0F5F1),
+                                          : colors.surfaceContainerHigh,
                                       borderRadius: BorderRadius.only(
                                         topLeft: const Radius.circular(18),
                                         topRight: const Radius.circular(18),
@@ -314,7 +315,7 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                                           style: TextStyle(
                                             color: mine
                                                 ? Colors.white
-                                                : KaisaResidentDesign.ink,
+                                                : colors.onSurface,
                                             fontSize: 14,
                                             height: 1.4,
                                           ),
@@ -329,7 +330,7 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                                               fontSize: 10,
                                               color: mine
                                                   ? Colors.white70
-                                                  : KaisaResidentDesign.muted,
+                                                  : colors.onSurfaceVariant,
                                             ),
                                           ),
                                         ],
@@ -344,9 +345,9 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                   SafeArea(
                     top: false,
                     child: Container(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         border: Border(
-                          top: BorderSide(color: KaisaResidentDesign.border),
+                          top: BorderSide(color: colors.outlineVariant),
                         ),
                       ),
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -363,7 +364,7 @@ class _ResidentChatPageState extends State<ResidentChatPage> {
                                 hintText: 'Write a message...',
                                 counterText: '',
                                 filled: true,
-                                fillColor: const Color(0xFFF5F8F5),
+                                fillColor: colors.surfaceContainerLow,
                                 isDense: true,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(24),

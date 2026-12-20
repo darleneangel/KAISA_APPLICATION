@@ -10,10 +10,6 @@ import 'local_identity_pages.dart';
 import 'resident_verification_request.dart';
 import 'verification_selfie_section.dart';
 
-const _forest = Color(0xFF14532D);
-const _green = Color(0xFF237A50);
-const _muted = Color(0xFF63786B);
-
 class IdentityVerificationPage extends StatelessWidget {
   const IdentityVerificationPage({super.key});
 
@@ -184,14 +180,14 @@ class _IdentityVerificationPageState
   bool _validate() => form.currentState?.validate() ?? false;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF8FAF8),
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     appBar: AppBar(
       backgroundColor: Colors.transparent,
-      title: const Text(
+      title: Text(
         'Identity verification',
         style: TextStyle(
           fontFamily: 'Outfit',
-          color: _forest,
+          color: Theme.of(context).colorScheme.primary,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -207,35 +203,45 @@ class _IdentityVerificationPageState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Become a Tier 2 Resident',
                     style: TextStyle(
                       fontFamily: 'Outfit',
-                      color: _forest,
+                      color: Theme.of(context).colorScheme.primary,
                       fontSize: 27,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Submit a clear government-issued ID. Only an authorized KAISA Super Admin can approve Tier 2 access.',
-                    style: TextStyle(color: _muted, height: 1.5),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEAF5ED),
+                      color: Theme.of(context).colorScheme.primaryContainer,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.privacy_tip_outlined, color: _green),
+                        Icon(
+                          Icons.privacy_tip_outlined,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             'Your ID is stored privately. It will never appear in the community feed.',
-                            style: TextStyle(color: _forest),
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onPrimaryContainer,
+                            ),
                           ),
                         ),
                       ],
@@ -243,9 +249,12 @@ class _IdentityVerificationPageState
                   ),
                   if (status == 'pending') ...[
                     const SizedBox(height: 12),
-                    const Card(
+                    Card(
                       child: ListTile(
-                        leading: Icon(Icons.hourglass_top, color: _green),
+                        leading: Icon(
+                          Icons.hourglass_top,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                         title: Text('Verification pending'),
                         subtitle: Text(
                           'Your latest request is awaiting Super Admin review.',
@@ -255,9 +264,12 @@ class _IdentityVerificationPageState
                   ],
                   if (status == 'approved') ...[
                     const SizedBox(height: 12),
-                    const Card(
+                    Card(
                       child: ListTile(
-                        leading: Icon(Icons.verified, color: _green),
+                        leading: Icon(
+                          Icons.verified,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                         title: Text('Tier 2 approved'),
                         subtitle: Text(
                           'Your community publishing access is active.',
@@ -303,19 +315,27 @@ class _IdentityVerificationPageState
                       height: 160,
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: const Color(0xFFD7E9DC),
+                          color: Theme.of(context).colorScheme.outlineVariant,
                           width: 2,
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Column(
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.badge_outlined, size: 46, color: _green),
+                          Icon(
+                            Icons.badge_outlined,
+                            size: 46,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                           SizedBox(height: 8),
                           Text(
                             'No ID photo selected',
-                            style: TextStyle(color: _muted),
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -350,9 +370,12 @@ class _IdentityVerificationPageState
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Live capture works with phone cameras and permitted webcams on HTTPS or localhost. Upload is the fallback.',
-                    style: TextStyle(color: _muted, fontSize: 12),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   TextFormField(
@@ -376,14 +399,17 @@ class _IdentityVerificationPageState
                     validator: (_) => null,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Review these details carefully. Automatic text extraction is an optional aid, not proof that an ID is valid.',
-                    style: TextStyle(fontSize: 12, color: _muted),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
-                    activeColor: _forest,
+                    activeColor: Theme.of(context).colorScheme.primary,
                     title: const Text(
                       'I consent to KAISA processing this ID for identity verification and understand it will be reviewed by authorized LGU personnel.',
                     ),
@@ -397,7 +423,10 @@ class _IdentityVerificationPageState
                     width: double.infinity,
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: _forest,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onPrimary,
                         padding: const EdgeInsets.all(17),
                       ),
                       onPressed:

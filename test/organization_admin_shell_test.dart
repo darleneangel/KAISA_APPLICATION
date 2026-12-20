@@ -6,9 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kaisa_application/core/theme/app_theme.dart';
+import 'package:kaisa_application/core/theme/kaisa_theme_controller.dart';
 import 'package:kaisa_application/features/organization_admin/invitations/kaisa_officer_workspace_page.dart';
 import 'package:kaisa_application/features/organization_admin/invitations/kaisa_org_admin_gate.dart';
 import 'package:kaisa_application/features/organization_admin/widgets/kaisa_org_admin_shell.dart';
+import 'package:kaisa_application/features/resident/widgets/kaisa_responsive_shell.dart';
 import 'package:kaisa_application/shared/organization/kaisa_organization_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -42,6 +45,11 @@ void main() {
             'refresh_token': 'test-refresh',
             'user': {'id': 'test-officer', 'aud': 'authenticated'},
           };
+        } else if (const [
+          '/rest/v1/resident_profiles',
+          '/rest/v1/kaisa_notifications',
+        ].contains(request.url.path)) {
+          response = [];
         } else {
           expect(
             request.url.path,
@@ -75,6 +83,88 @@ void main() {
     );
   });
   tearDownAll(() async => Supabase.instance.dispose());
+
+  testWidgets('appearance updates immediately and follows both portals', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 850);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+    final controller = KaisaThemeController.instance;
+    await controller.change(ThemeMode.light);
+    addTearDown(() => controller.change(ThemeMode.system));
+    final router = GoRouter(
+      initialLocation: '/resident/home',
+      routes: [
+        ShellRoute(
+          builder: (_, state, child) =>
+              KaisaResponsiveShell(location: state.uri.path, child: child),
+          routes: [
+            GoRoute(
+              path: '/resident/home',
+              builder: (_, _) => const Text('Resident workspace'),
+            ),
+          ],
+        ),
+        ShellRoute(
+          builder: (_, _, child) => KaisaOrgAdminShell(child: child),
+          routes: [
+            GoRoute(
+              path: '/organization-admin/dashboard',
+              builder: (_, _) => const Text('Organization workspace'),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: controller.mode,
+        builder: (_, mode, _) => MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: mode,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    ThemeData themeOf(String text) => Theme.of(tester.element(find.text(text)));
+    expect(themeOf('Resident workspace').brightness, Brightness.light);
+
+    final save = controller.change(ThemeMode.dark);
+    expect(controller.mode.value, ThemeMode.dark);
+    await save;
+    await tester.pumpAndSettle();
+    expect(themeOf('Resident workspace').brightness, Brightness.dark);
+
+    router.go('/organization-admin/dashboard');
+    await tester.pumpAndSettle();
+    final organizationTheme = themeOf('Organization workspace');
+    expect(organizationTheme.brightness, Brightness.dark);
+    expect(
+      organizationTheme.colorScheme.error,
+      organizationTheme.colorScheme.onErrorContainer,
+    );
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await controller.change(ThemeMode.system);
+    await tester.pumpAndSettle();
+    expect(themeOf('Organization workspace').brightness, Brightness.dark);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(themeOf('Organization workspace').brightness, Brightness.light);
+    router.go('/resident/home');
+    await tester.pumpAndSettle();
+    expect(themeOf('Resident workspace').brightness, Brightness.light);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'admin shell adapts to screen widths and keeps navigation routes',

@@ -184,7 +184,7 @@ abstract final class KaisaTypography {
   }
 
   static ThemeData theme(BuildContext context) {
-    final base = Theme.of(context);
+    final base = AppTheme.forResidentAndOrganization(Theme.of(context));
     final ui = base.textTheme;
     TextStyle h(TextStyle? s) =>
         heading(s ?? const TextStyle(fontWeight: FontWeight.w600));

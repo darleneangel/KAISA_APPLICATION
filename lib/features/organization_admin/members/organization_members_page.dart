@@ -65,15 +65,35 @@ class _MemberRecord {
 }
 
 class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
-  static const forest = Color(0xFF00301B);
-  static const green = Color(0xFF2C6A4A);
-  static const ink = Color(0xFF151C27);
-  static const muted = Color(0xFF526259);
-  static const canvas = Color(0xFFF9F9FF);
-  static const soft = Color(0xFFF0F3FF);
-  static const line = Color(0xFFD3DAEA);
-  static const red = Color(0xFFBA1A1A);
-  static const amber = Color(0xFF7B5900);
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+
+  Color get forest => _colors.brightness == Brightness.dark
+      ? _colors.primary
+      : const Color(0xFF00301B);
+  Color get green => _colors.brightness == Brightness.dark
+      ? _colors.primary
+      : const Color(0xFF2C6A4A);
+  Color get ink => _colors.brightness == Brightness.dark
+      ? _colors.onSurface
+      : const Color(0xFF151C27);
+  Color get muted => _colors.brightness == Brightness.dark
+      ? _colors.onSurfaceVariant
+      : const Color(0xFF526259);
+  Color get canvas => _colors.brightness == Brightness.dark
+      ? Theme.of(context).scaffoldBackgroundColor
+      : const Color(0xFFF9F9FF);
+  Color get soft => _colors.brightness == Brightness.dark
+      ? _colors.surfaceContainerHigh
+      : const Color(0xFFF0F3FF);
+  Color get line => _colors.brightness == Brightness.dark
+      ? _colors.outlineVariant
+      : const Color(0xFFD3DAEA);
+  Color get red => _colors.brightness == Brightness.dark
+      ? _colors.onErrorContainer
+      : const Color(0xFFBA1A1A);
+  Color get amber => _colors.brightness == Brightness.dark
+      ? _colors.onTertiaryContainer
+      : const Color(0xFF7B5900);
   static const pageSize = 8;
 
   final repository = OrganizationMembershipRepository.instance;
@@ -253,30 +273,28 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
     color: ink,
   );
 
-  TextStyle get _body => const TextStyle(
-    fontFamily: 'Inter',
-    color: muted,
-    fontSize: 13,
-    height: 1.5,
-  );
+  TextStyle get _body =>
+      TextStyle(fontFamily: 'Inter', color: muted, fontSize: 13, height: 1.5);
 
-  BoxDecoration _surface({Color color = Colors.white}) => BoxDecoration(
-    color: color,
+  BoxDecoration _surface({Color? color}) => BoxDecoration(
+    color: color ?? _colors.surface,
     borderRadius: BorderRadius.circular(12),
     border: Border.all(color: line),
   );
 
-  ButtonStyle _primary({Color color = forest}) => FilledButton.styleFrom(
-    backgroundColor: color,
-    foregroundColor: Colors.white,
+  ButtonStyle _primary({Color? color}) => FilledButton.styleFrom(
+    backgroundColor: color ?? forest,
+    foregroundColor: _colors.brightness == Brightness.dark
+        ? (color == red ? _colors.errorContainer : _colors.onPrimary)
+        : Colors.white,
     minimumSize: const Size(0, 40),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
   );
 
-  ButtonStyle _outline({Color color = forest}) => OutlinedButton.styleFrom(
-    foregroundColor: color,
+  ButtonStyle _outline({Color? color}) => OutlinedButton.styleFrom(
+    foregroundColor: color ?? forest,
     minimumSize: const Size(0, 40),
-    side: BorderSide(color: color.withValues(alpha: .35)),
+    side: BorderSide(color: (color ?? forest).withValues(alpha: .35)),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
   );
 
@@ -290,7 +308,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
     ),
     child: Text(
       _initials(m.residentName),
-      style: const TextStyle(color: forest, fontWeight: FontWeight.w700),
+      style: TextStyle(color: forest, fontWeight: FontWeight.w700),
     ),
   );
 
@@ -301,25 +319,33 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
             ? 'Awaiting requirements'
             : 'Pending review',
         amber,
-        const Color(0xFFFFEDC9),
+        (_colors.brightness == Brightness.dark
+            ? _colors.tertiaryContainer
+            : const Color(0xFFFFEDC9)),
         Icons.schedule_rounded,
       ),
       MembershipStatus.approved => (
         'Approved',
         forest,
-        const Color(0xFFD4F4E0),
+        (_colors.brightness == Brightness.dark
+            ? _colors.primaryContainer
+            : const Color(0xFFD4F4E0)),
         Icons.check_rounded,
       ),
       MembershipStatus.rejected => (
         'Rejected',
         red,
-        const Color(0xFFFFE5E2),
+        (_colors.brightness == Brightness.dark
+            ? _colors.errorContainer
+            : const Color(0xFFFFE5E2)),
         Icons.close_rounded,
       ),
       MembershipStatus.withdrawn => (
         'Withdrawn',
         muted,
-        const Color(0xFFE9EEEA),
+        (_colors.brightness == Brightness.dark
+            ? _colors.surfaceContainerHighest
+            : const Color(0xFFE9EEEA)),
         Icons.undo_rounded,
       ),
     };
@@ -355,14 +381,14 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
   Widget _notice(
     String text, {
     IconData icon = Icons.info_outline,
-    Color color = green,
+    Color? color,
   }) => Container(
     padding: const EdgeInsets.all(14),
     decoration: _surface(color: soft),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: color, size: 19),
+        Icon(icon, color: color ?? green, size: 19),
         const SizedBox(width: 10),
         Expanded(child: Text(text, style: _body)),
       ],
@@ -378,7 +404,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
         const SizedBox(height: 4),
         SelectableText(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             color: ink,
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -417,7 +443,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
         pageBuilder: (dialogContext, _, _) => Align(
           alignment: Alignment.centerRight,
           child: Material(
-            color: Colors.white,
+            color: _colors.surface,
             child: SafeArea(
               child: SizedBox(
                 width: 620,
@@ -652,7 +678,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
             spacing: 10,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Icon(Icons.attach_file, size: 18, color: green),
+              Icon(Icons.attach_file, size: 18, color: green),
               Text(intake!.documentName, style: _body),
               TextButton(
                 onPressed: () => _openDocument(path),
@@ -804,10 +830,10 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
     String subtitle,
     VoidCallback onTap,
   ) => Material(
-    color: Colors.white,
+    color: _colors.surface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: line),
+      side: BorderSide(color: line),
     ),
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -909,7 +935,11 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
       icon: Icon(icon, size: 17),
       label: Text(label),
       style: TextButton.styleFrom(
-        foregroundColor: active ? Colors.white : muted,
+        foregroundColor: active
+            ? (_colors.brightness == Brightness.dark
+                  ? _colors.onPrimary
+                  : Colors.white)
+            : muted,
         backgroundColor: active ? forest : soft,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -943,7 +973,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
           hintText: 'Search name, email or resident ID',
           prefixIcon: const Icon(Icons.search),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: _colors.surface,
           isDense: true,
           suffixIcon: searchController.text.isEmpty
               ? null
@@ -957,7 +987,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
                 ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: const BorderSide(color: line),
+            borderSide: BorderSide(color: line),
           ),
         ),
       );
@@ -1010,7 +1040,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
           children: [
             Text(
               m.residentName,
-              style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
+              style: TextStyle(color: ink, fontWeight: FontWeight.w600),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1062,13 +1092,13 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
         child: DataTable(
           showCheckboxColumn: false,
           headingRowColor: WidgetStateProperty.all(soft),
-          headingTextStyle: const TextStyle(
+          headingTextStyle: TextStyle(
             fontFamily: 'Inter',
             fontSize: 11,
             fontWeight: FontWeight.w600,
             color: muted,
           ),
-          dataTextStyle: const TextStyle(
+          dataTextStyle: TextStyle(
             fontFamily: 'Inter',
             fontSize: 13,
             color: ink,
@@ -1124,7 +1154,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: line)),
           ),
           child: Column(
@@ -1153,7 +1183,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 44),
     child: Column(
       children: [
-        const Icon(Icons.people_outline, color: green, size: 38),
+        Icon(Icons.people_outline, color: green, size: 38),
         const SizedBox(height: 12),
         Text(
           searchController.text.trim().isNotEmpty
@@ -1311,11 +1341,11 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1400),
               child: DefaultTextStyle.merge(
-                style: const TextStyle(fontFamily: 'Inter', color: ink),
+                style: TextStyle(fontFamily: 'Inter', color: ink),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
+                    Text(
                       'KAISA / PEOPLE MANAGEMENT',
                       style: TextStyle(
                         color: forest,

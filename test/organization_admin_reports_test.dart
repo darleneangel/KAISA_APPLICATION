@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kaisa_application/core/theme/app_theme.dart';
 import 'package:kaisa_application/features/organization_admin/reports/kaisa_org_reports_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -155,7 +157,9 @@ void main() {
     );
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpWidget(
+      MaterialApp.router(routerConfig: router, theme: AppTheme.lightTheme),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Reports & Exports'), findsOneWidget);
@@ -180,6 +184,18 @@ void main() {
     await tester.tap(find.textContaining('All Events'));
     await tester.pumpAndSettle();
     expect(requestedEventIds.last, isNull);
+    expect(tester.takeException(), isNull);
+
+    final dark = AppTheme.darkTheme;
+    await tester.pumpWidget(
+      MaterialApp.router(routerConfig: router, theme: dark),
+    );
+    await tester.pumpAndSettle();
+
+    final chart = tester.widget<BarChart>(find.byType(BarChart).first);
+    final rods = chart.data.barGroups.first.barRods;
+    expect(rods.first.color, dark.colorScheme.outlineVariant);
+    expect(rods.last.color, dark.colorScheme.primary);
     expect(tester.takeException(), isNull);
   });
 }

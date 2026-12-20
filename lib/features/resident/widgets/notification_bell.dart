@@ -45,6 +45,7 @@ class _NotificationBellState extends State<NotificationBell> {
   @override
   Widget build(BuildContext context) {
     final count = widget.unreadCount ?? _count;
+    final colors = Theme.of(context).colorScheme;
     return IconButton(
       tooltip: count == null
           ? 'Notifications'
@@ -65,15 +66,15 @@ class _NotificationBellState extends State<NotificationBell> {
                 constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.error,
+                  color: colors.error,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   count > 99 ? '99+' : '$count',
                   style: KaisaTypography.data(
-                    const TextStyle(
-                      color: Colors.white,
+                    TextStyle(
+                      color: colors.onError,
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
                     ),

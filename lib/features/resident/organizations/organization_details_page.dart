@@ -274,7 +274,11 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
                   ? Icons.star_half_rounded
                   : Icons.star_outline_rounded,
               size: 20,
-              color: const Color(0xFF946900),
+              color:
+                  (Theme.of(context).brightness == Brightness.dark &&
+                      !widget.readOnly
+                  ? KaisaResidentDesign.yellow
+                  : const Color(0xFF946900)),
             ),
         ],
       ),
@@ -303,7 +307,12 @@ class _OrganizationDetailsPageState extends State<OrganizationDetailsPage> {
                             i <= score
                                 ? Icons.star_rounded
                                 : Icons.star_outline_rounded,
-                            color: const Color(0xFF946900),
+                            color:
+                                (Theme.of(context).brightness ==
+                                        Brightness.dark &&
+                                    !widget.readOnly
+                                ? KaisaResidentDesign.yellow
+                                : const Color(0xFF946900)),
                           ),
                           onPressed: () => setDialogState(() => score = i),
                         ),

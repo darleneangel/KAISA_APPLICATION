@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 import '../widgets/kaisa_org_admin_page_style.dart';
 
@@ -29,7 +28,7 @@ class OrganizationAdminShell extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,7 +37,7 @@ class OrganizationAdminShell extends StatelessWidget {
                 'KAISA',
                 style: TextStyle(
                   fontFamily: 'Outfit',
-                  color: AppColors.blue,
+                  color: Theme.of(context).colorScheme.primary,
                   fontSize: 25,
                   fontWeight: FontWeight.w700,
                 ),
@@ -48,7 +47,7 @@ class OrganizationAdminShell extends StatelessWidget {
                 'ORGANIZATION ADMIN',
                 style: TextStyle(
                   fontFamily: 'Plus Jakarta Sans',
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -66,12 +65,12 @@ class OrganizationAdminShell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               selected: location == destination.$3,
-              selectedTileColor: AppColors.blueLight,
+              selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
               leading: Icon(
                 destination.$2,
                 color: location == destination.$3
-                    ? AppColors.blue
-                    : AppColors.textSecondary,
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               title: Text(
                 destination.$1,
@@ -102,9 +101,9 @@ class OrganizationAdminShell extends StatelessWidget {
       builder: (context, constraints) {
         final desktop = constraints.maxWidth >= 900;
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            backgroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             title: const Text('KAISA Organization Workspace'),
           ),
           drawer: desktop ? null : Drawer(child: _navigation(context)),
@@ -114,7 +113,7 @@ class OrganizationAdminShell extends StatelessWidget {
                 SizedBox(
                   width: 260,
                   child: Material(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.surface,
                     child: _navigation(context),
                   ),
                 ),

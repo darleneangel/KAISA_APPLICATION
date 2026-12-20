@@ -427,8 +427,10 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                   label: 'Date',
                                   value: event.dateLabel,
                                 ),
-                                const Divider(
-                                  color: KaisaResidentDesign.border,
+                                Divider(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.outlineVariant,
                                   height: 28,
                                 ),
                                 _DetailRow(
@@ -436,8 +438,10 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                   label: 'Time',
                                   value: event.timeLabel,
                                 ),
-                                const Divider(
-                                  color: KaisaResidentDesign.border,
+                                Divider(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.outlineVariant,
                                   height: 28,
                                 ),
                                 _DetailRow(
@@ -446,8 +450,10 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                   value: event.location,
                                 ),
                                 if (event.assemblyVenue.isNotEmpty) ...[
-                                  const Divider(
-                                    color: KaisaResidentDesign.border,
+                                  Divider(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.outlineVariant,
                                     height: 28,
                                   ),
                                   _DetailRow(
@@ -456,8 +462,10 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                     value: event.assemblyVenue,
                                   ),
                                 ],
-                                const Divider(
-                                  color: KaisaResidentDesign.border,
+                                Divider(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.outlineVariant,
                                   height: 28,
                                 ),
                                 _DetailRow(

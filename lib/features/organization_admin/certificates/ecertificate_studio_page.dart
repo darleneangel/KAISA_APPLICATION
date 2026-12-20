@@ -11,6 +11,7 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../widgets/kaisa_org_admin_shell.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 
@@ -1201,7 +1202,7 @@ _TextLayer(
     final canUse = !_loadingOrganizations && _organizationId != null;
     final loading = _loadingOrganizations || _loadingEvents || _loadingAttendees;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Certificate recipients', style: TextStyle(fontSize: 15,
+      Text('Certificate recipients', style: TextStyle(fontSize: 15,
         fontWeight: FontWeight.w700, color: _studioInk)),
       const SizedBox(height: 5),
       const Text('Only verified Tier 2 residents with eligible event check-ins.',
@@ -1210,7 +1211,7 @@ _TextLayer(
       if (loading) const LinearProgressIndicator(),
       if (_dataError != null) ...[
         const SizedBox(height: 8),
-        Text(_dataError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+        Text(_dataError!, style: TextStyle(color: _dark ? _colors.onErrorContainer : _colors.error, fontSize: 12)),
       ],
       DropdownButtonFormField<String>(
         key: ValueKey('organization_$_organizationId'),
@@ -1245,10 +1246,10 @@ _TextLayer(
           decoration: BoxDecoration(color: _studioMint, borderRadius: BorderRadius.circular(8),
             border: Border.all(color: _studioLine)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.verified_user_outlined, color: _studioBrand, size: 22),
+            Icon(Icons.verified_user_outlined, color: _studioPrimary, size: 22),
             const SizedBox(height: 6),
-            Text('${_attendees.length}', style: const TextStyle(fontSize: 27,
-              fontWeight: FontWeight.w800, color: _studioBrand)),
+            Text('${_attendees.length}', style: TextStyle(fontSize: 27,
+              fontWeight: FontWeight.w800, color: _studioPrimary)),
             const Text('Eligible attendees', style: TextStyle(fontSize: 12)),
             const Divider(height: 20),
             Text('${_selectedUsers.length} included · ${_attendees.length - _selectedUsers.length} excluded',
@@ -2692,14 +2693,20 @@ pw.Font _pdfFont(
     );
   }
 
+  ThemeData get _studioTheme => AppTheme.forResidentAndOrganization(Theme.of(context));
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+  bool get _dark => _colors.brightness == Brightness.dark;
+  Color get _studioPrimary => _dark ? _colors.primary : _studioBrand;
+  Color get _onStudioPrimary => _dark ? _colors.onPrimary : Colors.white;
+
   static const _studioGreen = Color(0xFF00301B);
   static const _studioBrand = KaisaResidentDesign.forest;
   static const _studioAccent = KaisaResidentDesign.yellow;
-  static const _studioSurface = Color(0xFFE5ECE7);
-  static const _studioPanelColor = Color(0xFFF7FAF8);
-  static const _studioMint = Color(0xFFEAF5EE);
-  static const _studioLine = Color(0xFFD6E2DA);
-  static const _studioInk = Color(0xFF183C2A);
+  Color get _studioSurface => _dark ? _colors.surfaceContainerLow : const Color(0xFFE5ECE7);
+  Color get _studioPanelColor => _dark ? _colors.surface : const Color(0xFFF7FAF8);
+  Color get _studioMint => _dark ? _colors.surfaceContainerHigh : const Color(0xFFEAF5EE);
+  Color get _studioLine => _dark ? _colors.outlineVariant : const Color(0xFFD6E2DA);
+  Color get _studioInk => _dark ? _colors.onSurface : const Color(0xFF183C2A);
   int _studioTool = 4;
   bool _showTools = true;
   bool _showProperties = true;
@@ -2980,12 +2987,12 @@ pw.Font _pdfFont(
       Container(
         height: 46,
         padding: const EdgeInsets.only(left: 12, right: 4),
-        decoration: const BoxDecoration(color: _studioMint,
+        decoration: BoxDecoration(color: _studioMint,
           border: Border(bottom: BorderSide(color: _studioLine))),
         child: Row(children: [
-          Expanded(child: Text(title, style: const TextStyle(color: _studioInk, fontSize: 15, fontWeight: FontWeight.w700))),
+          Expanded(child: Text(title, style: TextStyle(color: _studioInk, fontSize: 15, fontWeight: FontWeight.w700))),
           if (onClose != null) IconButton(tooltip: 'Hide $title panel', onPressed: onClose,
-            icon: const Icon(Icons.close_rounded, size: 18), color: _studioBrand),
+            icon: const Icon(Icons.close_rounded, size: 18), color: _studioPrimary),
         ]),
       ),
       Expanded(child: SingleChildScrollView(
@@ -2997,7 +3004,7 @@ pw.Font _pdfFont(
   );
 
   Widget _studioInspector() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Text(_selectedImageId == null ? 'TEXT LAYER' : 'IMAGE LAYER', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _studioGreen)),
+    Text(_selectedImageId == null ? 'TEXT LAYER' : 'IMAGE LAYER', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _studioPrimary)),
     const SizedBox(height: 8),
     Wrap(spacing: 4, children: [
       IconButton(tooltip: 'Copy selected', onPressed: _copySelectedObject, icon: const Icon(Icons.copy_outlined)),
@@ -3011,9 +3018,9 @@ pw.Font _pdfFont(
     color: _studioSurface,
     child: Column(children: [
       Container(padding: const EdgeInsets.symmetric(horizontal: 8), height: 42,
-        decoration: const BoxDecoration(color: _studioMint, border: Border(bottom: BorderSide(color: _studioLine))),
+        decoration: BoxDecoration(color: _studioMint, border: Border(bottom: BorderSide(color: _studioLine))),
         child: Row(children: [
-        const Expanded(child: Text('A4 Landscape', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _studioInk))),
+        Expanded(child: Text('A4 Landscape', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _studioInk))),
         IconButton(tooltip: 'Zoom out', onPressed: _canvasZoom <= .5 ? null : () => setState(() => _canvasZoom = (_canvasZoom - .25).clamp(.5, 2.5).toDouble()), icon: const Icon(Icons.remove)),
         Tooltip(message: 'Fit to screen', child: TextButton(style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 5), minimumSize: const Size(44, 36)), onPressed: () => setState(() => _canvasZoom = 1), child: Text(_canvasZoom == 1 ? 'Fit' : '${(_canvasZoom * 100).round()}%'))),
         IconButton(tooltip: 'Zoom in', onPressed: _canvasZoom >= 2.5 ? null : () => setState(() => _canvasZoom = (_canvasZoom + .25).clamp(.5, 2.5).toDouble()), icon: const Icon(Icons.add)),
@@ -3041,13 +3048,13 @@ pw.Font _pdfFont(
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _studioHeader(desktop: desktop),
       if (_message != null) Material(
-        color: const Color(0xFFEAF5EE),
+        color: _studioMint,
         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
           child: Row(children: [
-            const Icon(Icons.info_outline, color: _studioBrand, size: 18),
+            Icon(Icons.info_outline, color: _studioPrimary, size: 18),
             const SizedBox(width: 8),
             Expanded(child: Text(_message!, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: _studioInk))),
+              style: TextStyle(fontSize: 12, color: _studioInk))),
             IconButton(tooltip: 'Dismiss message', onPressed: () => setState(() => _message = null), icon: const Icon(Icons.close, size: 18)),
           ]),
         ),
@@ -3059,11 +3066,11 @@ pw.Font _pdfFont(
         if (_showTools) ...[
           SizedBox(width: leftWidth, child: _studioPanel(_toolNames[tool], leftContent,
             onClose: () => setState(() => _showTools = false))),
-          const VerticalDivider(width: 1, thickness: 1, color: _studioLine),
+          VerticalDivider(width: 1, thickness: 1, color: _studioLine),
         ],
         Expanded(child: _studioCanvas()),
         if (_showProperties) ...[
-          const VerticalDivider(width: 1, thickness: 1, color: _studioLine),
+          VerticalDivider(width: 1, thickness: 1, color: _studioLine),
           SizedBox(width: rightWidth, child: _studioPanel('Properties', _studioInspector(),
             onClose: () => setState(() => _showProperties = false))),
         ],
@@ -3093,13 +3100,13 @@ pw.Font _pdfFont(
       Container(
         height: 28,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: const BoxDecoration(color: _studioPanelColor, border: Border(top: BorderSide(color: _studioLine))),
+        decoration: BoxDecoration(color: _studioPanelColor, border: Border(top: BorderSide(color: _studioLine))),
         child: Row(children: [
-          const Icon(Icons.verified_user_outlined, color: _studioBrand, size: 14),
+          Icon(Icons.verified_user_outlined, color: _studioPrimary, size: 14),
           const SizedBox(width: 6),
           Expanded(child: Text('${_selectedUsers.length} of ${_attendees.length} recipients included · Local PDF export',
-            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: _studioInk))),
-          if (desktop) const Text('KAISA STUDIO', style: TextStyle(fontSize: 10, color: _studioBrand, fontWeight: FontWeight.w700)),
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: _studioInk))),
+          if (desktop) Text('KAISA STUDIO', style: TextStyle(fontSize: 10, color: _studioPrimary, fontWeight: FontWeight.w700)),
         ]),
       ),
     ]);
@@ -3129,9 +3136,9 @@ pw.Font _pdfFont(
       focusNode: _editorFocus,
       autofocus: true,
       child: Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: ColorScheme.fromSeed(seedColor: _studioBrand, surface: _studioPanelColor).copyWith(
-            primary: _studioBrand, onPrimary: Colors.white, secondary: _studioAccent,
+        data: _studioTheme.copyWith(
+          colorScheme: (_dark ? _studioTheme.colorScheme : ColorScheme.fromSeed(seedColor: _studioBrand, surface: _studioPanelColor)).copyWith(
+            primary: _studioPrimary, onPrimary: _onStudioPrimary, secondary: _studioAccent,
             onSecondary: _studioGreen, outline: _studioLine, outlineVariant: _studioLine,
             onSurface: _studioInk,
           ),
@@ -3140,30 +3147,30 @@ pw.Font _pdfFont(
           cardTheme: CardThemeData(color: _studioPanelColor, elevation: 0, margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7))),
           inputDecorationTheme: InputDecorationTheme(
-            filled: true, fillColor: Colors.white, isDense: true,
+            filled: true, fillColor: _dark ? _colors.surfaceContainerLow : Colors.white, isDense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: _studioLine)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: _studioLine)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: _studioBrand, width: 1.5)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: _studioLine)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: _studioLine)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: _studioPrimary, width: 1.5)),
           ),
           filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
-            backgroundColor: _studioBrand, foregroundColor: Colors.white,
+            backgroundColor: _studioPrimary, foregroundColor: _onStudioPrimary,
             minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           )),
           outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
-            foregroundColor: _studioBrand, minimumSize: const Size(0, 36),
+            foregroundColor: _studioPrimary, minimumSize: const Size(0, 36),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            side: const BorderSide(color: _studioLine),
+            side: BorderSide(color: _studioLine),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           )),
           textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(
-            foregroundColor: _studioBrand, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            foregroundColor: _studioPrimary, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             minimumSize: const Size(0, 32),
           )),
-          listTileTheme: const ListTileThemeData(dense: true, selectedColor: _studioBrand,
+          listTileTheme: ListTileThemeData(dense: true, selectedColor: _studioPrimary,
             selectedTileColor: _studioMint, contentPadding: EdgeInsets.symmetric(horizontal: 8)),
-          dividerTheme: const DividerThemeData(color: _studioLine, thickness: 1),
+          dividerTheme: DividerThemeData(color: _studioLine, thickness: 1),
           dividerColor: _studioLine,
         ),
         child: Scaffold(
@@ -3211,10 +3218,12 @@ class _CertificateRecipientDialog extends StatefulWidget {
 }
 
 class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog> {
-  static const _green = Color(0xFF00492C);
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+  bool get _dark => _colors.brightness == Brightness.dark;
+  Color get _green => _dark ? _colors.primary : const Color(0xFF00492C);
   static const _deep = Color(0xFF00301B);
-  static const _mint = Color(0xFFEAF5EE);
-  static const _line = Color(0xFFD6E2DA);
+  Color get _mint => _dark ? _colors.surfaceContainerHigh : const Color(0xFFEAF5EE);
+  Color get _line => _dark ? _colors.outlineVariant : const Color(0xFFD6E2DA);
   static const _yellow = Color(0xFFFBBA16);
   static const _pageSize = 25;
   late final Set<String> _selected = Set<String>.of(widget.selected);
@@ -3281,7 +3290,7 @@ class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.workspace_premium_outlined, color: _green),
+          icon: Icon(Icons.workspace_premium_outlined, color: _green),
           title: Text('Confirm certificate $verb'),
           content: Text('Are you sure you want to $verb ${_selected.length} '
             'certificate(s) for ${widget.eventName}?\n\n'
@@ -3329,7 +3338,7 @@ class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog
           const SizedBox(width: 10),
           Expanded(flex: 4, child: Text(date, style: const TextStyle(fontSize: 12))),
           SizedBox(width: 80, child: Text(included ? 'Included' : 'Excluded',
-            style: TextStyle(fontSize: 12, color: included ? _green : Colors.grey.shade700,
+            style: TextStyle(fontSize: 12, color: included ? _green : _colors.onSurfaceVariant,
               fontWeight: FontWeight.w600))),
         ]),
       ),
@@ -3345,7 +3354,7 @@ class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog
     final tooMany = _selected.length > widget.maxExport;
     final count = _selected.length;
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: _colors.surface,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -3383,7 +3392,7 @@ class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog
                   crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text('$count included of ${widget.attendees.length} eligible attendees · '
                       '${widget.attendees.length - count} excluded',
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: _green, fontSize: 13)),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: _green, fontSize: 13)),
                     const SizedBox(height: 8),
                     TextField(controller: _search,
                       onChanged: (_) => setState(() => _page = 0),
@@ -3442,24 +3451,24 @@ class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog
                   ],
                 )),
                 if (!compact) Container(color: _mint, padding: const EdgeInsets.fromLTRB(22, 9, 22, 9),
-                  child: const Row(children: [
+                  child: Row(children: [
                     SizedBox(width: 48, child: Icon(Icons.check_box_outlined, size: 19, color: _green)),
                     Expanded(flex: 4, child: Text('Recipient', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
                     SizedBox(width: 10),
                     Expanded(flex: 4, child: Text('Check-in', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
                     SizedBox(width: 80, child: Text('Selection', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
                   ])),
-                const Divider(height: 1, color: _line),
+                Divider(height: 1, color: _line),
                 Expanded(child: visible.isEmpty
                   ? const Center(child: Text('No matching attendees. Try another search or filter.'))
                   : ListView.separated(
                     key: ValueKey('recipient-page-$page-$_sort-$_filter-${_search.text}'),
                     primary: false,
                     itemCount: visible.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1, color: _line),
+                    separatorBuilder: (_, _) => Divider(height: 1, color: _line),
                     itemBuilder: (_, i) => _recipientRow(visible[i], compact),
                   )),
-                const Divider(height: 1, color: _line),
+                Divider(height: 1, color: _line),
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                   child: Row(children: [
                     Expanded(child: Text(matching.isEmpty ? '0 results' :
@@ -3473,12 +3482,12 @@ class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog
                   ])),
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                  decoration: const BoxDecoration(color: _mint, border: Border(top: BorderSide(color: _line))),
+                  decoration: BoxDecoration(color: _mint, border: Border(top: BorderSide(color: _line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (widget.export) ...[
                       Text(tooMany ? 'Select at most ${widget.maxExport} recipients per PDF. '
                         'Your current selection contains $count.' : '$count certificate(s) · one page per attendee',
-                        style: TextStyle(fontSize: 12, color: tooMany ? Colors.red.shade800 : _green,
+                        style: TextStyle(fontSize: 12, color: tooMany ? _dark ? _colors.onErrorContainer : Colors.red.shade800 : _green,
                           fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
                       const Text('Email and resident delivery are not connected yet.', style: TextStyle(fontSize: 11)),
@@ -3491,7 +3500,7 @@ class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog
                           child: OutlinedButton.icon(onPressed: null,
                             icon: const Icon(Icons.send_outlined, size: 17), label: const Text('Send certificates'))),
                       FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white),
+                        style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: _dark ? _colors.onPrimary : Colors.white),
                         onPressed: _confirming || (widget.export && (count == 0 || tooMany)) ? null : _finish,
                         icon: Icon(widget.export ? (widget.print ? Icons.print_outlined : Icons.picture_as_pdf_outlined) : Icons.check, size: 17),
                         label: Text(widget.export ? (widget.print ? 'Print certificates' : 'Export PDF') : 'Apply selection'),

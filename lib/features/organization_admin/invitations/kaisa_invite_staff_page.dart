@@ -4,16 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../shared/organization/kaisa_organization_access.dart';
 
-const _forest = Color(0xFF00492C);
-const _green = Color(0xFF2C6A4A);
-const _ink = Color(0xFF151C27);
-const _muted = Color(0xFF56615A);
-const _canvas = Color(0xFFF9F9FF);
-const _line = Color(0xFFD3DAEA);
-const _softGreen = Color(0xFFE3F5EA);
 const _gold = Color(0xFFFDBC19);
-const _red = Color(0xFFBA1A1A);
-const _softRed = Color(0xFFFFE5E2);
 
 class KaisaInviteStaffPage extends StatelessWidget {
   const KaisaInviteStaffPage({super.key, required this.organizationId});
@@ -37,6 +28,37 @@ class _StaffPermissionsWorkspace extends StatefulWidget {
 
 class _StaffPermissionsWorkspaceState
     extends State<_StaffPermissionsWorkspace> {
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+  Color get _onSelection =>
+      _colors.brightness == Brightness.dark ? _colors.onPrimary : Colors.white;
+  Color get _forest => _colors.brightness == Brightness.dark
+      ? _colors.primary
+      : const Color(0xFF00492C);
+  Color get _green => _colors.brightness == Brightness.dark
+      ? _colors.primary
+      : const Color(0xFF2C6A4A);
+  Color get _ink => _colors.brightness == Brightness.dark
+      ? _colors.onSurface
+      : const Color(0xFF151C27);
+  Color get _muted => _colors.brightness == Brightness.dark
+      ? _colors.onSurfaceVariant
+      : const Color(0xFF56615A);
+  Color get _canvas => _colors.brightness == Brightness.dark
+      ? Theme.of(context).scaffoldBackgroundColor
+      : const Color(0xFFF9F9FF);
+  Color get _line => _colors.brightness == Brightness.dark
+      ? _colors.outlineVariant
+      : const Color(0xFFD3DAEA);
+  Color get _softGreen => _colors.brightness == Brightness.dark
+      ? _colors.primaryContainer
+      : const Color(0xFFE3F5EA);
+  Color get _red => _colors.brightness == Brightness.dark
+      ? _colors.onErrorContainer
+      : const Color(0xFFBA1A1A);
+  Color get _softRed => _colors.brightness == Brightness.dark
+      ? _colors.errorContainer
+      : const Color(0xFFFFE5E2);
+
   final _search = TextEditingController();
   List<Map<String, dynamic>> _staff = [];
   List<Map<String, dynamic>> _invitations = [];
@@ -229,7 +251,10 @@ class _StaffPermissionsWorkspaceState
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: _forest),
+              style: FilledButton.styleFrom(
+                backgroundColor: _forest,
+                foregroundColor: _onSelection,
+              ),
               onPressed: () => Navigator.pop(context, true),
               child: Text(actionLabel),
             ),
@@ -315,7 +340,7 @@ class _StaffPermissionsWorkspaceState
       final title = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'KAISA / PEOPLE MANAGEMENT',
             style: TextStyle(
               color: _forest,
@@ -325,7 +350,7 @@ class _StaffPermissionsWorkspaceState
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Staff & Permissions',
             style: TextStyle(
               color: _ink,
@@ -335,7 +360,7 @@ class _StaffPermissionsWorkspaceState
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Assign staff roles, manage permissions, and track invitations.',
             style: TextStyle(color: _muted, height: 1.4),
           ),
@@ -356,7 +381,10 @@ class _StaffPermissionsWorkspaceState
             label: const Text('Refresh'),
           ),
           FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: _forest),
+            style: FilledButton.styleFrom(
+              backgroundColor: _forest,
+              foregroundColor: _onSelection,
+            ),
             onPressed: _busy || _loading || _error != null
                 ? null
                 : () => _invite(),
@@ -390,7 +418,7 @@ class _StaffPermissionsWorkspaceState
   }) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: _colors.surface,
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: _line),
     ),
@@ -411,14 +439,14 @@ class _StaffPermissionsWorkspaceState
             children: [
               Text(
                 '$value',
-                style: const TextStyle(
+                style: TextStyle(
                   color: _forest,
                   fontFamily: 'Outfit',
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              Text(label, style: const TextStyle(color: _muted, fontSize: 12)),
+              Text(label, style: TextStyle(color: _muted, fontSize: 12)),
             ],
           ),
         ),
@@ -448,10 +476,10 @@ class _StaffPermissionsWorkspaceState
           label: Text(tab),
           selected: _tab == tab,
           selectedColor: _forest,
-          checkmarkColor: Colors.white,
+          checkmarkColor: _onSelection,
           labelStyle: TextStyle(
             fontFamily: 'Plus Jakarta Sans',
-            color: _tab == tab ? Colors.white : _ink,
+            color: _tab == tab ? _onSelection : _ink,
           ),
           onSelected: _busy ? null : (_) => _selectTab(tab),
         ),
@@ -465,14 +493,14 @@ class _StaffPermissionsWorkspaceState
       hintText: 'Search by name, email, role, or status',
       prefixIcon: const Icon(Icons.search_rounded),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: _colors.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: _line),
+        borderSide: BorderSide(color: _line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: _line),
+        borderSide: BorderSide(color: _line),
       ),
       suffixIcon: _search.text.isEmpty
           ? null
@@ -543,7 +571,7 @@ class _StaffPermissionsWorkspaceState
   Widget _permissionChips(Object? value) {
     final permissions = value is List ? value.map((v) => '$v').toList() : [];
     if (permissions.isEmpty) {
-      return const Text(
+      return Text(
         'No delegated permissions',
         style: TextStyle(color: _muted, fontSize: 12),
       );
@@ -559,7 +587,7 @@ class _StaffPermissionsWorkspaceState
             side: BorderSide.none,
             label: Text(
               _permissionLabel(permission),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Plus Jakarta Sans',
                 color: _forest,
                 fontSize: 11,
@@ -580,14 +608,14 @@ class _StaffPermissionsWorkspaceState
           children: [
             Text(
               _displayName(staff),
-              style: const TextStyle(
+              style: TextStyle(
                 color: _ink,
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
               ),
             ),
             if (staff['email'] case final String email when email.isNotEmpty)
-              Text(email, style: const TextStyle(color: _muted, fontSize: 12)),
+              Text(email, style: TextStyle(color: _muted, fontSize: 12)),
           ],
         ),
       ),
@@ -602,8 +630,18 @@ class _StaffPermissionsWorkspaceState
       children: [
         _statusPill(
           admin ? 'Administrator' : '${staff['designation'] ?? 'Officer'}',
-          admin ? const Color(0xFF805900) : _ink,
-          admin ? const Color(0xFFFFF1D6) : const Color(0xFFF0F3FF),
+          admin
+              ? (_colors.brightness == Brightness.dark
+                    ? _colors.onTertiaryContainer
+                    : const Color(0xFF805900))
+              : _ink,
+          admin
+              ? (_colors.brightness == Brightness.dark
+                    ? _colors.tertiaryContainer
+                    : const Color(0xFFFFF1D6))
+              : (_colors.brightness == Brightness.dark
+                    ? _colors.surfaceContainerHigh
+                    : const Color(0xFFF0F3FF)),
         ),
         _statusPill('Active', _forest, _softGreen),
       ],
@@ -617,7 +655,7 @@ class _StaffPermissionsWorkspaceState
 
   Widget _staffActions(Map<String, dynamic> staff) {
     if (staff['role'] == 'Admin') {
-      return const Text(
+      return Text(
         'Super Admin managed',
         style: TextStyle(color: _muted, fontSize: 12),
       );
@@ -666,14 +704,16 @@ class _StaffPermissionsWorkspaceState
       return Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: _colors.surface,
           border: Border.all(color: _line),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           children: [
             ColoredBox(
-              color: const Color(0xFFF0F3FF),
+              color: (_colors.brightness == Brightness.dark
+                  ? _colors.surfaceContainerHigh
+                  : const Color(0xFFF0F3FF)),
               child: _directoryRow([
                 for (final label in const [
                   'Staff member',
@@ -683,15 +723,12 @@ class _StaffPermissionsWorkspaceState
                 ])
                   Text(
                     label,
-                    style: const TextStyle(
-                      color: _ink,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
                   ),
               ]),
             ),
             for (final staff in records) ...[
-              const Divider(height: 1, color: _line),
+              Divider(height: 1, color: _line),
               _directoryRow([
                 _staffIdentity(staff),
                 _staffRole(staff),
@@ -731,7 +768,7 @@ class _StaffPermissionsWorkspaceState
             children: [
               Text(
                 preset.key,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Outfit',
                   color: _ink,
                   fontSize: 17,
@@ -784,14 +821,14 @@ class _StaffPermissionsWorkspaceState
                   children: [
                     Text(
                       name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _ink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
                       '${invitation['email'] ?? ''}',
-                      style: const TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(color: _muted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -806,7 +843,7 @@ class _StaffPermissionsWorkspaceState
           const SizedBox(height: 12),
           Text(
             '${invitation['designation'] ?? role} · $role',
-            style: const TextStyle(color: _ink, fontWeight: FontWeight.w600),
+            style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           _permissionChips(invitation['permissions']),
@@ -814,14 +851,14 @@ class _StaffPermissionsWorkspaceState
             const SizedBox(height: 8),
             Text(
               '${invitation['note']}',
-              style: const TextStyle(color: _muted, fontSize: 13),
+              style: TextStyle(color: _muted, fontSize: 13),
             ),
           ],
           const SizedBox(height: 8),
           Text(
             'Created ${_date(invitation['created_at'])}'
             '${invitation['expires_at'] == null ? '' : ' · Expires ${_date(invitation['expires_at'])}'}',
-            style: const TextStyle(color: _muted, fontSize: 12),
+            style: TextStyle(color: _muted, fontSize: 12),
           ),
           if (deliveryLabel != null) ...[
             const SizedBox(height: 8),
@@ -884,7 +921,7 @@ class _StaffPermissionsWorkspaceState
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.history_rounded, color: _green),
+          Icon(Icons.history_rounded, color: _green),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -892,22 +929,19 @@ class _StaffPermissionsWorkspaceState
               children: [
                 Text(
                   action,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${actor == null || actor.isEmpty ? 'Organization administrator' : actor}'
                   '${target == null || target.isEmpty ? '' : ' · $target'}',
-                  style: const TextStyle(color: _muted, fontSize: 13),
+                  style: TextStyle(color: _muted, fontSize: 13),
                 ),
                 if (detailText.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     detailText,
-                    style: const TextStyle(color: _muted, fontSize: 12),
+                    style: TextStyle(color: _muted, fontSize: 12),
                   ),
                 ],
               ],
@@ -915,7 +949,7 @@ class _StaffPermissionsWorkspaceState
           ),
           Text(
             _date(entry['created_at']),
-            style: const TextStyle(color: _muted, fontSize: 12),
+            style: TextStyle(color: _muted, fontSize: 12),
           ),
         ],
       ),
@@ -927,7 +961,7 @@ class _StaffPermissionsWorkspaceState
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: _colors.surface,
       borderRadius: BorderRadius.circular(10),
       border: Border.all(color: _line),
     ),
@@ -947,7 +981,7 @@ class _StaffPermissionsWorkspaceState
       backgroundColor: _softGreen,
       child: Text(
         initials.isEmpty ? '?' : initials,
-        style: const TextStyle(color: _forest, fontWeight: FontWeight.w700),
+        style: TextStyle(color: _forest, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -970,19 +1004,34 @@ class _StaffPermissionsWorkspaceState
       );
 
   Color _statusColor(String status) => switch (status) {
-    'pending' => const Color(0xFF805900),
-    'pending_superadmin' => const Color(0xFF335D84),
+    'pending' =>
+      (_colors.brightness == Brightness.dark
+          ? _colors.onTertiaryContainer
+          : const Color(0xFF805900)),
+    'pending_superadmin' =>
+      (_colors.brightness == Brightness.dark
+          ? _colors.onSecondaryContainer
+          : const Color(0xFF335D84)),
     'approved' => _forest,
     'declined' || 'rejected' || 'cancelled' => _red,
     _ => _muted,
   };
 
   Color _statusBackground(String status) => switch (status) {
-    'pending' => const Color(0xFFFFF1D6),
-    'pending_superadmin' => const Color(0xFFE7F1FB),
+    'pending' =>
+      (_colors.brightness == Brightness.dark
+          ? _colors.tertiaryContainer
+          : const Color(0xFFFFF1D6)),
+    'pending_superadmin' =>
+      (_colors.brightness == Brightness.dark
+          ? _colors.secondaryContainer
+          : const Color(0xFFE7F1FB)),
     'approved' => _softGreen,
     'declined' || 'rejected' || 'cancelled' => _softRed,
-    _ => const Color(0xFFECEFED),
+    _ =>
+      (_colors.brightness == Brightness.dark
+          ? _colors.surfaceContainerHigh
+          : const Color(0xFFECEFED)),
   };
 
   String _date(Object? value) {
@@ -1008,7 +1057,7 @@ class _StaffPermissionsWorkspaceState
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: _muted),
+            style: TextStyle(color: _muted),
           ),
         ],
       ),
@@ -1108,7 +1157,7 @@ class _StaffPermissionsWorkspaceState
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: _colors.surface,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: _line),
                     ),
@@ -1134,13 +1183,10 @@ class _StaffPermissionsWorkspaceState
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.error_outline, color: _red),
+                          Icon(Icons.error_outline, color: _red),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              _error!,
-                              style: const TextStyle(color: _red),
-                            ),
+                            child: Text(_error!, style: TextStyle(color: _red)),
                           ),
                           TextButton(
                             onPressed: _busy ? null : () => _load(),
@@ -1157,7 +1203,7 @@ class _StaffPermissionsWorkspaceState
                           'Only database-backed capabilities can be delegated. Administrator access remains controlled by Super Admin approval.',
                     ),
                   if (_loading)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(40),
                       child: Center(
                         child: CircularProgressIndicator(color: _forest),
@@ -1190,7 +1236,7 @@ class _StaffPermissionsWorkspaceState
                       else
                         _auditCard(row),
                   if (_busy)
-                    const LinearProgressIndicator(minHeight: 2, color: _green),
+                    LinearProgressIndicator(minHeight: 2, color: _green),
                 ],
               ),
             ),
@@ -1206,26 +1252,30 @@ class _ScopeNote extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 14),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFEAF2F8),
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Row(
-      children: [
-        const Icon(Icons.info_outline, color: Color(0xFF335D84)),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(color: Color(0xFF335D84), height: 1.4),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
+    final foreground = dark
+        ? colors.onSecondaryContainer
+        : const Color(0xFF335D84);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: dark ? colors.secondaryContainer : const Color(0xFFEAF2F8),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline, color: foreground),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: TextStyle(color: foreground, height: 1.4)),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 const _rolePresets = <String, Set<String>>{
@@ -1324,6 +1374,28 @@ class _InviteStaffDialog extends StatefulWidget {
 }
 
 class _InviteStaffDialogState extends State<_InviteStaffDialog> {
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+  Color get _onSelection =>
+      _colors.brightness == Brightness.dark ? _colors.onPrimary : Colors.white;
+  Color get _forest => _colors.brightness == Brightness.dark
+      ? _colors.primary
+      : const Color(0xFF00492C);
+  Color get _green => _colors.brightness == Brightness.dark
+      ? _colors.primary
+      : const Color(0xFF2C6A4A);
+  Color get _ink => _colors.brightness == Brightness.dark
+      ? _colors.onSurface
+      : const Color(0xFF151C27);
+  Color get _muted => _colors.brightness == Brightness.dark
+      ? _colors.onSurfaceVariant
+      : const Color(0xFF56615A);
+  Color get _line => _colors.brightness == Brightness.dark
+      ? _colors.outlineVariant
+      : const Color(0xFFD3DAEA);
+  Color get _red => _colors.brightness == Brightness.dark
+      ? _colors.onErrorContainer
+      : const Color(0xFFBA1A1A);
+
   final _search = TextEditingController();
   late final _designation = TextEditingController(
     text: widget.initialPreset ?? 'Officer',
@@ -1424,13 +1496,13 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
         runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Text(
+          Text(
             'Permission preset',
             style: TextStyle(color: _ink, fontWeight: FontWeight.w700),
           ),
           Text(
             '${_permissions.length} of ${_permissionOptions.length} capabilities selected',
-            style: const TextStyle(
+            style: TextStyle(
               color: _forest,
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -1447,10 +1519,10 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
               label: Text(preset),
               selected: _preset == preset,
               selectedColor: _forest,
-              checkmarkColor: Colors.white,
+              checkmarkColor: _onSelection,
               labelStyle: TextStyle(
                 fontFamily: 'Plus Jakarta Sans',
-                color: _preset == preset ? Colors.white : _ink,
+                color: _preset == preset ? _onSelection : _ink,
               ),
               onSelected: (selected) {
                 if (selected) _applyPreset(preset);
@@ -1471,12 +1543,12 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
                     .map((option) => option.group)
                     .toSet()) ...[
               if (group != _permissionOptions.first.group)
-                const Divider(height: 1, color: _line),
+                Divider(height: 1, color: _line),
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
                 child: Text(
                   group.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _forest,
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
@@ -1525,7 +1597,7 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Search by name, a member’s partial email, or a resident’s exact email.',
               style: TextStyle(color: _muted, height: 1.4),
             ),
@@ -1541,13 +1613,13 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
               ),
             ),
             if (_searching)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 12),
                 child: LinearProgressIndicator(color: _green),
               ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!, style: const TextStyle(color: _red)),
+              Text(_error!, style: TextStyle(color: _red)),
             ],
             if (_matches.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -1595,7 +1667,7 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
             ] else if (!_searching &&
                 _search.text.trim().length >= 3 &&
                 _error == null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 12),
                 child: Text(
                   'No residents matched that search.',
@@ -1618,12 +1690,19 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1D6),
+                  color: (_colors.brightness == Brightness.dark
+                      ? _colors.tertiaryContainer
+                      : const Color(0xFFFFF1D6)),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
+                child: Text(
                   'Administrator access requires the resident’s acceptance and Super Admin approval.',
-                  style: TextStyle(color: Color(0xFF805900), height: 1.4),
+                  style: TextStyle(
+                    color: (_colors.brightness == Brightness.dark
+                        ? _colors.onTertiaryContainer
+                        : const Color(0xFF805900)),
+                    height: 1.4,
+                  ),
                 ),
               ),
             ],
@@ -1641,7 +1720,7 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
               widget.deliveryAvailable
                   ? 'KAISA will notify the resident and queue an email to their verified address.'
                   : 'The resident can review the invitation under Staff Invitations.',
-              style: const TextStyle(color: _muted, height: 1.35),
+              style: TextStyle(color: _muted, height: 1.35),
             ),
           ],
         ),
@@ -1653,7 +1732,10 @@ class _InviteStaffDialogState extends State<_InviteStaffDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton.icon(
-        style: FilledButton.styleFrom(backgroundColor: _forest),
+        style: FilledButton.styleFrom(
+          backgroundColor: _forest,
+          foregroundColor: _onSelection,
+        ),
         onPressed:
             _selected == null ||
                 (_role == 'Officer' && _designation.text.trim().isEmpty)
@@ -1735,6 +1817,16 @@ class _EditStaffDialog extends StatefulWidget {
 }
 
 class _EditStaffDialogState extends State<_EditStaffDialog> {
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+  Color get _onSelection =>
+      _colors.brightness == Brightness.dark ? _colors.onPrimary : Colors.white;
+  Color get _forest => _colors.brightness == Brightness.dark
+      ? _colors.primary
+      : const Color(0xFF00492C);
+  Color get _ink => _colors.brightness == Brightness.dark
+      ? _colors.onSurface
+      : const Color(0xFF151C27);
+
   late final TextEditingController _designation;
   late final Set<String> _permissions;
 
@@ -1796,7 +1888,7 @@ class _EditStaffDialogState extends State<_EditStaffDialog> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       group,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _ink,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1825,7 +1917,10 @@ class _EditStaffDialogState extends State<_EditStaffDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        style: FilledButton.styleFrom(backgroundColor: _forest),
+        style: FilledButton.styleFrom(
+          backgroundColor: _forest,
+          foregroundColor: _onSelection,
+        ),
         onPressed: _designation.text.trim().isEmpty
             ? null
             : () => Navigator.pop(

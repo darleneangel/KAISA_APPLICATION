@@ -58,6 +58,39 @@ class AppTheme {
   static ThemeData get lightTheme => _build(Brightness.light);
   static ThemeData get darkTheme => _build(Brightness.dark);
 
+  static ThemeData forResidentAndOrganization(ThemeData theme) {
+    if (theme.brightness == Brightness.light) return theme;
+
+    final colors = theme.colorScheme;
+    return theme.copyWith(
+      colorScheme: colors.copyWith(
+        error: colors.onErrorContainer,
+        onError: colors.errorContainer,
+      ),
+      inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+        errorBorder: theme.inputDecorationTheme.errorBorder?.copyWith(
+          borderSide: BorderSide(color: colors.onErrorContainer),
+        ),
+      ),
+      navigationBarTheme: theme.navigationBarTheme.copyWith(
+        indicatorColor: colors.primaryContainer,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? colors.onPrimaryContainer
+                : colors.onSurfaceVariant,
+          ),
+        ),
+      ),
+      chipTheme: theme.chipTheme.copyWith(
+        selectedColor: colors.primaryContainer,
+        secondaryLabelStyle: theme.chipTheme.secondaryLabelStyle?.copyWith(
+          color: colors.onPrimaryContainer,
+        ),
+      ),
+    );
+  }
+
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
     final surface = isDark ? const Color(0xFF16241C) : AppColors.surface;
