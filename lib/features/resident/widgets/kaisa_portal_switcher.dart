@@ -23,7 +23,7 @@ class KaisaPortalSwitcher extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (sheetContext) => Theme(
-        data: KaisaTypography.theme(context),
+        data: KaisaTypography.theme(sheetContext),
         child: Dialog(
           insetPadding: const EdgeInsets.all(20),
           shape: RoundedRectangleBorder(
@@ -61,9 +61,9 @@ class KaisaPortalSwitcher extends StatelessWidget {
                     ),
                   ),
                   ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.person_rounded,
-                      color: Color(0xFF00492C),
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     title: Text('Resident Portal'),
                     subtitle: Text('Your personal profile'),
@@ -109,9 +109,9 @@ class KaisaPortalSwitcher extends StatelessWidget {
                             final role = (org['role'] ?? '').toString();
                             final orgId = (org['id'] ?? '').toString();
                             return ListTile(
-                              leading: const Icon(
+                              leading: Icon(
                                 Icons.groups_rounded,
-                                color: Color(0xFF00492C),
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                               title: Text(
                                 (org['name'] ?? 'Organization').toString(),
@@ -149,6 +149,9 @@ class KaisaPortalSwitcher extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: 'Switch Resident / Organization portal',
     onPressed: () => _open(context),
-    icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF00492C)),
+    icon: Icon(
+      Icons.swap_horiz_rounded,
+      color: Theme.of(context).colorScheme.primary,
+    ),
   );
 }

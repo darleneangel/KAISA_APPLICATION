@@ -39,10 +39,12 @@ class ResidentOrganizationDirectoryCard extends StatelessWidget {
         if (score == null) return const SizedBox.shrink();
         return Chip(
           visualDensity: VisualDensity.compact,
-          avatar: const Icon(
+          avatar: Icon(
             Icons.star_rounded,
             size: 16,
-            color: Color(0xFF946900),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? colors.secondary
+                : const Color(0xFF946900)),
           ),
           label: Text(
             '${score.toStringAsFixed(1)} (${snapshot.data?['count']})',

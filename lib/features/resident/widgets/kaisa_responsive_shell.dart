@@ -253,7 +253,7 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => Theme(
-        data: KaisaTypography.theme(context),
+        data: KaisaTypography.theme(dialogContext),
         child: StatefulBuilder(
           builder: (context, update) {
             final results = destinations
@@ -333,7 +333,9 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
                                   return ListTile(
                                     leading: Icon(
                                       item.$2,
-                                      color: KaisaResidentDesign.forest,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
                                     ),
                                     title: Text(item.$1),
                                     trailing: const Icon(

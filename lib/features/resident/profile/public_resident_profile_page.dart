@@ -97,7 +97,7 @@ class _PublicResidentProfilePageState extends State<PublicResidentProfilePage> {
     final name = '${profile?['display_name'] ?? 'KAISA Resident'}';
     final avatar = '${profile?['avatar_path'] ?? ''}';
     return Scaffold(
-      backgroundColor: KaisaResidentDesign.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(18, 22, 18, 80),
         child: Center(
@@ -189,8 +189,12 @@ class _PublicResidentProfilePageState extends State<PublicResidentProfilePage> {
                           icon: const Icon(Icons.chat_bubble_outline_rounded),
                           label: const Text('Message'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: KaisaResidentDesign.yellow,
-                            foregroundColor: KaisaResidentDesign.forest,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.secondary,
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.onSecondary,
                           ),
                         ),
                         const SizedBox(height: 10),

@@ -25,7 +25,11 @@ class KaisaOrgReportsPage extends StatefulWidget {
 }
 
 class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
-  static const _forest = Color(0xFF14532D);
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+  bool get _isDark => _colors.brightness == Brightness.dark;
+  Color get _forest => _isDark ? _colors.primary : const Color(0xFF14532D);
+  Color get _chartTrack =>
+      _isDark ? _colors.outlineVariant : const Color(0xFFDCE2F3);
   static const _gold = Color(0xFFFDBC19);
   static const _eventFilterAll = '__all_events__';
   static const _pageSize = 25;
@@ -951,14 +955,14 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
         '${_int(metrics['attended'])}',
         '${turnout.toStringAsFixed(1)}% turnout · attendance verified',
         Icons.verified_outlined,
-        const Color(0xFF15803D),
+        _isDark ? _colors.primary : const Color(0xFF15803D),
       ),
       (
         'Certificates Issued',
         '${_int(metrics['certificates_issued'])}',
         '${certificateCoverage.toStringAsFixed(1)}% of attended residents',
         Icons.workspace_premium_outlined,
-        const Color(0xFF15803D),
+        _isDark ? _colors.primary : const Color(0xFF15803D),
       ),
       (
         'Average Rating',
@@ -1175,7 +1179,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
           spacing: 16,
           runSpacing: 6,
           children: [
-            _legend(const Color(0xFFDCE2F3), 'Registered'),
+            _legend(_chartTrack, 'Registered'),
             _legend(_forest, 'Verified Attended'),
           ],
         ),
@@ -1192,7 +1196,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                     barRods: [
                       BarChartRodData(
                         toY: _int(points[index]['registered']).toDouble(),
-                        color: const Color(0xFFDCE2F3),
+                        color: _chartTrack,
                         width: expanded ? 15 : 11,
                         borderRadius: BorderRadius.circular(3),
                       ),
@@ -1288,8 +1292,8 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                   color: _forest,
                   radius: expanded ? 42 : 34,
                   title: '${turnout.toStringAsFixed(1)}%',
-                  titleStyle: const TextStyle(
-                    color: Colors.white,
+                  titleStyle: TextStyle(
+                    color: _isDark ? _colors.onPrimary : Colors.white,
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                   ),
@@ -1488,7 +1492,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
               const SizedBox(width: 10),
               Text(
                 '${_int(event['attended'])} attendees',
-                style: const TextStyle(
+                style: TextStyle(
                   color: _forest,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -1502,7 +1506,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
             child: LinearProgressIndicator(
               minHeight: 10,
               value: _int(event['attended']) / maximum,
-              backgroundColor: const Color(0xFFDCE2F3),
+              backgroundColor: _chartTrack,
               color: _forest,
             ),
           ),
@@ -1607,7 +1611,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                             child: LinearProgressIndicator(
                               minHeight: 7,
                               value: _int(row['count']) / maxRatings,
-                              backgroundColor: const Color(0xFFDCE2F3),
+                              backgroundColor: _chartTrack,
                               color: _gold,
                             ),
                           ),
@@ -1714,7 +1718,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
         ),
         child: Text(
           '$label: $rating Avg · $count ${count == 1 ? 'rating' : 'ratings'}',
-          style: const TextStyle(
+          style: TextStyle(
             color: _forest,
             fontWeight: FontWeight.w800,
             fontSize: 12,
@@ -1722,7 +1726,8 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
         ),
       );
 
-  static const _mintColor = Color(0xFFE7F7EC);
+  Color get _mintColor =>
+      _isDark ? _colors.primaryContainer : const Color(0xFFE7F7EC);
 
   Widget _feedbackItem(Map<String, dynamic> item) {
     final rating = _double(item['rating']).clamp(0, 5);
@@ -1746,7 +1751,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                   children: [
                     Text(
                       '${item['feedback_source'] == 'Organization' ? 'Organization feedback' : item['event'] ?? 'Event'}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _forest,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -1815,7 +1820,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.fact_check_outlined, color: _forest),
+                  Icon(Icons.fact_check_outlined, color: _forest),
                   const SizedBox(width: 9),
                   Text(
                     'Verified Attendance & Participation Records',
@@ -1930,7 +1935,9 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
 
   Widget _statusChip(String status) {
     final attended = status == 'Attended' || status == 'Attendance verified';
-    final color = attended ? const Color(0xFF15803D) : const Color(0xFF9A6700);
+    final color = attended
+        ? (_isDark ? _colors.primary : const Color(0xFF15803D))
+        : (_isDark ? _colors.secondary : const Color(0xFF9A6700));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
@@ -1971,7 +1978,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
   Widget _countPill(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: const Color(0xFFF0F3FF),
+      color: _isDark ? _colors.surfaceContainerHigh : const Color(0xFFF0F3FF),
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: _line),
     ),

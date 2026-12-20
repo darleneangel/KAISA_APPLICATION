@@ -129,9 +129,10 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: KaisaResidentDesign.paper,
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     body: LayoutBuilder(
       builder: (context, constraints) {
+        final colors = Theme.of(context).colorScheme;
         final mobile = constraints.maxWidth < 600;
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
@@ -146,31 +147,31 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'DISCOVER YOUR COMMUNITY',
                     style: TextStyle(
                       fontSize: 11,
-                      color: KaisaResidentDesign.green,
+                      color: colors.primary,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.2,
                     ),
                   ),
                   const SizedBox(height: 7),
-                  const Text(
+                  Text(
                     'Search KAISA',
                     style: TextStyle(
                       fontFamily: 'Outfit',
                       fontSize: 29,
                       fontWeight: FontWeight.w700,
-                      color: KaisaResidentDesign.ink,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 7),
-                  const Text(
+                  Text(
                     'Find events, organizations, and fellow residents.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: KaisaResidentDesign.muted,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 19),
@@ -181,9 +182,9 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       hintText: 'Try “E”, “Youth”, or a resident name',
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.search_rounded,
-                        color: KaisaResidentDesign.forest,
+                        color: colors.primary,
                       ),
                       suffixIcon: query.text.isEmpty
                           ? null
@@ -197,18 +198,14 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                               icon: const Icon(Icons.close_rounded),
                             ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: colors.surface,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
-                        borderSide: const BorderSide(
-                          color: KaisaResidentDesign.border,
-                        ),
+                        borderSide: BorderSide(color: colors.outlineVariant),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
-                        borderSide: const BorderSide(
-                          color: KaisaResidentDesign.border,
-                        ),
+                        borderSide: BorderSide(color: colors.outlineVariant),
                       ),
                     ),
                   ),
@@ -227,7 +224,7 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                           ActionChip(
                             avatar: Icon(
                               item.$2,
-                              color: KaisaResidentDesign.green,
+                              color: colors.primary,
                               size: 19,
                             ),
                             label: Text(item.$1),
@@ -257,7 +254,7 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                       KaisaResidentCard(
                         child: Text(
                           error!,
-                          style: const TextStyle(color: Colors.red),
+                          style: TextStyle(color: colors.error),
                         ),
                       ),
                     if (!busy && error == null && results.isEmpty)
@@ -270,7 +267,7 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Material(
-                          color: Colors.white,
+                          color: colors.surface,
                           borderRadius: BorderRadius.circular(18),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(18),
@@ -286,12 +283,12 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                                     width: 44,
                                     height: 44,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFE5F2E9),
+                                      color: colors.primaryContainer,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Icon(
                                       iconFor('${r['kind']}'),
-                                      color: KaisaResidentDesign.forest,
+                                      color: colors.onPrimaryContainer,
                                     ),
                                   ),
                                   const SizedBox(width: 13),
@@ -302,9 +299,9 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                                       children: [
                                         Text(
                                           '${r['title']}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontWeight: FontWeight.w800,
-                                            color: KaisaResidentDesign.ink,
+                                            color: colors.onSurface,
                                           ),
                                         ),
                                         const SizedBox(height: 4),
@@ -312,17 +309,17 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
                                           '${r['subtitle']}',
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
-                                            color: KaisaResidentDesign.muted,
+                                            color: colors.onSurfaceVariant,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const Icon(
+                                  Icon(
                                     Icons.chevron_right_rounded,
-                                    color: KaisaResidentDesign.muted,
+                                    color: colors.onSurfaceVariant,
                                   ),
                                 ],
                               ),

@@ -53,6 +53,7 @@ class _MessagesPageState extends State<MessagesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final items = _conversations.where((item) {
       final term = _search.text.trim().toLowerCase();
       return '${item['display_name'] ?? ''} ${item['last_message'] ?? ''}'
@@ -60,7 +61,7 @@ class _MessagesPageState extends State<MessagesPage> {
           .contains(term);
     }).toList();
     return Scaffold(
-      backgroundColor: KaisaResidentDesign.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: RefreshIndicator(
         onRefresh: _load,
         child: LayoutBuilder(
@@ -75,30 +76,30 @@ class _MessagesPageState extends State<MessagesPage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(pad, 22, pad, 90),
                   children: [
-                    const Text(
+                    Text(
                       'STAY CONNECTED',
                       style: TextStyle(
-                        color: KaisaResidentDesign.green,
+                        color: colors.primary,
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.6,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Messages',
                       style: TextStyle(
                         fontFamily: 'Outfit',
-                        color: KaisaResidentDesign.ink,
+                        color: colors.onSurface,
                         fontSize: 30,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Your private conversations with the KAISA community.',
                       style: TextStyle(
-                        color: KaisaResidentDesign.muted,
+                        color: colors.onSurfaceVariant,
                         fontSize: 14,
                       ),
                     ),
@@ -157,7 +158,7 @@ class _MessagesPageState extends State<MessagesPage> {
                         hintText: 'Search conversations',
                         prefixIcon: const Icon(Icons.search_rounded),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: colors.surface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(15),
                         ),
@@ -206,10 +207,10 @@ class _MessagesPageState extends State<MessagesPage> {
                           padding: const EdgeInsets.symmetric(vertical: 28),
                           child: Column(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.mark_chat_unread_outlined,
                                 size: 43,
-                                color: KaisaResidentDesign.green,
+                                color: colors.primary,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -262,7 +263,7 @@ class _MessagesPageState extends State<MessagesPage> {
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Material(
-                            color: Colors.white,
+                            color: colors.surface,
                             borderRadius: BorderRadius.circular(
                               KaisaResidentDesign.cardRadius,
                             ),
@@ -287,7 +288,7 @@ class _MessagesPageState extends State<MessagesPage> {
                                   children: [
                                     CircleAvatar(
                                       radius: 25,
-                                      backgroundColor: const Color(0xFFE5F2E9),
+                                      backgroundColor: colors.primaryContainer,
                                       backgroundImage: url == null
                                           ? null
                                           : NetworkImage(url),
@@ -296,9 +297,9 @@ class _MessagesPageState extends State<MessagesPage> {
                                               name.isNotEmpty
                                                   ? name[0].toUpperCase()
                                                   : 'R',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 color:
-                                                    KaisaResidentDesign.forest,
+                                                    colors.onPrimaryContainer,
                                                 fontWeight: FontWeight.w900,
                                               ),
                                             )
@@ -314,8 +315,8 @@ class _MessagesPageState extends State<MessagesPage> {
                                             name,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: KaisaResidentDesign.ink,
+                                            style: TextStyle(
+                                              color: colors.onSurface,
                                               fontWeight: FontWeight.w800,
                                               fontSize: 15,
                                             ),
@@ -325,8 +326,8 @@ class _MessagesPageState extends State<MessagesPage> {
                                             '${item['from_me'] == true ? 'You: ' : ''}${item['last_message'] ?? ''}',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: KaisaResidentDesign.muted,
+                                            style: TextStyle(
+                                              color: colors.onSurfaceVariant,
                                               fontSize: 13,
                                             ),
                                           ),
@@ -336,15 +337,15 @@ class _MessagesPageState extends State<MessagesPage> {
                                     const SizedBox(width: 7),
                                     Text(
                                       time,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 10,
-                                        color: KaisaResidentDesign.muted,
+                                        color: colors.onSurfaceVariant,
                                       ),
                                     ),
                                     const SizedBox(width: 4),
-                                    const Icon(
+                                    Icon(
                                       Icons.chevron_right_rounded,
-                                      color: KaisaResidentDesign.green,
+                                      color: colors.primary,
                                     ),
                                   ],
                                 ),

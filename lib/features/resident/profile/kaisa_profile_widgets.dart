@@ -14,7 +14,7 @@ class KaisaProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CircleAvatar(
     radius: radius,
-    backgroundColor: const Color(0xFFE5F2E9),
+    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
     backgroundImage: url != null && url!.isNotEmpty ? NetworkImage(url!) : null,
     child: url != null && url!.isNotEmpty
         ? null
@@ -23,7 +23,7 @@ class KaisaProfileAvatar extends StatelessWidget {
                 ? '?'
                 : name.trim().substring(0, 1).toUpperCase(),
             style: TextStyle(
-              color: KaisaResidentDesign.forest,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
               fontWeight: FontWeight.w900,
               fontSize: radius * .7,
             ),
@@ -51,16 +51,16 @@ class KaisaProfilePostCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.forum_outlined,
-                color: KaisaResidentDesign.green,
+                color: Theme.of(context).colorScheme.primary,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   '${post['category'] ?? 'Community'}',
-                  style: const TextStyle(
-                    color: KaisaResidentDesign.green,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -68,9 +68,9 @@ class KaisaProfilePostCard extends StatelessWidget {
               if (created != null)
                 Text(
                   '${created.day}/${created.month}/${created.year}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: KaisaResidentDesign.muted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
             ],
@@ -78,8 +78,8 @@ class KaisaProfilePostCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '${post['body'] ?? ''}',
-            style: const TextStyle(
-              color: KaisaResidentDesign.ink,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 14,
               height: 1.5,
             ),
@@ -112,8 +112,8 @@ class KaisaProfilePostCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '${post['likes'] ?? 0} likes  •  ${post['comments'] ?? 0} comments',
-            style: const TextStyle(
-              color: KaisaResidentDesign.muted,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
             ),
           ),

@@ -81,6 +81,7 @@ class _EventsPageState extends State<EventsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final eventCategories = _events.map((e) => e.category).toSet().toList()
       ..sort();
     final categories = ['All', ...eventCategories];
@@ -99,7 +100,7 @@ class _EventsPageState extends State<EventsPage> {
             .toList()
           ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     return Scaffold(
-      backgroundColor: KaisaResidentDesign.paper,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: RefreshIndicator(
         onRefresh: _reload,
         child: LayoutBuilder(
@@ -126,9 +127,9 @@ class _EventsPageState extends State<EventsPage> {
                               'Find meaningful ways to participate in your community.',
                           action: IconButton(
                             tooltip: 'Refresh events',
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.refresh_rounded,
-                              color: KaisaResidentDesign.forest,
+                              color: colors.primary,
                             ),
                             onPressed: _reload,
                           ),
@@ -141,8 +142,8 @@ class _EventsPageState extends State<EventsPage> {
                           icon: Icons.calendar_month_rounded,
                           action: FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: KaisaResidentDesign.yellow,
-                              foregroundColor: KaisaResidentDesign.forest,
+                              backgroundColor: colors.secondary,
+                              foregroundColor: colors.onSecondary,
                             ),
                             onPressed: () => context.go('/resident/my-events'),
                             icon: const Icon(Icons.event_available_outlined),
@@ -158,17 +159,17 @@ class _EventsPageState extends State<EventsPage> {
                                 'Search events, locations or organizations',
                             prefixIcon: const Icon(Icons.search_rounded),
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: colors.surface,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(15),
-                              borderSide: const BorderSide(
-                                color: KaisaResidentDesign.border,
+                              borderSide: BorderSide(
+                                color: colors.outlineVariant,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(15),
-                              borderSide: const BorderSide(
-                                color: KaisaResidentDesign.border,
+                              borderSide: BorderSide(
+                                color: colors.outlineVariant,
                               ),
                             ),
                           ),
@@ -184,7 +185,7 @@ class _EventsPageState extends State<EventsPage> {
                                   child: ChoiceChip(
                                     label: Text(category),
                                     selected: _category == category,
-                                    selectedColor: const Color(0xFFE4F2E8),
+                                    selectedColor: colors.primaryContainer,
                                     onSelected: (_) =>
                                         setState(() => _category = category),
                                   ),
@@ -224,10 +225,10 @@ class _EventsPageState extends State<EventsPage> {
                           KaisaResidentCard(
                             child: Column(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.event_busy_outlined,
                                   size: 43,
-                                  color: KaisaResidentDesign.green,
+                                  color: colors.primary,
                                 ),
                                 const SizedBox(height: 12),
                                 const Text(

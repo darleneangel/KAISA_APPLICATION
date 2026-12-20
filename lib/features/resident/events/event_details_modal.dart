@@ -5,7 +5,6 @@ import 'kaisa_events_repository.dart';
 const _dark = Color(0xFF00301B);
 
 const _gold = Color(0xFFFDBC19);
-const _red = Color(0xFFBA1A1A);
 const _alreadyReported = 'Event already reported.';
 typedef PrivateReportSubmitter =
     Future<PrivateReportSubmission> Function(
@@ -486,7 +485,7 @@ class _ModalPanel extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
-      border: Border.all(color: const Color(0xFFDCE2F3)),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
@@ -582,7 +581,9 @@ class _RatingStars extends StatelessWidget {
                   : rating >= position - .5
                   ? Icons.star_half_rounded
                   : Icons.star_outline_rounded,
-              color: const Color(0xFF946900),
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? _gold
+                  : const Color(0xFF946900)),
               size: 17,
             ),
         ],
@@ -755,7 +756,10 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
     canPop: !_busy,
     child: AlertDialog(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      icon: const Icon(Icons.flag_outlined, color: _red),
+      icon: Icon(
+        Icons.flag_outlined,
+        color: Theme.of(context).colorScheme.error,
+      ),
       title: const Text('Submit private report'),
       content: SizedBox(
         width: 440,
@@ -807,7 +811,12 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
                   decoration: const InputDecoration(labelText: 'Explanation'),
                 ),
                 if (_error != null)
-                  Text(_error!, style: const TextStyle(color: _red)),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
               ],
             ],
           ),
@@ -820,7 +829,10 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
         ),
         if (_result == null)
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _red),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: _busy ? null : _submit,
             child: Text(_busy ? 'Submitting…' : 'File private report'),
           ),

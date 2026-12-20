@@ -25,12 +25,19 @@ class ResidentUserProfilePage extends StatefulWidget {
 }
 
 class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
+  ColorScheme get _colors => Theme.of(context).colorScheme;
+  bool get _dark => _colors.brightness == Brightness.dark;
+  Color get _accent => _dark ? _colors.primary : _forest;
+
   static const _forest = Color(0xFF00301B);
-  static const _green = Color(0xFF2C6A4A);
+  Color get _green => _dark ? _colors.primary : const Color(0xFF2C6A4A);
   static const _gold = Color(0xFFFDBC19);
-  static const _paper = Color(0xFFF9FAF9);
-  static const _muted = Color(0xFF66736B);
-  static const _line = Color(0xFFE5ECE7);
+  Color get _paper => _dark
+      ? Theme.of(context).scaffoldBackgroundColor
+      : const Color(0xFFF9FAF9);
+  Color get _muted =>
+      _dark ? _colors.onSurfaceVariant : const Color(0xFF66736B);
+  Color get _line => _dark ? _colors.outlineVariant : const Color(0xFFE5ECE7);
 
   final _db = Supabase.instance.client;
   bool _loading = true;
@@ -181,7 +188,7 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _colors.surface,
         border: Border.all(color: _line),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -205,12 +212,12 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F2EB),
+                        color: _colors.primaryContainer,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         category,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _green,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -221,7 +228,7 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                       date == null
                           ? 'Recently'
                           : '${date.month}/${date.day}/${date.year}',
-                      style: const TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(color: _muted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -231,8 +238,8 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                     body,
                     maxLines: 6,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF172820),
+                    style: TextStyle(
+                      color: _colors.onSurface,
                       fontSize: 14,
                       height: 1.55,
                     ),
@@ -241,7 +248,7 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                 const SizedBox(height: 12),
                 Text(
                   '${post['likes'] ?? 0} likes  ·  ${post['comments'] ?? 0} comments',
-                  style: const TextStyle(color: _muted, fontSize: 12),
+                  style: TextStyle(color: _muted, fontSize: 12),
                 ),
               ],
             ),
@@ -266,7 +273,7 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
       backgroundColor: _paper,
       appBar: AppBar(
         backgroundColor: _paper,
-        foregroundColor: _forest,
+        foregroundColor: _accent,
         title: const Text(
           'Resident profile',
           style: TextStyle(
@@ -303,7 +310,7 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                     width: double.infinity,
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      color: _forest,
+                      color: _accent,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Column(
@@ -379,7 +386,7 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                       (widget.initialName == null ||
                           widget.initialName!.trim().isEmpty)) ...[
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'This resident\'s public profile information is unavailable. '
                       'Profile visibility depends on KAISA access permissions.',
                       style: TextStyle(color: _muted, fontSize: 12),
@@ -388,14 +395,14 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                   const SizedBox(height: 26),
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Community posts',
                           style: TextStyle(
                             fontFamily: 'Outfit',
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: _forest,
+                            color: _accent,
                           ),
                         ),
                       ),
@@ -407,13 +414,13 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
                       ),
                     ],
                   ),
-                  const Text(
+                  Text(
                     'Posts from this resident that are visible to your account.',
                     style: TextStyle(color: _muted, fontSize: 12),
                   ),
                   const SizedBox(height: 15),
                   if (_loading)
-                    const Center(
+                    Center(
                       child: Padding(
                         padding: EdgeInsets.all(32),
                         child: CircularProgressIndicator(color: _green),
@@ -443,18 +450,18 @@ class _ResidentUserProfilePageState extends State<ResidentUserProfilePage> {
     width: double.infinity,
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: _colors.surface,
       border: Border.all(color: _line),
       borderRadius: BorderRadius.circular(16),
     ),
     child: Column(
       children: [
-        const Icon(Icons.forum_outlined, color: _green, size: 28),
+        Icon(Icons.forum_outlined, color: _green, size: 28),
         const SizedBox(height: 10),
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: _muted),
+          style: TextStyle(color: _muted),
         ),
       ],
     ),
