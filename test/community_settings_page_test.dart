@@ -205,7 +205,7 @@ void main() {
   });
 
   testWidgets(
-    'renders Stitch layout, syncs profile/preferences/security to DB, and navigates',
+    'renders one settings page, persists account changes, and navigates',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1440, 1200);
@@ -217,7 +217,8 @@ void main() {
         routes: [
           GoRoute(
             path: '/lgu-admin/verification/settings',
-            builder: (_, _) => const Scaffold(body: VerificationSettingsPage()),
+            builder: (_, _) =>
+                const Scaffold(body: VerificationSettingsPage(unified: true)),
           ),
           GoRoute(
             path: '/lgu-admin/verification/applications',
@@ -233,7 +234,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      for (final size in [const Size(720, 900), const Size(1440, 1200)]) {
+      for (final size in [
+        const Size(360, 800),
+        const Size(720, 900),
+        const Size(1440, 1200),
+      ]) {
         tester.view.physicalSize = size;
         await tester.pumpAndSettle();
         expect(find.text('Verification Settings'), findsOneWidget);
@@ -242,7 +247,20 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
-      // Header & Cards
+      expect(find.byType(TabBar), findsNothing);
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
+      var previousSectionTop = 0.0;
+      for (final title in [
+        'Administrator Profile',
+        'Account Security',
+        'Notification Preferences',
+        'Administrator Responsibilities',
+      ]) {
+        final top = tester.getTopLeft(find.text(title)).dy;
+        expect(top, greaterThan(previousSectionTop));
+        previousSectionTop = top;
+      }
+
       expect(find.text('Verification Settings'), findsOneWidget);
       expect(find.text('VA'), findsOneWidget);
       expect(find.text('Verification Admin'), findsOneWidget);
@@ -269,6 +287,7 @@ void main() {
       final newAppSwitch = find.byKey(
         const ValueKey('pref-switch-new_application_alerts'),
       );
+      await tester.ensureVisible(newAppSwitch);
       await tester.tap(newAppSwitch);
       await tester.pumpAndSettle();
       expect(newAppAlerts, isFalse);
@@ -282,11 +301,13 @@ void main() {
       expect(manualReferrals, isTrue);
 
       // Restore defaults
-      await tester.tap(find.text('Restore defaults'));
+      await tester.ensureVisible(find.text('Restore Defaults'));
+      await tester.tap(find.text('Restore Defaults'));
       await tester.pumpAndSettle();
       expect(newAppAlerts, isTrue);
 
       // Send Reset Email -> confirmation dialog -> /recover + DB timestamp
+      await tester.ensureVisible(find.text('Send Reset Email'));
       await tester.tap(find.text('Send Reset Email'));
       await tester.pumpAndSettle();
       await tester.tap(
@@ -300,7 +321,15 @@ void main() {
       expect(find.text('Reset Email Sent'), findsOneWidget);
       expect(find.textContaining('Last requested'), findsOneWidget);
 
+      final mfa = find.text('Two-Factor Authentication');
+      await tester.ensureVisible(mfa);
+      await tester.tap(mfa);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
       // Active Sessions dialog -> Sign out other sessions
+      await tester.ensureVisible(find.text('Active Sessions'));
       await tester.tap(find.text('Active Sessions'));
       await tester.pumpAndSettle();
       expect(find.text('Sign out other sessions'), findsOneWidget);
@@ -310,6 +339,7 @@ void main() {
       expect(find.text('1 active desktop session'), findsOneWidget);
 
       // Responsibility card navigation
+      await tester.ensureVisible(find.text('Resident identity review'));
       await tester.tap(find.text('Resident identity review'));
       await tester.pumpAndSettle();
       expect(find.text('Applications Destination'), findsOneWidget);

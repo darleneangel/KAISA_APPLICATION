@@ -4,19 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../shared/lgu_settings_layout.dart';
 
+import '../shared/lgu_settings_layout.dart';
+import '../shared/lgu_settings_sections.dart';
 import 'community_settings_dialogs.dart';
 import 'community_settings_service.dart';
 
 const _forest = Color(0xFF00492C);
-const _deepForest = Color(0xFF00301B);
-const _mintAvatar = Color(0xFFB0F1C8);
-const _ink = Color(0xFF151C27);
-const _muted = Color(0xFF404942);
 const _danger = Color(0xFFBA1A1A);
-const _warnBg = Color(0xFFFFF3CD);
-const _warnInk = Color(0xFF7A5300);
 
 /// Community Affairs Settings redesigned from Stitch (`KAISA LGU — Community Affairs Settings`)
 /// with live Supabase persistence, MFA & session controls, and Realtime sync.
@@ -233,15 +228,11 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: const Text(
           'Send password reset email?',
-          style: TextStyle(
-            fontFamily: 'Outfit',
-            fontWeight: FontWeight.w700,
-            color: _ink,
-          ),
+          style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700),
         ),
         content: Text(
           'Send a Supabase password recovery email to ${overview.email}?',
-          style: const TextStyle(color: _muted, fontSize: 14),
+          style: TextStyle(color: _colors.onSurfaceVariant, fontSize: 14),
         ),
         actions: [
           TextButton(
@@ -361,735 +352,253 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
     }
   }
 
-  ColorScheme get _colors => Theme.of(context).colorScheme;
+  ColorScheme get _colors => lguSettingsColors(context);
 
   @override
   Widget build(BuildContext context) {
-    if (widget.unified) {
-      final overview = _overview;
-      final status = _loading ? _buildLoadingState() : _buildErrorState();
-      return LguSettingsLayout(
-        general: overview == null
-            ? status
-            : Column(
-                children: [
-                  _buildProfileCard(overview),
-                  _buildResponsibilitiesCard(),
-                ],
+    final overview = _overview;
+    return LguSettingsLayout(
+      eyebrow: 'KAISA / LGU ADMINISTRATION / SETTINGS',
+      title: 'Verification Settings',
+      description:
+          'Personal verification-review preferences and guidance for handling sensitive evidence.',
+      sections: [
+        if (overview != null) ...[
+          _profileSection(overview),
+          _securitySection(overview),
+          _notificationSection(overview),
+          _responsibilitiesSection(),
+        ] else if (_loading)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: CircularProgressIndicator(color: _colors.primary),
+            ),
+          )
+        else if (_failed)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _errorMessage ?? 'Unable to load verification settings.',
+                style: TextStyle(color: _colors.onSurface),
               ),
-        security: overview == null ? status : _buildSecurityCard(overview),
-        notifications: overview == null
-            ? status
-            : _buildNotificationsCard(overview),
-      );
-    }
-    return ColoredBox(
-      color: _colors.surface,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 680;
-          final horizontalPad = compact ? 16.0 : 32.0;
-
-          return SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPad,
-              vertical: compact ? 20 : 32,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1280),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildEditorialHeader(compact),
-                    const SizedBox(height: 28),
-                    if (_loading && _overview == null)
-                      _buildLoadingState()
-                    else if (_failed && _overview == null)
-                      _buildErrorState()
-                    else if (_overview != null) ...[
-                      _buildTopGrid(_overview!, constraints.maxWidth),
-                      const SizedBox(height: 24),
-                      _buildBottomGrid(_overview!, constraints.maxWidth),
-                    ],
-                  ],
-                ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: _load,
+                style: lguSettingsButtonStyle(context),
+                child: const Text('Retry'),
               ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildEditorialHeader(bool compact) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'KAISA / LGU ADMINISTRATION / SETTINGS',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.9,
-            color: _forest,
+            ],
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Verification Settings',
-          style: TextStyle(
-            fontFamily: 'Outfit',
-            fontSize: compact ? 26 : 32,
-            fontWeight: FontWeight.w600,
-            height: 1.2,
-            color: _colors.onSurface,
-          ),
-        ),
-        const SizedBox(height: 8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Text(
-            'Personal verification-review preferences and guidance for handling sensitive evidence.',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 15,
-              height: 1.5,
-              color: _colors.onSurfaceVariant,
-            ),
-          ),
-        ),
       ],
     );
   }
 
-  Widget _buildLoadingState() {
-    return _SettingsCard(
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 56),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(color: _forest),
-              SizedBox(height: 16),
-              Text(
-                'Loading administrator settings...',
-                style: TextStyle(color: _colors.onSurfaceVariant, fontSize: 14),
-              ),
-            ],
-          ),
-        ),
+  Widget _profileSection(CommunityAdminSettingsOverview overview) {
+    final active = overview.accountStatus == 'Active';
+    return LguSettingsSection(
+      title: 'Administrator Profile',
+      description: 'Account identity and read-only role assignment',
+      action: OutlinedButton.icon(
+        onPressed: _savingName ? null : _editProfile,
+        style: lguSettingsButtonStyle(context),
+        icon: const Icon(Icons.edit_outlined, size: 16),
+        label: Text(_savingName ? 'Saving...' : 'Edit Profile'),
       ),
-    );
-  }
-
-  Widget _buildErrorState() {
-    return _SettingsCard(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_rounded, color: _danger, size: 36),
-            const SizedBox(height: 12),
-            Text(
-              'Unable to load verification settings',
-              style: TextStyle(
-                fontFamily: 'Outfit',
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: _colors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _errorMessage ?? 'Please check your connection and try again.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: _colors.onSurfaceVariant),
-            ),
-            const SizedBox(height: 18),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: _forest),
-              onPressed: _load,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Retry'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopGrid(
-    CommunityAdminSettingsOverview overview,
-    double availableWidth,
-  ) {
-    final profileCard = _buildProfileCard(overview);
-    final securityCard = _buildSecurityCard(overview);
-    if (availableWidth >= 960) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(flex: 7, child: profileCard),
-          const SizedBox(width: 24),
-          Expanded(flex: 5, child: securityCard),
-        ],
-      );
-    }
-    return Column(
-      children: [profileCard, const SizedBox(height: 20), securityCard],
-    );
-  }
-
-  Widget _buildBottomGrid(
-    CommunityAdminSettingsOverview overview,
-    double availableWidth,
-  ) {
-    final notificationsCard = _buildNotificationsCard(overview);
-    final responsibilitiesCard = _buildResponsibilitiesCard();
-    if (availableWidth >= 960) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(flex: 6, child: notificationsCard),
-          const SizedBox(width: 24),
-          Expanded(flex: 6, child: responsibilitiesCard),
-        ],
-      );
-    }
-    return Column(
-      children: [
-        notificationsCard,
-        const SizedBox(height: 20),
-        responsibilitiesCard,
-      ],
-    );
-  }
-
-  Widget _buildProfileCard(CommunityAdminSettingsOverview overview) {
-    final activeStatus = overview.accountStatus == 'Active';
-    return _SettingsCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Card Header
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          color: _mintAvatar,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          overview.initials,
-                          style: const TextStyle(
-                            fontFamily: 'Outfit',
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: _deepForest,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              overview.displayName,
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                                color: _colors.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              overview.email,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 14,
-                                color: _colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _savingName ? null : _editProfile,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _forest,
-                      side: const BorderSide(color: _forest),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 11,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    icon: const Icon(Icons.edit_outlined, size: 17),
-                    label: Text(
-                      _savingName ? 'Saving...' : 'Edit Profile',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Divider(height: 1, color: _colors.outlineVariant),
-              ),
-              // 2x3 Metadata Grid
-              LayoutBuilder(
-                builder: (context, bounds) {
-                  final cols = bounds.maxWidth >= 500 ? 2 : 1;
-                  const gap = 24.0;
-                  final itemWidth = (bounds.maxWidth - gap * (cols - 1)) / cols;
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: 20,
-                    children: [
-                      SizedBox(
-                        width: itemWidth,
-                        child: _MetadataField(
-                          label: 'Administrator ID',
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _colors.surfaceContainerHigh,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: SelectableText(
-                                    overview.userId,
-                                    style: TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                      color: _colors.onSurface,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              IconButton(
-                                tooltip: 'Copy Administrator ID',
-                                constraints: const BoxConstraints(
-                                  minWidth: 34,
-                                  minHeight: 34,
-                                ),
-                                padding: const EdgeInsets.all(6),
-                                onPressed: () => _copyAdminId(overview.userId),
-                                icon: Icon(
-                                  _copiedId
-                                      ? Icons.check_rounded
-                                      : Icons.content_copy_outlined,
-                                  size: 18,
-                                  color: _copiedId
-                                      ? _forest
-                                      : _colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: itemWidth,
-                        child: _MetadataField(
-                          label: 'Assigned Role (read-only)',
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                overview.roleLabel,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: _colors.onSurface,
-                                ),
-                              ),
-                              _StatusBadge(
-                                label: overview.roleVerified
-                                    ? 'Verified'
-                                    : 'Unverified',
-                                icon: overview.roleVerified
-                                    ? Icons.verified_rounded
-                                    : Icons.warning_amber_rounded,
-                                background: overview.roleVerified
-                                    ? _forest.withValues(alpha: 0.1)
-                                    : _warnBg,
-                                foreground: overview.roleVerified
-                                    ? _forest
-                                    : _warnInk,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: itemWidth,
-                        child: _MetadataField(
-                          label: 'Email (read-only)',
-                          child: SelectableText(
-                            overview.email,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: _colors.onSurface,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: itemWidth,
-                        child: _MetadataField(
-                          label: 'Account Created',
-                          child: Text(
-                            formatPhtTimestamp(overview.createdAt),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: _colors.onSurface,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: itemWidth,
-                        child: _MetadataField(
-                          label: 'Last Successful Sign-in',
-                          child: Text(
-                            formatPhtTimestamp(overview.lastSignInAt),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: _colors.onSurface,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: itemWidth,
-                        child: _MetadataField(
-                          label: 'Account Status',
-                          child: _StatusBadge(
-                            label: activeStatus && overview.roleVerified
-                                ? 'Active • Verified Session'
-                                : overview.accountStatus,
-                            showDot: true,
-                            background: activeStatus
-                                ? _forest.withValues(alpha: 0.1)
-                                : _warnBg,
-                            foreground: activeStatus ? _forest : _warnInk,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(height: 20),
-              Divider(height: 1, color: _colors.outlineVariant),
-              SizedBox(height: 12),
-              Text(
-                'Display names are self-entered. Official staff identity and role assignments are managed by the LGU Admin Directory.',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12,
-                  color: _colors.onSurfaceVariant,
-                  height: 1.45,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSecurityCard(CommunityAdminSettingsOverview overview) {
-    final sessionCount = overview.activeSessionsCount;
-    final sessionSubtitle = sessionCount == 1
-        ? '1 active desktop session'
-        : '$sessionCount active sessions';
-
-    return _SettingsCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: _forest.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.security_outlined,
-                  color: _forest,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Account Security',
-                      style: TextStyle(
-                        fontFamily: 'Outfit',
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        color: _colors.onSurface,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Authentication and session controls',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        color: _colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 18),
-            child: Divider(height: 1, color: _colors.outlineVariant),
-          ),
-          // Password & Recovery inner panel
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: _colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _colors.outlineVariant.withValues(alpha: 0.7),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          LguSettingsInset(
+            child: LguSettingsGrid(
               children: [
-                Text(
-                  'Password & Recovery',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _colors.onSurface,
+                LguSettingsField(
+                  label: 'Display name',
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor: _colors.primaryContainer,
+                        foregroundColor: _colors.onPrimaryContainer,
+                        child: Text(overview.initials),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          overview.displayName,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  'Request a password recovery email',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    color: _colors.onSurfaceVariant,
+                LguSettingsField(
+                  label: 'Email (read-only)',
+                  child: SelectableText(overview.email),
+                ),
+                LguSettingsField(
+                  label: 'Administrator ID',
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SelectableText(
+                          overview.userId,
+                          style: const TextStyle(fontFamily: 'monospace'),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Copy Administrator ID',
+                        onPressed: () => _copyAdminId(overview.userId),
+                        color: _colors.onSurfaceVariant,
+                        icon: Icon(
+                          _copiedId
+                              ? Icons.check_rounded
+                              : Icons.content_copy_outlined,
+                          size: 16,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (overview.passwordResetRequestedAt != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Last requested ${formatPhtTimestamp(overview.passwordResetRequestedAt)}',
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      color: _forest,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: FilledButton.icon(
-                    onPressed: _sendingReset ? null : _sendResetEmail,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _forest,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                LguSettingsField(
+                  label: 'Assigned role (read-only)',
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        overview.roleLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                    ),
-                    icon: Icon(
-                      _resetSent
-                          ? Icons.check_circle_outline
-                          : Icons.mail_outline,
-                      size: 18,
-                    ),
-                    label: Text(
-                      _sendingReset
-                          ? 'Sending...'
-                          : _resetSent
-                          ? 'Reset Email Sent'
-                          : 'Send Reset Email',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
+                      _statusBadge(
+                        overview.roleVerified ? 'Verified' : 'Unverified',
+                        highlighted: overview.roleVerified,
                       ),
-                    ),
+                    ],
                   ),
+                ),
+                LguSettingsField(
+                  label: 'Account status',
+                  child: _statusBadge(
+                    active && overview.roleVerified
+                        ? 'Active • Verified Session'
+                        : overview.accountStatus,
+                    highlighted: active,
+                  ),
+                ),
+                LguSettingsField(
+                  label: 'Account created',
+                  child: Text(formatPhtTimestamp(overview.createdAt)),
+                ),
+                LguSettingsField(
+                  label: 'Last successful sign-in',
+                  child: Text(formatPhtTimestamp(overview.lastSignInAt)),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          // Two-Factor Authentication row
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: _openTwoFactorDialog,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.phonelink_lock_outlined,
-                    color: _forest,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Two-Factor Authentication',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: _colors.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          overview.mfaEnabled
-                              ? 'Authenticator app verification (${overview.mfaFactors.length} active)'
-                              : 'Authenticator app verification',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13,
-                            color: _colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _StatusBadge(
-                    label: overview.mfaEnabled ? 'Enabled' : 'Not Enabled',
-                    background: overview.mfaEnabled
-                        ? _forest.withValues(alpha: 0.1)
-                        : _colors.surfaceContainerHigh,
-                    foreground: overview.mfaEnabled
-                        ? _forest
-                        : _colors.onSurfaceVariant,
-                  ),
-                ],
+          const SizedBox(height: 12),
+          Text(
+            'Display names are self-entered. Official staff identity and role assignments are managed by the LGU Admin Directory.',
+            style: TextStyle(fontSize: 12, color: _colors.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statusBadge(String label, {required bool highlighted}) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: highlighted
+          ? _colors.primaryContainer
+          : _colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: highlighted
+            ? _colors.onPrimaryContainer
+            : _colors.onSurfaceVariant,
+      ),
+    ),
+  );
+
+  Widget _securitySection(CommunityAdminSettingsOverview overview) {
+    final sessionCount = overview.activeSessionsCount;
+    return LguSettingsSection(
+      title: 'Account Security',
+      description: 'Password recovery, two-factor authentication, and sessions',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LguSettingsActionRow(
+            title: 'Password & Recovery',
+            subtitle: 'Request a password recovery email',
+            action: OutlinedButton.icon(
+              onPressed: _sendingReset || overview.email.isEmpty
+                  ? null
+                  : _sendResetEmail,
+              style: lguSettingsButtonStyle(context),
+              icon: Icon(
+                _resetSent ? Icons.check_circle_outline : Icons.mail_outline,
+                size: 16,
+              ),
+              label: Text(
+                _sendingReset
+                    ? 'Sending...'
+                    : _resetSent
+                    ? 'Reset Email Sent'
+                    : 'Send Reset Email',
               ),
             ),
           ),
-          Divider(height: 1, color: _colors.outlineVariant),
-          // Active Sessions row
+          if (overview.passwordResetRequestedAt case final requestedAt?) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Last requested ${formatPhtTimestamp(requestedAt)}',
+              style: TextStyle(fontSize: 12, color: _colors.onSurfaceVariant),
+            ),
+          ],
+          const Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: LguSettingsDivider(),
+          ),
           InkWell(
-            borderRadius: BorderRadius.circular(10),
+            onTap: _openTwoFactorDialog,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: LguSettingsActionRow(
+                title: 'Two-Factor Authentication',
+                subtitle: overview.mfaEnabled
+                    ? 'Authenticator app verification (${overview.mfaFactors.length} active)'
+                    : 'Authenticator app verification',
+                action: _statusBadge(
+                  overview.mfaEnabled ? 'Enabled' : 'Not Enabled',
+                  highlighted: overview.mfaEnabled,
+                ),
+              ),
+            ),
+          ),
+          const LguSettingsDivider(),
+          InkWell(
             onTap: _openSessionsDialog,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.desktop_windows_outlined,
-                    color: _colors.onSurfaceVariant,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Active Sessions',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: _colors.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          sessionSubtitle,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13,
-                            color: _colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Current',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: _colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+              padding: const EdgeInsets.only(top: 12),
+              child: LguSettingsActionRow(
+                title: 'Active Sessions',
+                subtitle: sessionCount == 1
+                    ? '1 active desktop session'
+                    : '$sessionCount active sessions',
+                action: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: _colors.onSurfaceVariant,
+                ),
               ),
             ),
           ),
@@ -1098,427 +607,102 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
     );
   }
 
-  Widget _buildNotificationsCard(CommunityAdminSettingsOverview overview) {
+  Widget _notificationSection(CommunityAdminSettingsOverview overview) {
     const items = [
       (
-        key: 'new_application_alerts',
-        title: 'New application alerts',
-        subtitle: 'Synced preference for resident and organization requests.',
-        icon: Icons.notifications_active_outlined,
+        'new_application_alerts',
+        'New application alerts',
+        'Synced preference for resident and organization requests.',
       ),
       (
-        key: 'manual_review_referrals',
-        title: 'Manual-review referrals',
-        subtitle:
-            'Synced preference for flagged or inconclusive AI-assisted screenings.',
-        icon: Icons.event_available_outlined,
+        'manual_review_referrals',
+        'Manual-review referrals',
+        'Synced preference for flagged or inconclusive AI-assisted screenings.',
       ),
       (
-        key: 'resubmission_updates',
-        title: 'Resubmission updates',
-        subtitle:
-            'Synced preference for corrected evidence and re-review reminders.',
-        icon: Icons.manage_accounts_outlined,
+        'resubmission_updates',
+        'Resubmission updates',
+        'Synced preference for corrected evidence and re-review reminders.',
       ),
     ];
     final prefs = overview.preferenceMap;
 
-    return _SettingsCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Notification Preferences',
-                      style: TextStyle(
-                        fontFamily: 'Outfit',
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        color: _colors.onSurface,
-                      ),
-                    ),
-                    SizedBox(height: 3),
-                    Text(
-                      'Real-time verification alert preferences synced to your administrator account',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        color: _colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              TextButton.icon(
-                onPressed: _restoringDefaults ? null : _restoreDefaults,
-                style: TextButton.styleFrom(
-                  foregroundColor: _forest,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                ),
-                icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                label: Text(
-                  _restoringDefaults ? 'Restoring...' : 'Restore defaults',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                ),
+    return LguSettingsSection(
+      title: 'Notification Preferences',
+      description:
+          'Verification alert preferences synced to your administrator account',
+      action: OutlinedButton(
+        onPressed: _restoringDefaults ? null : _restoreDefaults,
+        style: lguSettingsButtonStyle(context),
+        child: Text(_restoringDefaults ? 'Restoring...' : 'Restore Defaults'),
+      ),
+      child: LguSettingsInset(
+        filled: false,
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            for (final (index, (key, title, subtitle)) in items.indexed) ...[
+              if (index > 0) const LguSettingsDivider(),
+              LguSettingsPreference(
+                key: ValueKey('pref-switch-$key'),
+                title: title,
+                subtitle: subtitle,
+                value: prefs[key],
+                onChanged: _savingKeys.contains(key) || _restoringDefaults
+                    ? null
+                    : (value) => _togglePreference(key, value),
               ),
             ],
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(height: 1, color: _colors.outlineVariant),
-          ),
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: _colors.outlineVariant),
-            Padding(
-              padding: EdgeInsets.only(
-                top: i == 0 ? 4 : 18,
-                bottom: i == items.length - 1 ? 4 : 18,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(items[i].icon, color: _forest, size: 22),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          items[i].title,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: _colors.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          items[i].subtitle,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13,
-                            color: _colors.onSurfaceVariant,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  _StitchSwitch(
-                    key: ValueKey('pref-switch-${items[i].key}'),
-                    value: prefs[items[i].key] ?? true,
-                    busy:
-                        _savingKeys.contains(items[i].key) ||
-                        _restoringDefaults,
-                    onChanged: (value) =>
-                        _togglePreference(items[i].key, value),
-                  ),
-                ],
-              ),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildResponsibilitiesCard() {
+  Widget _responsibilitiesSection() {
     const items = [
       (
-        title: 'Resident identity review',
-        description:
-            'Review appropriate ID/selfie and account eligibility evidence.',
-        icon: Icons.badge_outlined,
-        route: '/lgu-admin/verification/applications',
+        'Resident identity review',
+        'Review appropriate ID/selfie and account eligibility evidence.',
+        Icons.badge_outlined,
+        '/lgu-admin/verification/applications',
       ),
       (
-        title: 'Organization accreditation',
-        description:
-            'Validate submitted organizational documents and representatives.',
-        icon: Icons.apartment_rounded,
-        route: '/lgu-admin/verification/organizations',
+        'Organization accreditation',
+        'Validate submitted organizational documents and representatives.',
+        Icons.apartment_rounded,
+        '/lgu-admin/verification/organizations',
       ),
       (
-        title: 'Manual referral decisions',
-        description:
-            'Assess flagged or inconclusive screening cases requiring human review.',
-        icon: Icons.fact_check_outlined,
-        route: '/lgu-admin/verification/history',
+        'Manual referral decisions',
+        'Assess flagged or inconclusive screening cases requiring human review.',
+        Icons.fact_check_outlined,
+        '/lgu-admin/verification/history',
       ),
       (
-        title: 'Decision audit history',
-        description: 'Maintain accurate verification records and audit trails.',
-        icon: Icons.history_rounded,
-        route: '/lgu-admin/verification/audit-logs',
+        'Decision audit history',
+        'Maintain accurate verification records and audit trails.',
+        Icons.history_rounded,
+        '/lgu-admin/verification/audit-logs',
       ),
     ];
 
-    return _SettingsCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return LguSettingsSection(
+      title: 'Administrator Responsibilities',
+      description: 'What the Verification Administrator is assigned to oversee',
+      spacing: 14,
+      child: LguSettingsGrid(
+        spacing: 10,
+        runSpacing: 10,
         children: [
-          Text(
-            'Administrator Responsibilities',
-            style: TextStyle(
-              fontFamily: 'Outfit',
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: _colors.onSurface,
+          for (final (title, description, icon, route) in items)
+            LguSettingsResponsibility(
+              title: title,
+              description: description,
+              icon: icon,
+              onTap: () => context.go(route),
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            'What the Verification Administrator is assigned to oversee',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13,
-              color: _colors.onSurfaceVariant,
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(height: 1, color: _colors.outlineVariant),
-          ),
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(height: 14),
-            Material(
-              color: _colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => context.go(items[i].route),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _colors.outlineVariant.withValues(alpha: 0.7),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: _forest.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(items[i].icon, color: _forest, size: 20),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              items[i].title,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: _colors.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              items[i].description,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 13,
-                                color: _colors.onSurfaceVariant,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
         ],
-      ),
-    );
-  }
-}
-
-class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      child: child,
-    );
-  }
-}
-
-class _MetadataField extends StatelessWidget {
-  const _MetadataField({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: _muted,
-          ),
-        ),
-        const SizedBox(height: 6),
-        child,
-      ],
-    );
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({
-    required this.label,
-    required this.background,
-    required this.foreground,
-    this.icon,
-    this.showDot = false,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-  final IconData? icon;
-  final bool showDot;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: foreground),
-            const SizedBox(width: 4),
-          ] else if (showDot) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: foreground,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: foreground,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StitchSwitch extends StatelessWidget {
-  const _StitchSwitch({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    this.busy = false,
-  });
-
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  final bool busy;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      toggled: value,
-      button: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: busy ? null : () => onChanged(!value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeInOut,
-          width: 44,
-          height: 24,
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: value ? _forest : const Color(0xFFC0C9C0),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: AnimatedAlign(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeInOut,
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x22000000),
-                    blurRadius: 3,
-                    offset: Offset(0, 1),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
