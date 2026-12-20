@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/database_reconciler.dart';
 import '../events/kaisa_events_repository.dart';
 import '../events/resident_event_card.dart';
+import '../announcements/official_announcements_section.dart';
 import '../organizations/kaisa_organizations_repository.dart';
 import '../widgets/kaisa_resident_design.dart';
 
@@ -45,7 +46,6 @@ class _CivicFeedPageState extends State<FeedPage> {
   bool _savedOnly = false;
   int _savedRevision = 0;
   Map<String, String> _eventOrganizations = {};
-  List<Map<String, dynamic>>? _officialPosts;
   Map<String, DateTime> _creationDates = {};
   List<String> _recent = [];
   Timer? _debounce;
@@ -115,17 +115,6 @@ class _CivicFeedPageState extends State<FeedPage> {
     super.dispose();
   }
 
-  Future<List<Map<String, dynamic>>?> _loadOfficialAnnouncements() async {
-    try {
-      final rows = await Supabase.instance.client.rpc<List<dynamic>>(
-        'kaisa_resident_official_announcements',
-      );
-      return rows.map((row) => Map<String, dynamic>.from(row as Map)).toList();
-    } catch (_) {
-      return null;
-    }
-  }
-
   Future<void> _load({bool background = false}) async {
     if (!mounted) return;
     final generation = ++_loadGeneration;
@@ -144,7 +133,6 @@ class _CivicFeedPageState extends State<FeedPage> {
         dates,
         following,
         eventOrganizations,
-        officialPosts,
         saved,
       ) = await (
         repository.listEvents(),
@@ -152,7 +140,6 @@ class _CivicFeedPageState extends State<FeedPage> {
         repository.publishedEventCreationDates(),
         directory.followedOrganizations(),
         directory.eventOrganizations(),
-        _loadOfficialAnnouncements(),
         repository.savedEvents(),
       ).wait;
       if (!mounted || generation != _loadGeneration) return;
@@ -163,7 +150,6 @@ class _CivicFeedPageState extends State<FeedPage> {
         _creationDates = dates;
         _following = following ?? {};
         _eventOrganizations = eventOrganizations;
-        _officialPosts = officialPosts;
         if (savedRevision == _savedRevision) {
           _saved = saved;
           if (saved == null) _savedOnly = false;
@@ -287,7 +273,15 @@ class _CivicFeedPageState extends State<FeedPage> {
     // The resident Feed is the complete civic discovery surface. Keep ended
     // events visible so residents can still open their details, review
     // attendance, and access historical participation information.
-    return List<KaisaEvent>.of(_events);
+    final events = List<KaisaEvent>.of(_events);
+    final now = DateTime.now();
+    events.sort((a, b) {
+      final aUpcoming = a.endsAt.isAfter(now);
+      final bUpcoming = b.endsAt.isAfter(now);
+      if (aUpcoming != bUpcoming) return aUpcoming ? -1 : 1;
+      return a.startsAt.compareTo(b.startsAt);
+    });
+    return events;
   }
 
   bool get _hasFilters =>
@@ -685,8 +679,8 @@ class _CivicFeedPageState extends State<FeedPage> {
             SizedBox(
               width: width,
               height:
-                  (columns == 1 ? 142 : 176) +
-                  268.0 *
+                  (columns == 1 ? 142.0 : 176.0) +
+                  240.0 *
                       math.max(1.0, MediaQuery.textScalerOf(context).scale(1)),
               child: ResidentEventCard(
                 event: event,
@@ -874,44 +868,12 @@ class _CivicFeedPageState extends State<FeedPage> {
                                   const Text(
                                     'Discover civic events and opportunities in Cavite City.',
                                   ),
-                                  if (!_loading &&
-                                      !_failed &&
-                                      !_hasFilters) ...[
-                                    if (_officialPosts == null)
-                                      const Text(
-                                        'Official announcements are unavailable right now.',
-                                      )
-                                    else if (_officialPosts!.isNotEmpty) ...[
-                                      const SizedBox(height: 12),
-                                      _heading(
-                                        'Official Announcements',
-                                        compact: compact,
-                                      ),
-                                      for (final post in _officialPosts!)
-                                        Card(
-                                          child: ExpansionTile(
-                                            leading: const Icon(
-                                              Icons.campaign_outlined,
-                                            ),
-                                            title: Text('${post['title']}'),
-                                            subtitle: Text(
-                                              '${post['category']}',
-                                            ),
-                                            expandedCrossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            childrenPadding:
-                                                const EdgeInsets.fromLTRB(
-                                                  16,
-                                                  0,
-                                                  16,
-                                                  16,
-                                                ),
-                                            children: [
-                                              SelectableText('${post['body']}'),
-                                            ],
-                                          ),
-                                        ),
-                                    ],
+                                  if (!_loading && !_failed && !_hasFilters) ...[
+                                    const SizedBox(height: 24),
+                                    OfficialAnnouncementsSection(
+                                      refreshRevision: _loadGeneration,
+                                    ),
+                                    const SizedBox(height: 24),
                                   ],
                                   if (!_loading && !_failed) ...[
                                     if (followedEvents.isNotEmpty) ...[
