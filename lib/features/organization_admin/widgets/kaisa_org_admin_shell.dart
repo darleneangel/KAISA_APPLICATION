@@ -68,7 +68,6 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
       'ORGANIZATION',
       [
         ('Organization Profile', Icons.storefront_outlined, 'profile'),
-        ('Workspace Settings', Icons.tune_outlined, 'workspace-settings'),
         ('Account Settings', Icons.settings_outlined, 'account-settings'),
       ],
     ),

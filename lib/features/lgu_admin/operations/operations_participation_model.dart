@@ -22,7 +22,6 @@ class ParticipationReport {
       count(row, 'check_ins');
     }
     for (final row in events) {
-      count(row, 'check_outs');
       count(row, 'unique_attendees');
     }
     for (final row in barangays) {
@@ -43,7 +42,6 @@ class ParticipationReport {
     'registrations': 'Registration records',
     'unique_registrants': 'Unique registrants',
     'check_ins': 'Recorded attendance',
-    'check_outs': 'Historical departure records',
     'unique_attendees': 'Unique attendees',
     'repeat_attendees': 'Repeat attendees',
     'events_with_check_ins': 'Events with recorded attendance',

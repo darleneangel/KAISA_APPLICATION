@@ -69,7 +69,7 @@ class _RolesPermissionsPageState extends State<RolesPermissionsPage> {
       key: 'lgu_operations_admin',
       title: 'Operations Superadmin',
       description:
-          'Oversees community organizations, event execution, resident attendance check-ins, and official LGU announcements.',
+          'Oversees community organizations, event execution, resident attendance, and official LGU announcements.',
       scope: 'Operations Workspace',
       restrictions: [
         'Cannot verify residents or accredit organizations',
