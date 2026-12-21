@@ -45,8 +45,6 @@ import '../../features/organization_admin/reports/kaisa_org_reports_page.dart';
 import '../../features/organization_admin/attendance/kaisa_attendance_scanner_page.dart';
 import '../../features/organization_admin/widgets/kaisa_org_admin_shell.dart'
     show KaisaOrgAdminShell;
-import '../../features/organization_admin/shell/organization_admin_shell.dart'
-    show OrganizationModulePlaceholder;
 import '../../features/organization_admin/invitations/kaisa_org_admin_gate.dart';
 import '../../features/organization_admin/invitations/kaisa_invite_staff_page.dart';
 import '../../features/organization_admin/invitations/kaisa_officer_workspace_page.dart';
@@ -773,14 +771,6 @@ final appRouter = GoRouter(
         GoRoute(
           path: '/organization-admin/audit-logs',
           builder: (context, state) => const KaisaOrgAuditPage(),
-        ),
-        GoRoute(
-          path: '/organization-admin/workspace-settings',
-          builder: (context, state) => const OrganizationModulePlaceholder(
-            title: 'Settings',
-            description:
-                'Organization workspace preferences will be implemented separately from the public organization profile.',
-          ),
         ),
       ],
     ),

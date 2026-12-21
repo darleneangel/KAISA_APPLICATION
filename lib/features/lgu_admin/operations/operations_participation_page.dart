@@ -86,7 +86,7 @@ class _OperationsParticipationPageState
       .toList();
 
   String _counts(Map<String, dynamic> row) =>
-      '${row['registrations']} registrations · ${row['check_ins']} attended · ${row['check_outs']} recorded departures (historical)';
+      '${row['registrations']} registrations · ${row['check_ins']} attended';
 
   Future<void> _chooseDates() async {
     final now = DateTime.now().toUtc().add(const Duration(hours: 8));
@@ -115,7 +115,6 @@ class _OperationsParticipationPageState
         'Category',
         'Registrations',
         'Attendance',
-        'Recorded departures',
         'Unique attendees',
       ],
       for (final row in _events)
@@ -125,7 +124,6 @@ class _OperationsParticipationPageState
           row['category'],
           row['registrations'],
           row['check_ins'],
-          row['check_outs'],
           row['unique_attendees'],
         ].map((value) => value?.toString() ?? '').toList(),
     ];

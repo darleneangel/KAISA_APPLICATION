@@ -31,7 +31,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
   String _metric = 'Demo attendance';
   String _category = 'All categories';
   String _search = '';
-  String _trendMetric = 'Check-ins';
+  String _trendMetric = 'Attendance';
   int _trendMonths = 6;
   int? _hoveredTrendIndex;
   int? _hoveredBarIndex;
@@ -116,7 +116,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
               Text('${org.category}  •  ${org.barangay}'),
               const SizedBox(height: 16),
               _fact('Accreditation', org.accreditationStatus),
-              _fact('Demo check-ins', '${org.attendees}'),
+              _fact('Demo attendance', '${org.attendees}'),
               _fact('Events hosted', '${org.events}'),
               _fact('Active members', '${org.members}'),
               _fact('Admins and officers', '${org.adminsOfficers}'),
@@ -161,7 +161,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
   Future<void> _export() async {
     final rows = _filtered;
     final lines = <String>[
-      'DEMO DATA ONLY - Organization,Category,Barangay,Accreditation,Active members,Admins and officers,Events hosted,Simulated check-ins',
+      'DEMO DATA ONLY - Organization,Category,Barangay,Accreditation,Active members,Admins and officers,Events hosted,Simulated attendance',
       for (final org in rows)
         '${_csv(org.name)},${_csv(org.category)},${_csv(org.barangay)},'
             '${_csv(org.accreditationStatus)},${org.members},'
@@ -484,7 +484,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
                         vertical: 14,
                       ),
                     ),
-                    items: ['Check-ins', 'Events', 'Members']
+                    items: ['Attendance', 'Events', 'Members']
                         .map(
                           (e) => DropdownMenuItem(
                             value: e,
@@ -493,7 +493,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
                         )
                         .toList(),
                     onChanged: (v) =>
-                        setState(() => _trendMetric = v ?? 'Check-ins'),
+                        setState(() => _trendMetric = v ?? 'Attendance'),
                   ),
                 ),
                 SizedBox(
@@ -685,7 +685,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
   Widget _categoryPie(List<OrganizationPerformance> rows) {
     final categories = _groupBy(rows, (o) => o.category, (o) => o.attendees);
     final total = categories.values.fold<int>(0, (a, b) => a + b);
-    if (total == 0) return _empty('No simulated check-ins to display.');
+    if (total == 0) return _empty('No simulated attendance to display.');
     const colors = <Color>[
       _forest,
       _gold,
@@ -749,7 +749,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
                 for (var i = 0; i < entries.length; i++)
                   Tooltip(
                     message:
-                        '${entries[i].key}: ${entries[i].value} demo check-ins',
+                        '${entries[i].key}: ${entries[i].value} demo attendance',
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Row(
@@ -787,7 +787,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
                     _hoveredPieIndex! < entries.length)
                   Text(
                     '${entries[_hoveredPieIndex!].key}: '
-                    '${entries[_hoveredPieIndex!].value} check-ins (demo)',
+                    '${entries[_hoveredPieIndex!].value} attendance (demo)',
                     style: const TextStyle(
                       color: _forest,
                       fontWeight: FontWeight.w800,
@@ -852,7 +852,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
                       ? 'No simulated attendance or hosted events are recorded for '
                             'these organizations yet.'
                       : '${top.barangay} • ${top.category}  ·  '
-                            '${top.attendees} demo check-ins  ·  '
+                            '${top.attendees} demo attendance  ·  '
                             '${top.events} hosted events',
                   style: const TextStyle(
                     color: Color(0xFFE1F0E8),
@@ -861,7 +861,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'DEMO RANKING: simulated check-ins first, hosted events second. '
+                  'DEMO RANKING: simulated attendance first, hosted events second. '
                   'Not an official award or performance assessment.',
                   style: TextStyle(color: Color(0xFFBDD9C9), fontSize: 11),
                 ),
@@ -906,7 +906,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
                     DataColumn(label: Text('BARANGAY')),
                     DataColumn(label: Text('MEMBERS')),
                     DataColumn(label: Text('EVENTS')),
-                    DataColumn(label: Text('CHECK-INS')),
+                    DataColumn(label: Text('ATTENDANCE')),
                   ],
                   rows: [
                     for (var i = 0; i < rows.length; i++)
