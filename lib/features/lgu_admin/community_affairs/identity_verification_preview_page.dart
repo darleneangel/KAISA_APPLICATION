@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -249,9 +250,7 @@ class _IdentityVerificationPreviewPageState
         .where(
           (a) =>
               (_filter == 'All' || a.status == _filter) &&
-              '${a.name} ${a.id}'.toLowerCase().contains(
-                _search.text.toLowerCase(),
-              ),
+              SearchQuery(_search.text).matches([a.name, a.id]),
         )
         .toList();
     return Material(

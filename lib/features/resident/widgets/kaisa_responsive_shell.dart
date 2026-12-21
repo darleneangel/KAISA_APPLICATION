@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -257,11 +258,7 @@ class _KaisaResidentTopBarState extends State<KaisaResidentTopBar> {
         child: StatefulBuilder(
           builder: (context, update) {
             final results = destinations
-                .where(
-                  (item) => item.$1.toLowerCase().contains(
-                    query.trim().toLowerCase(),
-                  ),
-                )
+                .where((item) => SearchQuery(query).matches([item.$1]))
                 .toList();
             return Dialog(
               insetPadding: const EdgeInsets.symmetric(

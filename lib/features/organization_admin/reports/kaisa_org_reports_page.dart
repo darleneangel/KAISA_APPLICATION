@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import '../../../core/services/kaisa_pdf_report.dart';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -14,6 +15,7 @@ import 'package:universal_html/html.dart' as html;
 
 import '../../../core/services/database_reconciler.dart';
 import '../invitations/kaisa_org_admin_gate.dart';
+import 'org_feedback_reviews.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 
 class KaisaOrgReportsPage extends StatefulWidget {
@@ -562,10 +564,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
 
   List<Map<String, dynamic>> get categories =>
       _rows(report['category_summary']);
-  List<Map<String, dynamic>> get eventFeedback =>
-      _rows(report['recent_feedback']);
-  List<Map<String, dynamic>> get organizationFeedback =>
-      _rows(report['recent_organization_feedback']);
 
   Color get _ink => Theme.of(context).colorScheme.onSurface;
   Color get _muted => Theme.of(context).colorScheme.onSurfaceVariant;
@@ -613,7 +611,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                         subtitle:
                             'Resident ratings and comments from events and organization feedback.',
                         icon: Icons.rate_review_outlined,
-                        items: _recentFeedback,
                       ),
                       const SizedBox(height: 20),
                       _attendanceSection(),
@@ -898,9 +895,12 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
 
   bool _matchesSearch(Map<String, dynamic> event) {
     final query = searchQuery.trim().toLowerCase();
-    return query.isEmpty ||
-        '${event['event'] ?? ''}'.toLowerCase().contains(query) ||
-        '${event['event_id'] ?? ''}'.toLowerCase().contains(query);
+    return SearchQuery(query).matches([
+      event['event'],
+      event['event_id'],
+      event['category'],
+      event['location'],
+    ]);
   }
 
   String _titleCase(String value) =>
@@ -1522,29 +1522,10 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
     ],
   );
 
-  List<Map<String, dynamic>> get _recentFeedback {
-    final items = <Map<String, dynamic>>[
-      for (final item in eventFeedback) {...item, 'feedback_source': 'Event'},
-      for (final item in organizationFeedback)
-        {
-          ...item,
-          'event': 'Organization feedback',
-          'feedback_source': 'Organization',
-        },
-    ];
-    items.sort((a, b) {
-      final aDate = DateTime.tryParse('${a['created_at']}') ?? DateTime(1970);
-      final bDate = DateTime.tryParse('${b['created_at']}') ?? DateTime(1970);
-      return bDate.compareTo(aDate);
-    });
-    return items.take(5).toList();
-  }
-
   Widget _feedbackSection({
     required String title,
     required String subtitle,
     required IconData icon,
-    required List<Map<String, dynamic>> items,
   }) {
     final distribution = _rows(report['rating_distribution']);
     final maxRatings = distribution.fold<int>(
@@ -1683,17 +1664,23 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
           ),
           const SizedBox(height: 16),
           const Divider(),
-          if (items.isEmpty)
-            _emptyState(
-              'No feedback in this period',
-              'Resident comments and ratings will appear here when submitted.',
-              icon,
-            )
-          else
-            for (final item in items) ...[
-              _feedbackItem(item),
-              if (item != items.last) Divider(color: _line, height: 22),
-            ],
+          if (orgId case final id?)
+            OrgFeedbackReviews(
+              key: ValueKey((
+                id,
+                _dateParam(fromDate),
+                _dateParam(toDate),
+                selectedEventId,
+                report['generated_at'],
+                canExport,
+              )),
+              client: db,
+              organizationId: id,
+              from: _dateParam(fromDate),
+              to: _dateParam(toDate),
+              eventId: selectedEventId,
+              canShowNames: canExport,
+            ),
         ],
       ),
     );
@@ -1718,64 +1705,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
 
   Color get _mintColor =>
       _isDark ? _colors.primaryContainer : const Color(0xFFE7F7EC);
-
-  Widget _feedbackItem(Map<String, dynamic> item) {
-    final rating = _double(item['rating']).clamp(0, 5);
-    final comment = '${item['comment'] ?? ''}'.trim();
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      '${item['feedback_source'] == 'Organization' ? 'Organization feedback' : item['event'] ?? 'Event'}',
-                      style: TextStyle(
-                        color: _forest,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      _formatDate(item['created_at']),
-                      style: TextStyle(color: _muted, fontSize: 11),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  comment.isEmpty ? 'No written comment provided.' : comment,
-                  style: TextStyle(color: _ink, height: 1.45),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Row(
-            children: List.generate(
-              5,
-              (index) => Icon(
-                index < rating ? Icons.star : Icons.star_border,
-                color: _gold,
-                size: 16,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _attendanceSection() {
     if (!canExport) {
@@ -1826,10 +1755,13 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
               padding: EdgeInsets.all(22),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (attendanceError == null && attendanceRows.isEmpty)
+          else if (attendanceError == null &&
+              !attendanceRows.any(_matchesAttendanceSearch))
             _emptyState(
               'No attendance records match these filters',
-              'Try another event or attendance status.',
+              searchQuery.trim().isEmpty
+                  ? 'Try another event or attendance status.'
+                  : 'No matches on this page. Try another search or page.',
               Icons.people_outline,
             )
           else if (attendanceRows.isNotEmpty)
@@ -2032,10 +1964,9 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
 
   bool _matchesAttendanceSearch(Map<String, dynamic> row) {
     final query = searchQuery.trim().toLowerCase();
-    return query.isEmpty ||
-        '${row['name'] ?? ''}'.toLowerCase().contains(query) ||
-        '${row['event'] ?? ''}'.toLowerCase().contains(query) ||
-        '${row['resident_id'] ?? ''}'.toLowerCase().contains(query);
+    return SearchQuery(
+      query,
+    ).matches([row['name'], row['event'], row['resident_id']]);
   }
 
   Future<void> _showAttendanceRecord(Map<String, dynamic> row) async {

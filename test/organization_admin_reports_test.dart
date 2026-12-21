@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kaisa_application/core/theme/app_theme.dart';
 import 'package:kaisa_application/features/organization_admin/reports/kaisa_org_reports_page.dart';
+import 'package:kaisa_application/features/organization_admin/reports/org_feedback_reviews.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -32,11 +33,62 @@ void main() {
       httpClient: MockClient((request) async {
         final function = request.url.pathSegments.last;
         calledRpcs.add(function);
+        if (request.method == 'GET' && function == 'kaisa_organizations') {
+          expect(request.url.queryParameters['id'], 'eq.$organizationId');
+          return http.Response(
+            jsonEncode([
+              {'name': 'Coastal Volunteers'},
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+            request: request,
+          );
+        }
         final params = jsonDecode(request.body) as Map<String, dynamic>;
+        if (function == 'kaisa_org_feedback_reviews_v1' &&
+            params['p_event_id'] == 'denied') {
+          return http.Response(
+            jsonEncode({'code': '42501', 'message': 'Denied'}),
+            403,
+            headers: {'content-type': 'application/json'},
+            request: request,
+          );
+        }
         if (function == 'kaisa_admin_reports_v4') {
           requestedEventIds.add(params['p_event_id']);
         }
         final Object response = switch (function) {
+          'kaisa_org_feedback_reviews_v1' => {
+            'total': params['p_event_id'] == 'empty' ? 0 : 12,
+            'items': params['p_event_id'] == 'empty'
+                ? []
+                : params['p_offset'] == 0
+                ? [
+                    {
+                      'source': 'Event',
+                      'event': 'Coastal cleanup',
+                      'reviewer_name': 'Maya Reviewer',
+                      'rating': 5,
+                      'comment': 'A meaningful and well-run event.',
+                      'created_at': '2026-06-10T12:00:00.000Z',
+                    },
+                    {
+                      'source': 'Organization',
+                      'reviewer_name': 'Rafael Reviewer',
+                      'rating': 4,
+                      'comment': 'The organization responds quickly.',
+                      'created_at': '2026-06-10T13:00:00.000Z',
+                    },
+                  ]
+                : [
+                    {
+                      'source': 'Event',
+                      'event': 'Coastal cleanup',
+                      'reviewer_name': 'Second Page Reviewer',
+                      'rating': 3,
+                    },
+                  ],
+          },
           'kaisa_admin_reports_v4' => {
             'event_summary': [
               {
@@ -125,6 +177,18 @@ void main() {
           expect(params['p_to'], isA<String>());
           expect(params['p_event_status'], 'all');
         }
+        if (function == 'kaisa_org_feedback_reviews_v1') {
+          expect(params.keys.toSet(), {
+            'p_organization_id',
+            'p_from',
+            'p_to',
+            'p_event_id',
+            'p_limit',
+            'p_offset',
+          });
+          expect(params['p_organization_id'], organizationId);
+          expect(params['p_limit'], anyOf(5, 10));
+        }
         return http.Response(
           jsonEncode(response),
           200,
@@ -136,6 +200,38 @@ void main() {
   });
 
   tearDownAll(() async => Supabase.instance.dispose());
+
+  testWidgets(
+    'review states respect restrictions, empty responses and denial',
+    (tester) async {
+      Future<void> mount(String event) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: OrgFeedbackReviews(
+                key: ValueKey(event),
+                client: Supabase.instance.client,
+                organizationId: organizationId,
+                from: '2026-06-01',
+                to: '2026-06-30',
+                eventId: event,
+                canShowNames: false,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await mount(eventId);
+      expect(find.text('Name restricted'), findsNWidgets(2));
+      expect(find.text('Maya Reviewer'), findsNothing);
+      await mount('empty');
+      expect(find.text('No reviews in this selection.'), findsOneWidget);
+      await mount('denied');
+      expect(find.text('Your role cannot view these reviews.'), findsOneWidget);
+    },
+  );
 
   testWidgets('shows scoped report metrics, resident feedback, and attendance', (
     tester,
@@ -167,6 +263,8 @@ void main() {
     expect(find.text('Coastal cleanup'), findsWidgets);
     expect(find.text('A meaningful and well-run event.'), findsOneWidget);
     expect(find.text('The organization responds quickly.'), findsOneWidget);
+    expect(find.text('Maya Reviewer'), findsOneWidget);
+    expect(find.textContaining('Coastal Volunteers ·'), findsOneWidget);
     expect(find.text('Organization: 4.0 Avg · 1 rating'), findsOneWidget);
     expect(find.text('Alex Resident'), findsOneWidget);
     expect(find.text('Attendance verified'), findsOneWidget);
@@ -228,5 +326,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(viewPdf.hitTestable(), findsOneWidget);
     expect(tester.widget<OutlinedButton>(viewPdf).onPressed, isNotNull);
+    final search = find.widgetWithText(
+      TextField,
+      'Search events, attendees, or report IDs...',
+    );
+    await tester.ensureVisible(search);
+    await tester.enterText(search, '  COAST   alex ');
+    await tester.pumpAndSettle();
+    expect(find.text('Alex Resident'), findsOneWidget);
+    await tester.enterText(search, 'not present in the fixture');
+    await tester.pumpAndSettle();
+    final allReviews = find.text('View All Reviews');
+    await tester.ensureVisible(allReviews);
+    await tester.tap(allReviews);
+    await tester.pumpAndSettle();
+    final details = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.text('View Details'),
+    );
+    await tester.tap(details.first);
+    await tester.pumpAndSettle();
+    expect(find.text('June 10, 2026 8:00 PM PHT'), findsOneWidget);
+    await tester.tap(find.text('Close').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Second Page Reviewer'), findsOneWidget);
+    expect(
+      find.text('No attendance records match these filters'),
+      findsOneWidget,
+    );
   });
 }

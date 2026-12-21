@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -513,10 +514,11 @@ class _LiveAttendanceScannerPageState
     final colors = Theme.of(context).colorScheme;
     final results = _attendees
         .where(
-          (person) =>
-              person.residentName.toLowerCase().contains(_search) ||
-              person.residentId.toLowerCase().contains(_search) ||
-              person.residentEmail.toLowerCase().contains(_search),
+          (person) => SearchQuery(_search).matches([
+            person.residentName,
+            person.residentId,
+            person.residentEmail,
+          ]),
         )
         .toList();
     final access = KaisaOrgAdminAccessScope.maybeOf(context);

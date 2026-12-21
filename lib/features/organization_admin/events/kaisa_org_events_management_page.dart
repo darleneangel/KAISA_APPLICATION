@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -219,11 +220,13 @@ class _KaisaOrgEventsManagementPageState
     final selectedDate = DateTime.tryParse(_filterDate ?? '');
     final results = _events.where((event) {
       final id = '${event['event_id'] ?? ''}';
-      final matchesText =
-          '${event['title'] ?? ''} ${event['location'] ?? ''} '
-                  '${event['assembly_venue'] ?? ''} ${event['category'] ?? ''}'
-              .toLowerCase()
-              .contains(_search.toLowerCase());
+      final matchesText = SearchQuery(_search).matches([
+        event['title'],
+        event['location'],
+        event['assembly_venue'],
+        event['category'],
+        id,
+      ]);
       return (!applyRouteFilter || _eventId == null || id == _eventId) &&
           (!applyRouteFilter ||
               selectedDate == null ||

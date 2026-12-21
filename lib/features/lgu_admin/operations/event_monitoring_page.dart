@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import '../../../core/services/kaisa_pdf_report.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -205,14 +206,14 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
               (_status == null || e.scheduleStatus == _status) &&
               (_host == null || e.organizationName == _host) &&
               (_category == null || e.category == _category) &&
-              [
+              SearchQuery(q).matches([
                 e.title,
                 e.organizationName,
                 e.location,
                 e.description,
                 e.id,
                 e.category,
-              ].any((s) => s.toLowerCase().contains(q)),
+              ]),
         )
         .toList();
     rows.sort((a, b) {

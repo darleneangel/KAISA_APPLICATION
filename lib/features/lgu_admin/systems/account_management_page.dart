@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -49,6 +50,7 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
   DateTime? _loadedAt;
   String? _role, _status, _error;
   String _search = '';
+  Timer? _searchDebounce;
   int _page = 0, _request = 0;
   bool _loading = true;
 
@@ -77,6 +79,7 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _request++;
     _authSubscription?.cancel();
     _reconciler?.dispose();
@@ -144,8 +147,9 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
   }
 
   void _applySearch() {
+    _searchDebounce?.cancel();
     setState(() {
-      _search = _searchController.text.trim();
+      _search = SearchQuery(_searchController.text).text;
       _page = 0;
     });
     unawaited(_load());
@@ -264,6 +268,14 @@ class _AccountManagementPageState extends State<AccountManagementPage> {
       controller: _searchController,
       maxLength: 120,
       style: Theme.of(context).textTheme.bodySmall,
+      onChanged: (_) {
+        _searchDebounce?.cancel();
+        _request++;
+        _searchDebounce = Timer(
+          const Duration(milliseconds: 300),
+          _applySearch,
+        );
+      },
       onSubmitted: (_) => _applySearch(),
       decoration: InputDecoration(
         hintText: 'Search by name or email',

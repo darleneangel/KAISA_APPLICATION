@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -27,6 +28,7 @@ class _SecurityManagementPageState extends State<SecurityManagementPage> {
   int? _days;
   bool _advanced = false;
   String _search = '';
+  Timer? _searchDebounce;
   int _page = 0, _request = 0;
 
   @override
@@ -53,6 +55,7 @@ class _SecurityManagementPageState extends State<SecurityManagementPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _request++;
     _sync?.dispose();
     _auth?.cancel();
@@ -145,7 +148,8 @@ class _SecurityManagementPageState extends State<SecurityManagementPage> {
   }
 
   void _searchNow() {
-    _search = _controller.text.trim();
+    _searchDebounce?.cancel();
+    _search = SearchQuery(_controller.text).text;
     _page = 0;
     unawaited(_load());
   }
@@ -192,6 +196,11 @@ class _SecurityManagementPageState extends State<SecurityManagementPage> {
     final search = TextField(
       controller: _controller,
       maxLength: 120,
+      onChanged: (_) {
+        _searchDebounce?.cancel();
+        _request++;
+        _searchDebounce = Timer(const Duration(milliseconds: 300), _searchNow);
+      },
       onSubmitted: (_) => _searchNow(),
       decoration: InputDecoration(
         hintText: 'Search incident title or reference',

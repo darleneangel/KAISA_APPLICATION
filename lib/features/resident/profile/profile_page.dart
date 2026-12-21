@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import '../../../core/services/kaisa_pdf_report.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -890,10 +891,8 @@ class _ProfilePageState extends State<ProfilePage> {
     ),
   );
 
-  bool _matches(String query, Iterable<Object?> values) => values.any(
-    (item) =>
-        _text(item, '').toLowerCase().contains(query.trim().toLowerCase()),
-  );
+  bool _matches(String query, Iterable<Object?> values) =>
+      values.any((item) => SearchQuery(query).matches([_text(item, '')]));
 
   String _certificateCategory(Map<String, dynamic> cert) =>
       _text(cert['event']?['category'], 'Certificate');

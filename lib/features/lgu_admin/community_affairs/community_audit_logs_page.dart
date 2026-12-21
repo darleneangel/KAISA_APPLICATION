@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -38,7 +39,7 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
   bool _queryInFlight = false;
   DateTime? _lastUpdated;
   RealtimeChannel? _realtimeChannel;
-  Timer? _refreshDebounce, _reconcileTimer;
+  Timer? _refreshDebounce, _reconcileTimer, _searchDebounce;
 
   @override
   void initState() {
@@ -54,6 +55,7 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _reconcileTimer?.cancel();
     _refreshDebounce?.cancel();
     final channel = _realtimeChannel;
@@ -101,8 +103,12 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
     });
   }
 
-  Future<void> _load({int offset = 0, bool background = false}) async {
-    if (_queryInFlight) return;
+  Future<void> _load({
+    int offset = 0,
+    bool background = false,
+    bool supersede = false,
+  }) async {
+    if (_queryInFlight && !supersede) return;
     _queryInFlight = true;
     final request = ++_request;
     if (!background) {
@@ -122,7 +128,7 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
               params: {
                 'p_offset': offset,
                 'p_module': _module,
-                'p_query': _search.text.trim(),
+                'p_query': SearchQuery(_search.text).text,
                 'p_days': _days,
               },
             )
@@ -159,7 +165,7 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
         _loading = false;
       });
     } finally {
-      _queryInFlight = false;
+      if (request == _request) _queryInFlight = false;
     }
   }
 
@@ -178,8 +184,7 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
       for (final r in _rows)
         if ((r['action']?.toString().trim() ?? '').isNotEmpty)
           r['action'].toString().trim(),
-    }.toList()
-      ..sort();
+    }.toList()..sort();
     return ['All', ...items];
   }
 
@@ -188,8 +193,7 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
       for (final r in _rows)
         if ((r['actor']?.toString().trim() ?? '').isNotEmpty)
           r['actor'].toString().trim(),
-    }.toList()
-      ..sort();
+    }.toList()..sort();
     return ['All', ...items];
   }
 
@@ -389,6 +393,7 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
       ),
     );
   }
+
   Widget _stat(String label, int value, IconData icon) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
@@ -634,41 +639,51 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
                           spacing: 16,
                           runSpacing: 10,
                           children: [
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Administrative activity',
-                                style: TextStyle(
-                                  fontFamily: 'Outfit',
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: _ink,
+                            const Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Administrative activity',
+                                  style: TextStyle(
+                                    fontFamily: 'Outfit',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: _ink,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(height: 3),
-                              Text(
-                                'Persistent, read-only governance records',
-                                style: TextStyle(fontSize: 12, color: _muted),
-                              ),
-                            ],
-                          ),
-                          OutlinedButton.icon(
-                            onPressed:
-                                _loading || _failed || _visibleRows.isEmpty
-                                ? null
-                                : _copy,
-                            icon: const Icon(Icons.content_copy_rounded),
-                            label: const Text('Copy page CSV'),
-                          ),
-                        ],
-                      ),
+                                SizedBox(height: 3),
+                                Text(
+                                  'Persistent, read-only governance records',
+                                  style: TextStyle(fontSize: 12, color: _muted),
+                                ),
+                              ],
+                            ),
+                            OutlinedButton.icon(
+                              onPressed:
+                                  _loading || _failed || _visibleRows.isEmpty
+                                  ? null
+                                  : _copy,
+                              icon: const Icon(Icons.content_copy_rounded),
+                              label: const Text('Copy page CSV'),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 18),
                       TextField(
                         controller: _search,
                         maxLength: 200,
-                        onSubmitted: (_) => _load(),
+                        onChanged: (_) {
+                          _searchDebounce?.cancel();
+                          _searchDebounce = Timer(
+                            const Duration(milliseconds: 300),
+                            () => _load(supersede: true),
+                          );
+                        },
+                        onSubmitted: (_) {
+                          _searchDebounce?.cancel();
+                          _load(supersede: true);
+                        },
                         decoration: InputDecoration(
                           prefixIcon: const Icon(Icons.search_rounded),
                           hintText:
@@ -998,7 +1013,9 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
                                       horizontalMargin: 16,
                                       columnSpacing: 28,
                                       columns: const [
-                                        DataColumn(label: Text('ADMINISTRATOR')),
+                                        DataColumn(
+                                          label: Text('ADMINISTRATOR'),
+                                        ),
                                         DataColumn(label: Text('ACTION')),
                                         DataColumn(label: Text('SUBJECT')),
                                         DataColumn(label: Text('DATE & TIME')),

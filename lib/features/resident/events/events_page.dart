@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -93,9 +94,9 @@ class _EventsPageState extends State<EventsPage> {
                   !e.isPast &&
                   (_category == 'All' || e.category == _category) &&
                   (term.isEmpty ||
-                      '${e.title} ${e.organization} ${e.location} ${e.category}'
-                          .toLowerCase()
-                          .contains(term)),
+                      SearchQuery(term).matches([
+                        '${e.title} ${e.organization} ${e.location} ${e.category}',
+                      ])),
             )
             .toList()
           ..sort((a, b) => a.startsAt.compareTo(b.startsAt));

@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -384,7 +385,7 @@ class _CivicFeedPageState extends State<FeedPage> {
                 ...upcoming.map((event) => event.title),
                 ..._organizations.map((organization) => organization.name),
               ])
-              .where((name) => name.toLowerCase().contains(typed))
+              .where((name) => SearchQuery(typed).matches([name]))
               .take(5)
               .toList();
     return Column(
@@ -868,7 +869,9 @@ class _CivicFeedPageState extends State<FeedPage> {
                                   const Text(
                                     'Discover civic events and opportunities in Cavite City.',
                                   ),
-                                  if (!_loading && !_failed && !_hasFilters) ...[
+                                  if (!_loading &&
+                                      !_failed &&
+                                      !_hasFilters) ...[
                                     const SizedBox(height: 24),
                                     OfficialAnnouncementsSection(
                                       refreshRevision: _loadGeneration,

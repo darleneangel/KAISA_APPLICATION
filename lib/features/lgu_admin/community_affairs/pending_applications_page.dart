@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
@@ -63,9 +64,9 @@ class _PendingApplicationsPageState extends State<PendingApplicationsPage> {
     final result = _applications.where((app) {
       final matchesText =
           term.isEmpty ||
-          '${app.id} ${app.name} ${app.purpose} ${app.type} ${app.platform}'
-              .toLowerCase()
-              .contains(term);
+          SearchQuery(term).matches([
+            '${app.id} ${app.name} ${app.purpose} ${app.type} ${app.platform}',
+          ]);
       return (app.archived == _showArchived) &&
           matchesText &&
           (_status == 'All' ||

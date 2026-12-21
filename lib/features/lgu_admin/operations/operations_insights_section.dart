@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -74,10 +75,7 @@ class _OperationsInsightsSectionState extends State<OperationsInsightsSection> {
     final query = _search.toLowerCase().trim();
     final rows = (_data ?? []).where((o) {
       return (_category == 'All categories' || o.category == _category) &&
-          (query.isEmpty ||
-              o.name.toLowerCase().contains(query) ||
-              o.barangay.toLowerCase().contains(query) ||
-              o.category.toLowerCase().contains(query));
+          SearchQuery(query).matches([o.name, o.barangay, o.category]);
     }).toList();
     rows.sort((a, b) {
       final diff = _value(b).compareTo(_value(a));

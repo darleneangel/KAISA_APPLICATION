@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/database_reconciler.dart';
@@ -402,9 +403,9 @@ class _OfficialAnnouncementsPageState extends State<OfficialAnnouncementsPage> {
         .where(
           (a) =>
               (filter == 'all' || a.status == filter) &&
-              '${a.title} ${a.body} ${a.category} ${a.priority}'
-                  .toLowerCase()
-                  .contains(query.toLowerCase()),
+              SearchQuery(
+                query,
+              ).matches(['${a.title} ${a.body} ${a.category} ${a.priority}']),
         )
         .toList();
     final filteredHistory = history.where((h) {
@@ -417,7 +418,7 @@ class _OfficialAnnouncementsPageState extends State<OfficialAnnouncementsPage> {
           (created != null &&
               !created.isBefore(historyRange!.start) &&
               !created.isAfter(historyRange!.end.add(const Duration(days: 1))));
-      return text.contains(historyQuery.toLowerCase()) &&
+      return SearchQuery(historyQuery).matches([text]) &&
           (historyAction.isEmpty || '${h['action']}' == historyAction) &&
           inRange;
     }).toList();

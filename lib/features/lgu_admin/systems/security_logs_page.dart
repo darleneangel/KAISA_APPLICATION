@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -62,6 +63,7 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
 
   int _days = 30;
   int _page = 0;
+  Timer? _searchDebounce;
   int _request = 0;
   String _source = '';
   Set<String> _generalSources = {'auth', 'staff', 'accounts'};
@@ -93,6 +95,7 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _request++;
     _auth?.cancel();
     _sync?.dispose();
@@ -214,14 +217,16 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
   }
 
   void _searchNow() {
+    _searchDebounce?.cancel();
     setState(() {
-      _search = _searchController.text.trim();
+      _search = SearchQuery(_searchController.text).text;
       _page = 0;
     });
     unawaited(_load());
   }
 
   void _clearFilters() {
+    _searchDebounce?.cancel();
     _searchController.clear();
     setState(() {
       _search = '';
@@ -1071,6 +1076,14 @@ class _SecurityLogsPageState extends State<SecurityLogsPage> {
                                 child: TextField(
                                   controller: _searchController,
                                   maxLength: 100,
+                                  onChanged: (_) {
+                                    _searchDebounce?.cancel();
+                                    _request++;
+                                    _searchDebounce = Timer(
+                                      const Duration(milliseconds: 300),
+                                      _searchNow,
+                                    );
+                                  },
                                   onSubmitted: (_) => _searchNow(),
                                   decoration: InputDecoration(
                                     hintText:

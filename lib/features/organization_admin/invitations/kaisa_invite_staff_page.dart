@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -332,7 +333,7 @@ class _StaffPermissionsWorkspaceState
       if (row['permissions'] case final List permissions)
         ...permissions.whereType<String>().map(_permissionLabel),
     ].whereType<Object>().join(' ').toLowerCase();
-    return value.contains(_query);
+    return SearchQuery(_query).matches([value]);
   }
 
   Widget _header() => LayoutBuilder(

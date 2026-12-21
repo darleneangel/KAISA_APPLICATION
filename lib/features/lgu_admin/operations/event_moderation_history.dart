@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -87,9 +88,9 @@ class _EventModerationHistoryState extends State<EventModerationHistory> {
               );
             final rows = snapshot.data!
                 .where(
-                  (r) => '${r.title} ${r.reportId} ${r.next} ${r.actor}'
-                      .toLowerCase()
-                      .contains(_query),
+                  (r) => SearchQuery(
+                    _query,
+                  ).matches(['${r.title} ${r.reportId} ${r.next} ${r.actor}']),
                 )
                 .toList();
             if (rows.isEmpty)

@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -56,9 +57,9 @@ class _MessagesPageState extends State<MessagesPage> {
     final colors = Theme.of(context).colorScheme;
     final items = _conversations.where((item) {
       final term = _search.text.trim().toLowerCase();
-      return '${item['display_name'] ?? ''} ${item['last_message'] ?? ''}'
-          .toLowerCase()
-          .contains(term);
+      return SearchQuery(term).matches([
+        '${item['display_name'] ?? ''} ${item['last_message'] ?? ''}',
+      ]);
     }).toList();
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,

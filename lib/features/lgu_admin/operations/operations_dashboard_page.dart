@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -524,10 +525,12 @@ class _LguAdminDashboardPageState extends State<LguAdminDashboardPage> {
         all.where((row) {
           return (_category == null || row['category'] == _category) &&
               (_publication == null || row['status'] == _publication) &&
-              ['name', 'category', 'id', 'location'].any(
-                (key) =>
-                    (row[key]?.toString() ?? '').toLowerCase().contains(query),
-              );
+              SearchQuery(query).matches([
+                row['name'],
+                row['category'],
+                row['id'],
+                row['location'],
+              ]);
         }).toList()..sort((a, b) {
           if (_sort == 'Rating') {
             final order = _compareRating(a, b);

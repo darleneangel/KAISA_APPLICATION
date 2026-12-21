@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 
 import '../../resident/verification/integrated_identity_api.dart';
@@ -130,7 +131,7 @@ class _IntegratedIdentityReviewPageState
         .where(
           (item) =>
               (_outcome == null || item.outcome == _outcome) &&
-              '${item.id} ${item.idType}'.toLowerCase().contains(query),
+              SearchQuery(query).matches(['${item.id} ${item.idType}']),
         )
         .toList();
     final theme = KaisaTypography.homeTheme(context);

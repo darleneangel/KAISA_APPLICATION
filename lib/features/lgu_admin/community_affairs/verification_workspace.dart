@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -91,9 +92,9 @@ class _VerificationWorkspaceState extends State<VerificationWorkspace> {
           (_type == 'All' || a.type == _type) &&
           (_platform == 'All' || a.platform == _platform) &&
           (_priority == 'All' || a.priority == _priority) &&
-          ('${a.id} ${a.name} ${a.purpose} ${a.type} ${a.platform}'
-              .toLowerCase()
-              .contains(query));
+          (SearchQuery(query).matches([
+            '${a.id} ${a.name} ${a.purpose} ${a.type} ${a.platform}',
+          ]));
     }).toList();
     rows.sort((a, b) {
       if (_sort == 'High Priority') {

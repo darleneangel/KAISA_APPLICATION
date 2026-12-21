@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'dart:convert';
 
 import 'package:file_saver/file_saver.dart';
@@ -86,8 +87,7 @@ class _Resident {
 
   String get tierLabel => tier == null ? 'Unavailable' : 'Tier $tier';
   String get completionLabel => profileComplete ? 'Complete' : 'Incomplete';
-  bool matches(String query) =>
-      [name, email, id].any((value) => value.toLowerCase().contains(query));
+  bool matches(String query) => SearchQuery(query).matches([name, email, id]);
 }
 
 class ResidentDirectoryPage extends StatefulWidget {

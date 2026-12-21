@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -207,9 +208,9 @@ class _EventModerationPageState extends State<EventModerationPage> {
           (r) =>
               r.historicalDuplicate == showingDuplicates &&
               (showingDuplicates || _status == 'all' || r.status == _status) &&
-              '${r.title} ${r.host} ${r.category} ${r.id}'
-                  .toLowerCase()
-                  .contains(query),
+              SearchQuery(
+                query,
+              ).matches(['${r.title} ${r.host} ${r.category} ${r.id}']),
         )
         .toList();
     return Material(

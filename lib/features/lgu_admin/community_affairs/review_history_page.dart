@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
@@ -348,9 +349,9 @@ class _ReviewHistoryPageState extends State<ReviewHistoryPage> {
       if (_archived(r) != _showArchived) return false;
       final inSearch =
           q.isEmpty ||
-          '${r.id} ${r.applicationId} ${r.applicant} ${r.reviewer} ${r.code}'
-              .toLowerCase()
-              .contains(q);
+          SearchQuery(q).matches([
+            '${r.id} ${r.applicationId} ${r.applicant} ${r.reviewer} ${r.code}',
+          ]);
       return inSearch &&
           (_decision == 'All' || r.decision == _decision) &&
           (_screening == 'All' || r.screening == _screening) &&

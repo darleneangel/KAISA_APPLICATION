@@ -1,3 +1,4 @@
+import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -300,13 +301,15 @@ class _LiveVerificationRecordsPageState
         _rows.where((row) {
           return (pending || _archives.containsKey(row['id']) == _archived) &&
               (_filter == 'All' || row['status'] == _filter) &&
-              [
-                'id',
-                'resident',
-                'status',
-                'id_type',
-                'reviewer',
-              ].any((key) => _value(row, key).toLowerCase().contains(query));
+              SearchQuery(query).matches(
+                [
+                  'id',
+                  'resident',
+                  'status',
+                  'id_type',
+                  'reviewer',
+                ].map((key) => row[key]),
+              );
         }).toList()..sort((a, b) {
           final key = pending ? 'submitted_at' : 'reviewed_at';
           final first = DateTime.tryParse('${a[key]}');
