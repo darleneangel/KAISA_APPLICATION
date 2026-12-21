@@ -36,6 +36,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
   final db = Supabase.instance.client;
   final _trendExportKey = GlobalKey();
   final _categoryExportKey = GlobalKey();
+  final _attendanceScroll = ScrollController();
   String? orgId;
   String? selectedEventId;
   String attendanceStatus = 'all';
@@ -82,6 +83,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
   @override
   void dispose() {
     _reconciler?.dispose();
+    _attendanceScroll.dispose();
     super.dispose();
   }
 
@@ -1129,7 +1131,10 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
             ),
           ],
         ),
-        Text(subtitle, style: TextStyle(color: _muted, fontSize: 12)),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 32),
+          child: Text(subtitle, style: TextStyle(color: _muted, fontSize: 12)),
+        ),
         const SizedBox(height: 12),
         child,
       ],
@@ -1390,7 +1395,9 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
         ),
       ),
       const SizedBox(width: 6),
-      Text(label, style: TextStyle(color: _muted, fontSize: 11)),
+      Flexible(
+        child: Text(label, style: TextStyle(color: _muted, fontSize: 11)),
+      ),
     ],
   );
 
@@ -1800,33 +1807,16 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
             spacing: 12,
             runSpacing: 10,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.fact_check_outlined, color: _forest),
-                  const SizedBox(width: 9),
-                  Text(
-                    'Verified Attendance & Participation Records',
-                    style: TextStyle(
-                      fontFamily: 'Outfit',
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  _countPill(
-                    'Showing ${attendanceTotal == 0 ? 0 : page * _pageSize + 1}–${math.min((page + 1) * _pageSize, attendanceTotal)} of $attendanceTotal records',
-                  ),
-                ],
+              _sectionTitle(
+                'Verified Attendance & Participation Records',
+                'Attendance verification, timestamps, status, and credited service hours for registered residents.',
+                Icons.fact_check_outlined,
+              ),
+              _countPill(
+                'Showing ${attendanceTotal == 0 ? 0 : page * _pageSize + 1}–${math.min((page + 1) * _pageSize, attendanceTotal)} of $attendanceTotal records',
               ),
               _attendanceStatusFilters(),
             ],
-          ),
-          const SizedBox(height: 7),
-          Text(
-            'Attendance verification, timestamps, status, and credited service hours for registered residents.',
-            style: TextStyle(color: _muted, fontSize: 12),
           ),
           const SizedBox(height: 16),
           if (attendanceError != null)
@@ -1850,70 +1840,124 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
     );
   }
 
-  Widget _attendanceTable() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          headingRowColor: WidgetStatePropertyAll(
-            Theme.of(context).colorScheme.surfaceContainerLow,
-          ),
-          columns: const [
-            DataColumn(label: Text('Attendee Name')),
-            DataColumn(label: Text('Event Name')),
-            DataColumn(label: Text('Verification')),
-            DataColumn(label: Text('Attendance Timestamp')),
-            DataColumn(label: Text('Status')),
-            DataColumn(label: Text('Hours Credited')),
-            DataColumn(label: Text('Quick Action')),
-          ],
-          rows: [
-            for (final row in attendanceRows.where(_matchesAttendanceSearch))
-              DataRow(
-                cells: [
-                  DataCell(
-                    Text(
-                      '${row['name'] ?? 'Resident'}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  DataCell(
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 230),
-                      child: Text(
-                        '${row['event'] ?? 'Event'}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                  DataCell(_statusChip('${row['verification'] ?? 'Pending'}')),
-                  DataCell(
-                    Text(_formatDate(row['attendance_at'], withTime: true)),
-                  ),
-                  DataCell(_statusChip('${row['status'] ?? 'Registered'}')),
-                  DataCell(Text(_decimal(row['hours_credited']))),
-                  DataCell(
-                    Wrap(
-                      spacing: 2,
-                      children: [
-                        TextButton(
-                          onPressed: () => _showAttendanceRecord(row),
-                          child: const Text('View'),
-                        ),
-                        TextButton(
-                          onPressed: () => _exportAttendanceRowPdf(row),
-                          child: const Text('PDF'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+  Widget _attendanceTable() => LayoutBuilder(
+    builder: (context, bounds) {
+      final scale = math.max(
+        1.0,
+        MediaQuery.textScalerOf(context).scale(14) / 14,
+      );
+      final width = math.max(bounds.maxWidth, 940 * scale);
+      final overflow = width > bounds.maxWidth;
+      return Scrollbar(
+        controller: _attendanceScroll,
+        thumbVisibility: overflow,
+        child: SingleChildScrollView(
+          key: const ValueKey('attendance-table-scroll'),
+          controller: _attendanceScroll,
+          padding: EdgeInsets.only(bottom: overflow ? 8 : 0),
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: width,
+            child: DataTable(
+              key: const ValueKey('attendance-table'),
+              horizontalMargin: 14,
+              columnSpacing: 14,
+              headingRowHeight: 52 * scale,
+              dataRowMinHeight: 64,
+              dataRowMaxHeight: double.infinity,
+              headingRowColor: WidgetStatePropertyAll(
+                Theme.of(context).colorScheme.surfaceContainerLow,
               ),
-          ],
+              columns: [
+                const DataColumn(
+                  label: Flexible(child: Text('Attendee Name')),
+                  columnWidth: FlexColumnWidth(1.2),
+                ),
+                const DataColumn(
+                  label: Flexible(child: Text('Event Name')),
+                  columnWidth: FlexColumnWidth(1.55),
+                ),
+                const DataColumn(
+                  label: Flexible(child: Text('Verification')),
+                  columnWidth: FlexColumnWidth(1.05),
+                ),
+                const DataColumn(
+                  label: Flexible(child: Text('Attendance Timestamp')),
+                  columnWidth: FlexColumnWidth(1.45),
+                ),
+                const DataColumn(
+                  label: Flexible(child: Text('Status')),
+                  columnWidth: FlexColumnWidth(.8),
+                ),
+                const DataColumn(
+                  label: Flexible(child: Text('Hours Credited')),
+                  columnWidth: FlexColumnWidth(.75),
+                ),
+                DataColumn(
+                  label: const Flexible(child: Text('Quick Action')),
+                  columnWidth: FixedColumnWidth(252 * scale),
+                ),
+              ],
+              rows: [
+                for (final row in attendanceRows.where(
+                  _matchesAttendanceSearch,
+                ))
+                  DataRow(
+                    cells: [
+                      DataCell(
+                        Text(
+                          '${row['name'] ?? 'Resident'}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      DataCell(Text('${row['event'] ?? 'Event'}')),
+                      DataCell(
+                        _statusChip('${row['verification'] ?? 'Pending'}'),
+                      ),
+                      DataCell(
+                        Text(_formatDate(row['attendance_at'], withTime: true)),
+                      ),
+                      DataCell(_statusChip('${row['status'] ?? 'Registered'}')),
+                      DataCell(Text(_decimal(row['hours_credited']))),
+                      DataCell(
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'View attendance record',
+                              onPressed: () => _showAttendanceRecord(row),
+                              icon: const Icon(
+                                Icons.visibility_outlined,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              onPressed: () => _exportAttendanceRowPdf(row),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(108, 40),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                              ),
+                              icon: const Icon(
+                                Icons.picture_as_pdf_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('View PDF', softWrap: false),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ),
-      ),
-    ],
+      );
+    },
   );
 
   Widget _statusChip(String status) {
@@ -1939,7 +1983,8 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
   }
 
   Widget _attendanceStatusFilters() => Wrap(
-    spacing: 5,
+    spacing: 8,
+    runSpacing: 6,
     children: [
       for (final option in const [
         ('all', 'All Records'),
@@ -2068,14 +2113,15 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
     final pageCount = (attendanceTotal / _pageSize).ceil();
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
         children: [
           Text(
             '$start–$end of $attendanceTotal',
             style: TextStyle(color: _muted, fontSize: 12),
           ),
-          const SizedBox(width: 10),
           IconButton(
             tooltip: 'Previous page',
             onPressed: page == 0 ? null : () => _changePage(page - 1),

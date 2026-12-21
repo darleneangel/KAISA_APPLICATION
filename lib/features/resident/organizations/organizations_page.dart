@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/search/search_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/database_reconciler.dart';
 import 'package:go_router/go_router.dart';
@@ -164,12 +166,15 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
   );
 
   Widget _searchAndFilters(BuildContext context, List<String> sectors) {
-    final query = _search.text.trim().toLowerCase();
+    final query = SearchQuery(_search.text);
     final suggestions = _focus.hasFocus && query.isNotEmpty
         ? _organizations
               .where(
-                (organization) =>
-                    organization.name.toLowerCase().contains(query),
+                (organization) => query.matches([
+                  organization.name,
+                  organization.category,
+                  organization.location,
+                ]),
               )
               .take(4)
         : const <KaisaOrganization>[];
@@ -484,7 +489,7 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final query = _search.text.trim().toLowerCase();
+    final query = SearchQuery(_search.text);
     final sectors =
         _organizations
             .map((organization) => organization.category)
@@ -500,9 +505,12 @@ class _OrganizationsPageState extends State<OrganizationsPage> {
                   (_sdg == null || _goals(organization).contains(_sdg)) &&
                   (!_followingOnly ||
                       _following?.contains(organization.id) == true) &&
-                  '${organization.name} ${organization.description} ${organization.category} ${organization.location}'
-                      .toLowerCase()
-                      .contains(query),
+                  query.matches([
+                    organization.name,
+                    organization.description,
+                    organization.category,
+                    organization.location,
+                  ]),
             )
             .toList()
           ..sort((a, b) {

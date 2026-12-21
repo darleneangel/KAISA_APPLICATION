@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import '../../../core/search/search_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -199,7 +201,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
       : member.reviewedAt ?? member.requestedAt;
 
   List<_MemberRecord> _filtered(List<_MemberRecord> records) {
-    final query = searchController.text.trim().toLowerCase();
+    final query = SearchQuery(searchController.text);
     final result = records.where((m) {
       final matchesWorkspace = switch (workspace) {
         _Workspace.requests => m.status == MembershipStatus.pending,
@@ -216,9 +218,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
         _Workspace.requirements => false,
       };
       return matchesWorkspace &&
-          (m.residentName.toLowerCase().contains(query) ||
-              m.residentEmail.toLowerCase().contains(query) ||
-              m.residentId.toLowerCase().contains(query));
+          query.matches([m.residentName, m.residentEmail, m.residentId]);
     }).toList();
     result.sort((a, b) {
       final comparison = switch (sort) {

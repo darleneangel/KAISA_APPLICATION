@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+
+import '../../../core/search/search_query.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/kaisa_resident_design.dart';
@@ -37,7 +39,8 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
   void onType(String value) {
     debounce?.cancel();
     final request = ++generation;
-    if (value.trim().isEmpty) {
+    final normalized = SearchQuery(value);
+    if (normalized.isEmpty) {
       setState(() {
         results = [];
         busy = false;
@@ -47,15 +50,23 @@ class _KaisaSearchPageState extends State<KaisaSearchPage> {
     }
     setState(() {
       busy = true;
+      results = [];
       error = null;
     });
+    final client = Supabase.instance.client;
+    final userId = client.auth.currentUser?.id;
+    bool isCurrent() => mounted && request == generation;
     debounce = Timer(const Duration(milliseconds: 260), () async {
       try {
-        final raw = await Supabase.instance.client.rpc(
+        final raw = await client.rpc(
           'kaisa_global_search',
-          params: {'p_query': value.trim()},
+          params: {'p_query': normalized.text},
         );
-        if (!mounted || request != generation) return;
+        if (!isCurrent()) return;
+        if (userId == null || userId != client.auth.currentUser?.id) {
+          setState(() => busy = false);
+          return;
+        }
         setState(() {
           results = (raw as List)
               .map((e) => Map<String, dynamic>.from(e as Map))

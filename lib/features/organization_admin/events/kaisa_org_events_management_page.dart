@@ -60,7 +60,7 @@ class _KaisaOrgEventsManagementPageState
       _canManage ||
       (_access?.permissions.contains(KaisaOrgPermissionKeys.reportsExport) ??
           false);
-  DateTime _month = DateTime.now();
+  DateTime _month = EventScheduleRules.manilaWallTime(DateTime.now());
   int _request = 0;
   DatabaseReconciler? _reconciler;
 
@@ -73,8 +73,10 @@ class _KaisaOrgEventsManagementPageState
     super.dispose();
   }
 
-  DateTime? _date(Object? value) =>
-      DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+  DateTime? _date(Object? value) {
+    final instant = DateTime.tryParse(value?.toString() ?? '');
+    return instant == null ? null : EventScheduleRules.manilaWallTime(instant);
+  }
 
   String _phase(Map<String, dynamic> event) {
     final status = '${event['status'] ?? ''}'.toLowerCase();
@@ -82,7 +84,7 @@ class _KaisaOrgEventsManagementPageState
     if (status == 'cancelled' || status == 'canceled') return 'Cancelled';
     final start = _date(event['starts_at']);
     final end = _date(event['ends_at']);
-    final now = DateTime.now();
+    final now = EventScheduleRules.manilaWallTime(DateTime.now());
     if (start == null) return 'Unscheduled';
     if (end == null || !end.isAfter(start)) return 'Schedule incomplete';
     if (now.isBefore(start)) return 'Upcoming';
@@ -191,6 +193,10 @@ class _KaisaOrgEventsManagementPageState
   String _stamp(Object? value) {
     final date = _date(value);
     if (date == null) return 'To be announced';
+    return _wallStamp(date);
+  }
+
+  String _wallStamp(DateTime date) {
     return '${MaterialLocalizations.of(context).formatMediumDate(date)} · '
         '${TimeOfDay.fromDateTime(date).format(context)}';
   }
@@ -202,9 +208,9 @@ class _KaisaOrgEventsManagementPageState
       return _stamp(event['starts_at']);
     }
     if (DateUtils.isSameDay(start, end)) {
-      return '${_stamp(start)} \u2013 ${TimeOfDay.fromDateTime(end).format(context)}';
+      return '${_wallStamp(start)} \u2013 ${TimeOfDay.fromDateTime(end).format(context)}';
     }
-    return '${_stamp(start)} \u2013 ${_stamp(end)}';
+    return '${_wallStamp(start)} \u2013 ${_wallStamp(end)}';
   }
 
   List<Map<String, dynamic>> get _visibleEvents => _filteredEvents();
@@ -529,7 +535,9 @@ class _KaisaOrgEventsManagementPageState
     final daysInMonth = DateUtils.getDaysInMonth(_month.year, _month.month);
     final leadingDays = first.weekday % 7;
     final weeks = (leadingDays + daysInMonth + 6) ~/ 7;
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = DateUtils.dateOnly(
+      EventScheduleRules.manilaWallTime(DateTime.now()),
+    );
     final events = _filteredEvents(applyRouteFilter: false);
     return _surface(
       Column(
@@ -921,7 +929,7 @@ class _KaisaOrgEventsManagementPageState
                                       ),
                                     ),
                                   ),
-                                if (_canManage && !_busy)
+                                if (_canManage && !_busy && _canScheduleOn(day))
                                   FilledButton.icon(
                                     onPressed: () => Navigator.pop(
                                       dialogContext,
@@ -986,7 +994,7 @@ class _KaisaOrgEventsManagementPageState
           ],
         ),
         actions: [
-          if (_canManage && !_busy)
+          if (_canManage && !_busy && _canScheduleOn(day))
             OutlinedButton.icon(
               onPressed: () => Navigator.pop(dialogContext, (
                 _EventAction.edit,
@@ -1043,7 +1051,10 @@ class _KaisaOrgEventsManagementPageState
   bool _canPublish(Map<String, dynamic> event) =>
       _canManage &&
       event['status'] == 'draft' &&
-      (_date(event['starts_at'])?.isAfter(DateTime.now()) ?? false);
+      (_date(
+            event['starts_at'],
+          )?.isAfter(EventScheduleRules.manilaWallTime(DateTime.now())) ??
+          false);
 
   Future<void> _runEventAction(
     _EventAction action,
@@ -1281,6 +1292,9 @@ class _KaisaOrgEventsManagementPageState
     ],
   );
 
+  bool _canScheduleOn(DateTime day) =>
+      EventScheduleRules.canScheduleOn(day, DateTime.now());
+
   Future<void> _editEvent({
     Map<String, dynamic>? original,
     DateTime? onDay,
@@ -1296,6 +1310,14 @@ class _KaisaOrgEventsManagementPageState
       // The server save still validates once the scheduling migration is live.
     }
     if (!mounted || organizationId != _organizationId || _busy) return;
+    if (original == null &&
+        onDay != null &&
+        !EventScheduleRules.canScheduleOn(onDay, serverNow ?? DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(EventScheduleRules.advanceMessage)),
+      );
+      return;
+    }
     final draft = await showDialog<_EventDraft>(
       context: context,
       barrierDismissible: false,
@@ -2155,6 +2177,7 @@ class _EventComposerState extends State<_EventComposer> {
           context: context,
           initialDate: value.isBefore(minimum) ? minimum : value,
           firstDate: minimum,
+          currentDate: _now,
           lastDate: DateTime(2100),
         );
         if (date == null || !mounted) return;

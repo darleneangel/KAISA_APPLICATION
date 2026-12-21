@@ -841,7 +841,7 @@ class _VerificationReportsPageState extends State<VerificationReportsPage> {
                     color: index.isOdd
                         ? const Color(0xfffdbc19)
                         : theme.colorScheme.primary,
-                    child: const SizedBox(width: 4),
+                    child: const SizedBox(width: 4, height: 114),
                   ),
                   Expanded(
                     child: Padding(
@@ -972,7 +972,7 @@ class _VerificationReportsPageState extends State<VerificationReportsPage> {
               'Publication status',
               'Current status of registered organizations',
             ),
-            _bars(
+            _distribution(
               'Organization Categories',
               'Organization categories',
               'Current registered organizations by category',
@@ -1011,7 +1011,7 @@ class _VerificationReportsPageState extends State<VerificationReportsPage> {
           ),
         ]),
         const SizedBox(height: 16),
-        _bars(
+        _distribution(
           'Organization Categories',
           'Organization categories',
           'Current registered organizations by category',
@@ -1362,7 +1362,7 @@ class _VerificationReportsPageState extends State<VerificationReportsPage> {
         1: FlexColumnWidth(1.15),
         2: FlexColumnWidth(1.45),
         3: FlexColumnWidth(1.3),
-        4: FixedColumnWidth(62),
+        4: FixedColumnWidth(112),
       },
       border: TableBorder(
         horizontalInside: BorderSide(color: theme.colorScheme.outlineVariant),
@@ -1425,18 +1425,36 @@ class _VerificationReportsPageState extends State<VerificationReportsPage> {
                   style: theme.textTheme.bodySmall,
                 ),
               ),
-              cell(_activityExport(row)),
+              cell(_activityExport(row, labeled: true)),
             ],
           ),
       ],
     );
   }
 
-  Widget _activityExport(_Row row) => IconButton(
-    tooltip: 'Export activity record as PDF',
-    onPressed: _exporting
+  Widget _activityExport(_Row row, {bool labeled = false}) {
+    final VoidCallback? export = _exporting
         ? null
-        : () => _export(_Export.activity, pdf: true, activity: row),
-    icon: const Icon(Icons.picture_as_pdf_outlined, size: 19),
-  );
+        : () => _export(_Export.activity, pdf: true, activity: row);
+    if (labeled) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Tooltip(
+          message: 'Export activity record as PDF',
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            onPressed: export,
+            child: const Text('Export PDF'),
+          ),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: 'Export activity record as PDF',
+      onPressed: export,
+      icon: const Icon(Icons.picture_as_pdf_outlined, size: 19),
+    );
+  }
 }

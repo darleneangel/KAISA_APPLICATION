@@ -35,6 +35,9 @@ void main() {
     );
     expect(validate(today), EventScheduleRules.advanceMessage);
     expect(validate(tomorrow), isNull);
+    final boundary = DateTime.utc(2026, 12, 1, 16);
+    expect(EventScheduleRules.canScheduleOn(today, boundary), isFalse);
+    expect(EventScheduleRules.canScheduleOn(tomorrow, boundary), isTrue);
     expect(
       EventScheduleRules.toInstant(tomorrow),
       DateTime.utc(2026, 12, 3, 2),

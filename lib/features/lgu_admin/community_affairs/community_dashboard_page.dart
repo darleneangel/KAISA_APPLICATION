@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../resident/widgets/kaisa_resident_design.dart';
 import 'community_analytics_charts.dart';
+import 'community_report_visuals.dart';
 
 class VerificationDashboardPage extends StatefulWidget {
   const VerificationDashboardPage({super.key});
@@ -413,6 +414,17 @@ class _VerificationDashboardPageState extends State<VerificationDashboardPage> {
     int metric(String key) => (metrics[key] as num?)?.toInt() ?? 0;
     List<Map<String, dynamic>> section(String name) =>
         groups.where((row) => row['section'] == name).toList();
+    List<ReportCount> distribution(String name) => [
+      for (final row in section(name))
+        if (row['label'] case final String label)
+          if (row['count'] case final num count)
+            (
+              label: name == 'Publication status' && label.isNotEmpty
+                  ? '${label[0].toUpperCase()}${label.substring(1)}'
+                  : label,
+              count: count.toInt(),
+            ),
+    ];
     int status(String name) => section('Publication status')
         .where((row) => row['label'] == name)
         .fold(0, (sum, row) => sum + (row['count'] as num).toInt());
@@ -519,6 +531,27 @@ class _VerificationDashboardPageState extends State<VerificationDashboardPage> {
                                   gold: true,
                                 ),
                               ], columns: 4),
+                              const SizedBox(height: 28),
+                              _grid([
+                                ReportChartPanel(
+                                  title: 'Organizations by category',
+                                  subtitle:
+                                      'Share of registered organizations by category.',
+                                  child: ReportDistribution(
+                                    counts: distribution(
+                                      'Organization categories',
+                                    ),
+                                  ),
+                                ),
+                                ReportChartPanel(
+                                  title: 'Organization publication status',
+                                  subtitle:
+                                      'Share of registry records by publication status.',
+                                  child: ReportDistribution(
+                                    counts: distribution('Publication status'),
+                                  ),
+                                ),
+                              ], columns: 2),
                               const SizedBox(height: 32),
                               _section(
                                 context,

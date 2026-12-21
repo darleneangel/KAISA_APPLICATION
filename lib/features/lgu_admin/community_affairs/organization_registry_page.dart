@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/search/search_query.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../resident/organizations/organization_profile_widgets.dart';
@@ -552,7 +554,7 @@ class _RegistryState extends State<OrganizationRegistryPreviewPage> {
     final categories = _categories;
     final statuses = _rows.map((r) => _text(r, 'status')).toSet().toList()
       ..sort();
-    final query = _search.text.trim().toLowerCase();
+    final query = SearchQuery(_search.text);
     final filtered =
         _rows
             .where(
@@ -560,12 +562,13 @@ class _RegistryState extends State<OrganizationRegistryPreviewPage> {
                   (_category.isEmpty ||
                       _text(record, 'category') == _category) &&
                   (_status.isEmpty || _text(record, 'status') == _status) &&
-                  ['name', 'category', 'id', 'location'].any(
-                    (key) => _text(
-                      record,
-                      key,
-                      fallback: '',
-                    ).toLowerCase().contains(query),
+                  query.matches(
+                    [
+                      'name',
+                      'category',
+                      'id',
+                      'location',
+                    ].map((key) => record[key]),
                   ),
             )
             .toList()

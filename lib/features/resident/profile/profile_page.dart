@@ -1039,8 +1039,8 @@ class _ProfilePageState extends State<ProfilePage> {
           const Text('A PDF has not been attached to this record.')
         else
           Wrap(
-            spacing: 8,
-            runSpacing: 7,
+            spacing: 12,
+            runSpacing: 10,
             children: [
               FilledButton.tonalIcon(
                 onPressed: _openingCertificate

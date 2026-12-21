@@ -170,6 +170,22 @@ void main() {
     expect(find.text('Organization: 4.0 Avg · 1 rating'), findsOneWidget);
     expect(find.text('Alex Resident'), findsOneWidget);
     expect(find.text('Attendance verified'), findsOneWidget);
+    final table = find.byKey(const ValueKey('attendance-table'));
+    final viewport = find.byKey(const ValueKey('attendance-table-scroll'));
+    final viewPdf = find.ancestor(
+      of: find.text('View PDF'),
+      matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
+    );
+    expect(tester.getSize(table).width, tester.getSize(viewport).width);
+    expect(tester.getTopLeft(table).dx, tester.getTopLeft(viewport).dx);
+    expect(tester.getSize(viewPdf).height, greaterThanOrEqualTo(40));
+    expect(
+      find.descendant(
+        of: viewPdf,
+        matching: find.byIcon(Icons.picture_as_pdf_outlined),
+      ),
+      findsOneWidget,
+    );
     expect(
       calledRpcs,
       containsAll([
@@ -197,5 +213,20 @@ void main() {
     expect(rods.first.color, dark.colorScheme.outlineVariant);
     expect(rods.last.color, dark.colorScheme.primary);
     expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = const Size(390, 850);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(viewport);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(table).width,
+      greaterThan(tester.getSize(viewport).width),
+    );
+    final horizontalScroll = tester.widget<SingleChildScrollView>(viewport);
+    final position = horizontalScroll.controller!.position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(viewPdf.hitTestable(), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(viewPdf).onPressed, isNotNull);
   });
 }

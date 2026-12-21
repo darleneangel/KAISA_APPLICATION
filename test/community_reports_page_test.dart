@@ -206,6 +206,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Civic Youth'), findsOneWidget);
       expect(find.text('Civic Network'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byTooltip('Export activity record as PDF'),
+          matching: find.text('Export PDF'),
+        ),
+        findsOneWidget,
+      );
       await tap(tester, find.byTooltip('Export activity record as PDF'));
       expect(data.exports.single.pdf, isTrue);
       expect(data.exports.single.rows.last, [

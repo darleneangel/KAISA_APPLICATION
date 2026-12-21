@@ -119,13 +119,22 @@ void main() {
     await tester.tap(find.text('Last 6 Months'));
     await tester.pumpAndSettle();
     expect(find.text('8 of 10 registered attended'), findsOneWidget);
+    expect(find.text('Events with Attendance'), findsOneWidget);
+    expect(find.text('Completed Check-outs'), findsNothing);
     expect(find.text('5.0 / 5'), findsOneWidget);
+    final table = find.byKey(const ValueKey('tracker-table'));
+    final scroll = find.byKey(const ValueKey('tracker-scroll'));
+    expect(tester.getSize(table).width, tester.getSize(scroll).width);
+    expect(find.widgetWithText(DataTable, 'Quick Action'), findsOneWidget);
+    expect(find.text('View PDF'), findsWidgets);
 
     tester.view.physicalSize = const Size(360, 720);
     await tester.pumpWidget(
       MaterialApp.router(routerConfig: router, theme: ThemeData.dark()),
     );
     await tester.pumpAndSettle();
+    expect(table, findsNothing);
+    expect(find.text('Upcoming & Ongoing Events Tracker'), findsOneWidget);
     final review = find.text('Well organized and easy to join.');
     await tester.ensureVisible(review);
     await tester.pumpAndSettle();

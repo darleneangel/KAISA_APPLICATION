@@ -64,6 +64,16 @@ void main() {
               },
               'groups': [
                 {
+                  'section': 'Organization categories',
+                  'label': 'Civic',
+                  'count': 6,
+                },
+                {
+                  'section': 'Organization categories',
+                  'label': 'Environment',
+                  'count': 3,
+                },
+                {
                   'section': 'Publication status',
                   'label': 'published',
                   'count': 8,
@@ -159,6 +169,10 @@ void main() {
       expect(heading.style?.fontFamily, AppTheme.headingFont);
       expect(find.text('40.0% of profiles'), findsOneWidget);
       expect(find.text('Of 9 registered organizations'), findsOneWidget);
+      expect(find.text('Organizations by category'), findsOneWidget);
+      expect(find.text('Organization publication status'), findsOneWidget);
+      expect(find.textContaining('66.7%'), findsOneWidget);
+      expect(find.textContaining('88.9%'), findsOneWidget);
       expect(find.textContaining('3:04 AM PHT'), findsOneWidget);
       await tester.tap(find.text('Refresh data'));
       await tester.pumpAndSettle();

@@ -579,10 +579,14 @@ class _KaisaOrgAdminDashboardPageState
         footer: _smallNote('Across ${turnout.included} completed events'),
       ),
       _metric(
-        'Completed Check-outs',
-        _fmt(_sum(rows, 'completed')),
-        'Recorded check-outs in the selected period',
-        Icons.schedule_outlined,
+        'Events with Attendance',
+        _fmt(
+          _sum(rows, 'present') == null
+              ? null
+              : rows.where((row) => (_count(row['present']) ?? 0) > 0).length,
+        ),
+        'Events with at least one recorded check-in',
+        Icons.event_available_outlined,
         footer: _smallNote(_range),
       ),
       _metric(
@@ -1317,6 +1321,10 @@ class _KaisaOrgAdminDashboardPageState
   Widget _tracker() => LayoutBuilder(
     builder: (_, c) {
       if (c.maxWidth < 820) return _mobileTracker();
+      final scale = math.max(
+        1.0,
+        MediaQuery.textScalerOf(context).scale(14) / 14,
+      );
       final rows = _trackedEvents();
       return _panel(
         'Upcoming & Ongoing Events Tracker',
@@ -1327,80 +1335,100 @@ class _KaisaOrgAdminDashboardPageState
                 'Manage your schedules in Events Management.',
                 Icons.event_outlined,
               )
-            : SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: DataTable(
-                  headingRowColor: WidgetStateProperty.all(soft),
-                  headingTextStyle: TextStyle(
-                    fontFamily: 'Inter',
-                    color: muted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  dataTextStyle: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    color: ink,
-                  ),
-                  columnSpacing: 18,
-                  horizontalMargin: 12,
-                  dataRowMinHeight: 70,
-                  dataRowMaxHeight: 100,
-                  showCheckboxColumn: false,
-                  dividerThickness: 0,
-                  columns: const [
-                    DataColumn(label: Text('Event Name')),
-                    DataColumn(label: Text('Scheduled Date & Time')),
-                    DataColumn(label: Text('Venue / Barangay')),
-                    DataColumn(label: Text('Registered / Capacity')),
-                    DataColumn(label: Text('Available Slots')),
-                    DataColumn(label: Text('Status')),
-                    DataColumn(label: Text('Action')),
-                  ],
-                  rows: [
-                    for (final e in rows)
-                      DataRow(
-                        cells: [
-                          DataCell(
-                            SizedBox(
-                              width: 145,
-                              child: Text(
-                                _name(e),
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            SizedBox(width: 140, child: Text(_dateTime(e))),
-                          ),
-                          DataCell(
-                            SizedBox(
-                              width: 120,
-                              child: Text(
-                                '${e['location'] ?? 'Venue TBA'}',
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                          DataCell(_capacity(e)),
-                          DataCell(Text(_fmt(_slots(e)))),
-                          DataCell(_statusTag(_status(e))),
-                          DataCell(
-                            TextButton(
-                              onPressed: !_identified(e)
-                                  ? null
-                                  : () => _go(
-                                      '/organization-admin/events',
-                                      eventId: _id(e),
-                                    ),
-                              child: const Text('View'),
-                            ),
-                          ),
-                        ],
+            : LayoutBuilder(
+                builder: (context, bounds) => SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  key: const ValueKey('tracker-scroll'),
+                  child: SizedBox(
+                    width: math.max(bounds.maxWidth, 1040 * scale),
+                    child: DataTable(
+                      key: const ValueKey('tracker-table'),
+                      headingRowColor: WidgetStateProperty.all(soft),
+                      headingTextStyle: TextStyle(
+                        fontFamily: 'Inter',
+                        color: muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
-                  ],
+                      dataTextStyle: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: ink,
+                      ),
+                      columnSpacing: 18,
+                      horizontalMargin: 12,
+                      dataRowMinHeight: 76,
+                      dataRowMaxHeight: double.infinity,
+                      showCheckboxColumn: false,
+                      dividerThickness: 1,
+                      columns: const [
+                        DataColumn(
+                          label: Flexible(child: Text('Event Name')),
+                          columnWidth: FlexColumnWidth(1.6),
+                        ),
+                        DataColumn(
+                          label: Flexible(child: Text('Scheduled Date & Time')),
+                          columnWidth: FlexColumnWidth(1.5),
+                        ),
+                        DataColumn(
+                          label: Flexible(child: Text('Venue / Barangay')),
+                          columnWidth: FlexColumnWidth(1.25),
+                        ),
+                        DataColumn(
+                          label: Flexible(child: Text('Registered / Capacity')),
+                          columnWidth: FlexColumnWidth(1.1),
+                        ),
+                        DataColumn(
+                          label: Flexible(child: Text('Available Slots')),
+                          columnWidth: FlexColumnWidth(0.8),
+                        ),
+                        DataColumn(
+                          label: Flexible(child: Text('Status')),
+                          columnWidth: FlexColumnWidth(1.05),
+                        ),
+                        DataColumn(
+                          label: Flexible(child: Text('Quick Action')),
+                          columnWidth: FlexColumnWidth(0.8),
+                        ),
+                      ],
+                      rows: [
+                        for (final e in rows)
+                          DataRow(
+                            cells: [
+                              DataCell(
+                                Text(
+                                  _name(e),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DataCell(Text(_dateTime(e))),
+                              DataCell(
+                                Text(
+                                  '${e['location'] ?? 'Venue TBA'}',
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DataCell(_capacity(e)),
+                              DataCell(Text(_fmt(_slots(e)))),
+                              DataCell(_statusTag(_status(e))),
+                              DataCell(
+                                TextButton(
+                                  onPressed: !_identified(e)
+                                      ? null
+                                      : () => _go(
+                                          '/organization-admin/events',
+                                          eventId: _id(e),
+                                        ),
+                                  child: const Text('View'),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
         action: FilledButton(
@@ -1651,10 +1679,14 @@ class _KaisaOrgAdminDashboardPageState
         const SizedBox(height: 16),
         selection,
         const SizedBox(height: 12),
-        FilledButton(
-          style: _primary(),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(108, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          ),
           onPressed: exporting ? null : export,
-          child: Text(exporting ? 'Preparing…' : 'PDF'),
+          icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+          label: Text(exporting ? 'Preparing…' : 'View PDF', softWrap: false),
         ),
         if (extra != null) extra,
       ],

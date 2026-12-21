@@ -22,6 +22,12 @@ abstract final class EventScheduleRules {
   static DateTime tomorrow(DateTime wallNow) =>
       DateTime.utc(wallNow.year, wallNow.month, wallNow.day + 1);
 
+  static bool canScheduleOn(DateTime day, DateTime now) => !DateTime.utc(
+    day.year,
+    day.month,
+    day.day,
+  ).isBefore(tomorrow(manilaWallTime(now)));
+
   static String? validate({
     required DateTime now,
     required DateTime start,

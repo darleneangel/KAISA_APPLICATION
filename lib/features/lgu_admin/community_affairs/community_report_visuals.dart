@@ -58,37 +58,45 @@ class ReportDistribution extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final total = counts.fold(0, (sum, row) => sum + row.count);
+    if (total == 0) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: Text('No records in this scope.')),
+      );
+    }
     final palette = [
       theme.colorScheme.primary,
       const Color(0xfffdbc19),
       theme.colorScheme.tertiary,
       theme.colorScheme.secondary,
     ];
-    return Column(
-      children: [
-        SizedBox(
-          height: 150,
+    Color colorAt(int index) => index < palette.length
+        ? palette[index]
+        : HSLColor.fromAHSL(
+            1,
+            (index * 137.5) % 360,
+            .56,
+            theme.brightness == Brightness.dark ? .66 : .38,
+          ).toColor();
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final diameter = math.min(150.0, bounds.maxWidth);
+        final donut = SizedBox.square(
+          dimension: diameter,
           child: Stack(
             alignment: Alignment.center,
             children: [
               PieChart(
                 PieChartData(
-                  sectionsSpace: total > 0 ? 2 : 0,
-                  centerSpaceRadius: 44,
+                  sectionsSpace: counts.length > 1 ? 2 : 0,
+                  centerSpaceRadius: diameter * .29,
                   sections: [
-                    if (total == 0)
-                      PieChartSectionData(
-                        value: 1,
-                        color: theme.colorScheme.outlineVariant,
-                        radius: 18,
-                        showTitle: false,
-                      ),
                     for (final (i, row) in counts.indexed)
                       if (row.count > 0)
                         PieChartSectionData(
                           value: row.count.toDouble(),
-                          color: palette[i % palette.length],
-                          radius: 18,
+                          color: colorAt(i),
+                          radius: diameter * .12,
                           showTitle: false,
                         ),
                   ],
@@ -109,25 +117,44 @@ class ReportDistribution extends StatelessWidget {
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 7),
-        if (counts.isEmpty) const Text('No records in this scope.'),
-        for (final (i, row) in counts.indexed)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                Icon(Icons.circle, size: 9, color: palette[i % palette.length]),
-                const SizedBox(width: 8),
-                Expanded(child: Text(row.label)),
-                Text(
-                  '${row.count} · ${total == 0 ? 0 : (100 * row.count / total).round()}%',
-                  style: theme.textTheme.labelMedium,
+        );
+        final legend = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, row) in counts.indexed)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Icon(Icons.circle, size: 9, color: colorAt(i)),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(row.label)),
+                    Text(
+                      '${row.count} · ${(100 * row.count / total).toStringAsFixed(1)}%',
+                      style: theme.textTheme.labelMedium,
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-      ],
+              ),
+          ],
+        );
+        return bounds.maxWidth >= 400
+            ? Row(
+                children: [
+                  donut,
+                  const SizedBox(width: 18),
+                  Expanded(child: legend),
+                ],
+              )
+            : Wrap(
+                alignment: WrapAlignment.center,
+                runSpacing: 8,
+                children: [
+                  donut,
+                  SizedBox(width: bounds.maxWidth, child: legend),
+                ],
+              );
+      },
     );
   }
 }
