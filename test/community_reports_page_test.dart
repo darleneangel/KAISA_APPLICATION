@@ -116,6 +116,7 @@ class _ReportFixture extends CommunityReportsData {
     List<List<String>> rows, {
     required bool pdf,
     required String title,
+    String? appliedScope,
   }) async {
     exports.add((name: name, rows: rows, pdf: pdf));
     return name;
@@ -208,7 +209,7 @@ void main() {
       await tap(tester, find.byTooltip('Export activity record as PDF'));
       expect(data.exports.single.pdf, isTrue);
       expect(data.exports.single.rows.last, [
-        '2026-12-14 13:00 (PHT)',
+        'December 14, 2026 1:00 PM',
         'Organization Registry',
         'Edited',
         'Civic Youth',

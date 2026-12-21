@@ -1,8 +1,7 @@
+import '../../../core/services/kaisa_pdf_report.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -913,9 +912,6 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     }
   }
 
-  // Built-in PDF fonts do not cover all Unicode. Preserve layout and disclose substitutions.
-  String _pdfText(String text) =>
-      text.replaceAll(RegExp(r'[^\x20-\x7E\n\r\t]'), '?');
   Future<void> _export(
     List<OperationsEvent> rows, {
     String scope = 'Filtered events',
@@ -925,103 +921,51 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     final snapshot = List<OperationsEvent>.of(rows);
     final filterDescription =
         'Status: ${_status ?? 'All'} | Host: ${_host ?? 'All'} | Category: ${_category ?? 'All'} | Search: ${_search.text.trim().isEmpty ? 'None' : _search.text.trim()}';
-    final refreshed = _stamp(_refreshedAt);
     setState(() => _exporting = true);
     _dialogRevision.value++;
     try {
-      final doc = pw.Document(title: 'KAISA Live Event Monitoring');
-      final green = PdfColor.fromHex('#00492C');
-      doc.addPage(
-        pw.MultiPage(
-          pageFormat: PdfPageFormat.a4.landscape,
-          margin: const pw.EdgeInsets.all(28),
-          maxPages: 250,
-          header: (_) => pw.Container(
-            padding: const pw.EdgeInsets.all(12),
-            color: green,
-            child: pw.Text(
-              'KAISA / OPERATIONS / EVENT MONITORING',
-              style: pw.TextStyle(
-                color: PdfColors.white,
-                fontWeight: pw.FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
-          ),
-          footer: (c) => pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Text(
-                'Read-only monitoring report | PHT (UTC+8)',
-                style: const pw.TextStyle(fontSize: 8),
-              ),
-              pw.Text(
-                'Page ${c.pageNumber} of ${c.pagesCount}',
-                style: const pw.TextStyle(fontSize: 8),
-              ),
-            ],
-          ),
-          build: (_) => [
-            pw.SizedBox(height: 10),
-            pw.Text(
-              'Database snapshot: ${_pdfText(refreshed)} PHT | ${snapshot.length} filtered event(s)',
-              style: const pw.TextStyle(fontSize: 10),
-            ),
-            pw.Text(
-              _pdfText(filterDescription),
-              style: const pw.TextStyle(fontSize: 9),
-            ),
-            pw.SizedBox(height: 8),
-            pw.Text(
-              'Registration records: ${snapshot.fold<int>(0, (s, e) => s + e.registrationCount)} | Recorded attendance: ${snapshot.fold<int>(0, (s, e) => s + e.attendanceCount)}',
-              style: const pw.TextStyle(fontSize: 10),
-            ),
-            pw.SizedBox(height: 10),
-            pw.TableHelper.fromTextArray(
-              headers: const [
-                'Event ID / title',
-                'Host / registry link',
-                'Start / end (PHT)',
-                'Schedule / publication',
-                'Venue',
-                'Registrations',
-                'Attendance',
-              ],
-              data: [
-                for (final e in snapshot)
-                  [
-                    _pdfText('${e.id}\n${e.title}'),
-                    _pdfText('${e.organizationName}\n${_link(e)}'),
-                    _pdfText('${_stamp(e.startsAt)}\n${_stamp(e.endsAt)}'),
-                    _pdfText(
-                      '${_statusLabel(e.scheduleStatus)}\n${e.publicationStatus}',
-                    ),
-                    _pdfText(e.location),
-                    '${e.registrationCount}',
-                    '${e.attendanceCount}',
-                  ],
-              ],
-              headerDecoration: pw.BoxDecoration(color: green),
-              headerStyle: pw.TextStyle(
-                color: PdfColors.white,
-                fontSize: 8,
-                fontWeight: pw.FontWeight.bold,
-              ),
-              cellStyle: const pw.TextStyle(fontSize: 8),
-              cellPadding: const pw.EdgeInsets.all(5),
-              oddRowDecoration: pw.BoxDecoration(
-                color: PdfColor.fromHex('#F0F7F2'),
-              ),
-            ),
-            pw.SizedBox(height: 10),
-            pw.Text(
-              '${_pdfText(scope)}. Completed indicates the scheduled end has passed. Attendance counts recorded attendance instances, not unique people. Unsupported PDF characters are replaced with ?.',
-              style: const pw.TextStyle(fontSize: 8),
-            ),
-          ],
+      final bytes = await KaisaPdfReport.build(
+        category: 'LGU Operations Administration',
+        title: 'Live Event Monitoring',
+        preparedBy: KaisaPdfReport.preparedBy(
+          Supabase.instance.client.auth.currentUser,
+          'Operations Administrator',
         ),
+        scope: '$scope | $filterDescription',
+        headings: const [
+          'Event ID / title',
+          'Host / registry link',
+          'Start / end (PHT)',
+          'Schedule / publication',
+          'Venue',
+          'Registrations',
+          'Attendance',
+        ],
+        rows: [
+          for (final e in snapshot)
+            [
+              '${e.id}\n${e.title}',
+              '${e.organizationName}\n${_link(e)}',
+              '${KaisaPdfReport.date(e.startsAt, withTime: true)}\n${KaisaPdfReport.date(e.endsAt, withTime: true)}',
+              '${_statusLabel(e.scheduleStatus)}\n${e.publicationStatus}',
+              e.location,
+              '${e.registrationCount}',
+              '${e.attendanceCount}',
+            ],
+        ],
+        summary: {
+          'Filtered events': '${snapshot.length}',
+          'Registration records':
+              '${snapshot.fold<int>(0, (s, e) => s + e.registrationCount)}',
+          'Recorded attendance':
+              '${snapshot.fold<int>(0, (s, e) => s + e.attendanceCount)}',
+        },
+        notes: [
+          if (_refreshedAt != null)
+            'Database snapshot: ${KaisaPdfReport.date(_refreshedAt, withTime: true)} PHT.',
+          'Attendance counts recorded attendance instances. Completed events are past their scheduled end.',
+        ],
       );
-      final bytes = await doc.save();
       if (!mounted) return;
       final stamp = DateTime.now().toUtc().add(const Duration(hours: 8));
       await FileSaver.instance.saveFile(

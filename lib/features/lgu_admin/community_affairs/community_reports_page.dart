@@ -1,3 +1,4 @@
+import '../../../core/services/kaisa_pdf_report.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -91,7 +92,18 @@ class CommunityReportsData {
     List<List<String>> rows, {
     required bool pdf,
     required String title,
-  }) => CommunityReportExport.saveRows(name, rows, pdf: pdf, title: title);
+    String? appliedScope,
+  }) => CommunityReportExport.saveRows(
+    name,
+    rows,
+    pdf: pdf,
+    title: title,
+    appliedScope: appliedScope,
+    preparedBy: KaisaPdfReport.preparedBy(
+      _client.auth.currentUser,
+      'Community Affairs Administrator',
+    ),
+  );
 }
 
 enum _Tab { overview, residents, organizations, activity }
@@ -374,13 +386,20 @@ class _VerificationReportsPageState extends State<VerificationReportsPage> {
     if (kind == _Export.activity && (_auditLoading || _auditError)) return;
     setState(() => _exporting = true);
     try {
-      final data = await _exportRows(kind, report, activity);
+      final data = await _exportRows(kind, report, activity, pdf: pdf);
       if (!mounted) return;
       await widget.data.save(
         "kaisa_community_${kind.name}${activity == null ? '' : '_record'}_${report['to']}",
         data,
         pdf: pdf,
         title: kind.title,
+        appliedScope: switch (kind) {
+          _Export.activity =>
+            '${KaisaPdfReport.date(report['from'])} – ${KaisaPdfReport.date(report['to'])} | Administrative activity',
+          _Export.registry =>
+            '${report['organization_name'] ?? 'All organizations'} | ${report['category'] ?? 'All categories'}',
+          _ => null,
+        },
       );
       _message('Export completed. Check your downloads.');
     } catch (_) {
@@ -393,8 +412,9 @@ class _VerificationReportsPageState extends State<VerificationReportsPage> {
   Future<List<List<String>>> _exportRows(
     _Export kind,
     _Row report,
-    _Row? activity,
-  ) async {
+    _Row? activity, {
+    required bool pdf,
+  }) async {
     if (kind == _Export.registry) {
       final registry = await widget.data.registry();
       final category = report['category'];
@@ -421,7 +441,9 @@ class _VerificationReportsPageState extends State<VerificationReportsPage> {
         ['Date & time (PHT)', 'Module', 'Action', 'Target organization'],
         for (final row in activity == null ? _audit : [activity])
           [
-            _dateTime(row['created_at']),
+            pdf
+                ? KaisaPdfReport.date(row['created_at'], withTime: true)
+                : _dateTime(row['created_at']),
             '${row['category'] ?? ''}',
             '${row['action'] ?? ''}',
             '${row['subject'] ?? ''}',

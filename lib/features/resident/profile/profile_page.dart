@@ -1,7 +1,6 @@
+import '../../../core/services/kaisa_pdf_report.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:file_saver/file_saver.dart';
 import '../../../core/services/database_reconciler.dart';
 import '../../../core/theme/kaisa_responsive_layout.dart';
@@ -1220,55 +1219,31 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _exportLedger(List<Map<String, dynamic>> rows) async {
     setState(() => _exportingLedger = true);
     try {
-      final font = pw.Font.ttf(
-        await rootBundle.load('assets/fonts/Inter-Variable.ttf'),
+      final bytes = await KaisaPdfReport.build(
+        category: 'Resident Participation',
+        title: 'Activity History & Bayanihan Ledger',
+        preparedBy: name,
+        scope: ' | Status: ',
+        headings: const [
+          'Event',
+          'Organizer',
+          'Date',
+          'Location',
+          'Recorded hours',
+          'Status',
+        ],
+        rows: [
+          for (final row in rows)
+            [
+              _text(row['event']?['title'], 'Event record'),
+              _text(row['event']?['organization_name'], ''),
+              KaisaPdfReport.date(_activityDate(row)),
+              _text(row['event']?['location'], ''),
+              _hours(_checkedMinutes(_verifiedCheckIn(row))),
+              _activityStatus(row),
+            ],
+        ],
       );
-      final document = pw.Document(
-        theme: pw.ThemeData.withFont(base: font, bold: font),
-      );
-      if (!mounted) return;
-      final tableRows = [
-        for (final row in rows)
-          [
-            _text(row['event']?['title'], 'Event record'),
-            _text(row['event']?['organization_name'], ''),
-            _date(_activityDate(row)),
-            _text(row['event']?['location'], ''),
-            _hours(_checkedMinutes(_verifiedCheckIn(row))),
-            _activityStatus(row),
-          ],
-      ];
-      document.addPage(
-        pw.MultiPage(
-          pageFormat: PdfPageFormat.a4.landscape,
-          maxPages: 100,
-          build: (_) => [
-            pw.Text(
-              'KAISA | Activity History & Bayanihan Ledger',
-              style: const pw.TextStyle(fontSize: 21),
-            ),
-            pw.SizedBox(height: 6),
-            pw.Text(name),
-            pw.SizedBox(height: 18),
-            pw.TableHelper.fromTextArray(
-              headers: [
-                'Event',
-                'Organizer',
-                'Date',
-                'Location',
-                'Recorded hours',
-                'Status',
-              ],
-              data: tableRows,
-              headerDecoration: const pw.BoxDecoration(
-                color: PdfColors.green100,
-              ),
-              cellStyle: const pw.TextStyle(fontSize: 9),
-            ),
-          ],
-        ),
-      );
-      final bytes = await document.save();
       if (!mounted) return;
       await FileSaver.instance.saveFile(
         name: 'kaisa-activity-ledger',

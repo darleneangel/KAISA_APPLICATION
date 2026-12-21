@@ -20,6 +20,7 @@ import '../../features/lgu_admin/operations/official_announcements_page.dart';
 import '../../features/lgu_admin/systems/systems_settings_page.dart';
 import '../../features/lgu_admin/systems/system_health_page.dart';
 import '../../features/lgu_admin/systems/account_management_page.dart';
+import '../../features/lgu_admin/systems/lgu_admin_assignments_page.dart';
 import '../../features/lgu_admin/systems/roles_permissions_page.dart';
 import '../../features/lgu_admin/systems/security_logs_page.dart';
 import '../../features/lgu_admin/systems/security_management_page.dart';
@@ -472,6 +473,11 @@ final appRouter = GoRouter(
           builder: (context, state) => AccountManagementPage(
             initialStatus: state.uri.queryParameters['status'],
           ),
+        ),
+
+        GoRoute(
+          path: '/lgu-admin/it/admin-assignments',
+          builder: (context, state) => const LguAdminAssignmentsPage(),
         ),
 
         GoRoute(

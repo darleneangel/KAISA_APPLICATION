@@ -1,10 +1,9 @@
+import '../../../core/services/kaisa_pdf_report.dart';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pdf;
 
 import 'operations_announcement_model.dart';
 import 'operations_announcement_service.dart';
@@ -278,56 +277,21 @@ Future<Uint8List> operationalReportBytes(
       ),
     );
   }
-  final logo = await rootBundle.load('assets/images/kaisa_logo.png');
-  final document = pdf.Document();
-  // Helvetica supports Latin-1. Replace unsupported glyphs without changing CSV.
-  String safe(String value) => value.replaceAll(RegExp(r'[^\x20-\xFF\n]'), '?');
-  document.addPage(
-    pdf.MultiPage(
-      pageFormat: PdfPageFormat.a4.landscape,
-      maxPages: 10000,
-      footer: (c) => pdf.Align(
-        alignment: pdf.Alignment.centerRight,
-        child: pdf.Text('Page ${c.pageNumber} of ${c.pagesCount}'),
-      ),
-      build: (_) => [
-        pdf.Row(
-          children: [
-            pdf.Image(
-              pdf.MemoryImage(
-                logo.buffer.asUint8List(logo.offsetInBytes, logo.lengthInBytes),
-              ),
-              width: 44,
-            ),
-            pdf.SizedBox(width: 12),
-            pdf.Expanded(
-              child: pdf.Text(
-                'KAISA | ${safe(title)}',
-                style: pdf.TextStyle(
-                  fontSize: 20,
-                  fontWeight: pdf.FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-        pdf.SizedBox(height: 12),
-        ...metadata.map((pair) => pdf.Text(safe(pair.join(': ')))),
-        pdf.SizedBox(height: 14),
-        if (rows.isEmpty) pdf.Text('No matching records.'),
-        if (rows.isNotEmpty)
-          pdf.TableHelper.fromTextArray(
-            headers: data.headings,
-            data: rows.map((row) => row.map(safe).toList()).toList(),
-            cellStyle: const pdf.TextStyle(fontSize: 9),
-            headerDecoration: const pdf.BoxDecoration(
-              color: PdfColors.green100,
-            ),
-          ),
-      ],
-    ),
+  return KaisaPdfReport.build(
+    category: 'LGU Operations Administration',
+    title: title,
+    preparedBy: administrator.contains('@')
+        ? 'Operations Administrator'
+        : administrator,
+    scope: data.filters.scope,
+    generatedAt: generated,
+    headings: data.headings,
+    rows: rows,
+    summary: {
+      'Matching records': '${rows.length}',
+      for (final total in data.totals.entries) total.key: '${total.value}',
+    },
   );
-  return document.save();
 }
 
 Future<void> saveOperationalReport(

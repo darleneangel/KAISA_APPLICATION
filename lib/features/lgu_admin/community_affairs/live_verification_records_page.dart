@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/database_reconciler.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
+import 'community_analytics_export.dart';
 import 'verification_review_design.dart';
 
 typedef _Request = Map<String, dynamic>;
@@ -59,7 +61,8 @@ class _LiveVerificationRecordsPageState
   bool _loading = true, _newest = true;
   String? _error;
   String _filter = 'All';
-  bool _openedInitial = false;
+  bool _openedInitial = false, _archived = false, _archiveAvailable = false;
+  Map<String, dynamic> _archives = {};
 
   @override
   void initState() {
@@ -100,8 +103,24 @@ class _LiveVerificationRecordsPageState
         throw StateError('The authorized account changed.');
       }
       final rows = data.map((row) => _Request.from(row as Map)).toList();
+      var archiveAvailable = false;
+      var archives = <String, dynamic>{};
+      if (!widget.pending) {
+        try {
+          archives = await _client.rpc<Map<String, dynamic>>(
+            'kaisa_community_verification_archives',
+          );
+          archiveAvailable = true;
+        } on PostgrestException catch (error) {
+          if (error.code != 'PGRST202') rethrow;
+        }
+      }
+      if (!mounted || token != _request || user != _client.auth.currentUser?.id)
+        return;
       setState(() {
         _rows = rows;
+        _archives = archives;
+        _archiveAvailable = archiveAvailable;
         _loading = false;
         _error = null;
       });
@@ -131,205 +150,609 @@ class _LiveVerificationRecordsPageState
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: !widget.pending,
-      builder: (_) => _LiveReviewDialog(row: row, canReview: widget.pending),
+      builder: (_) => _LiveReviewDialog(
+        row: row,
+        canReview: widget.pending,
+        archive: _archives[row['id']] as Map?,
+        onArchive: !widget.pending && !_archives.containsKey(row['id'])
+            ? () => _archive(row)
+            : null,
+      ),
     );
     if (!mounted || saved != true) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Verification decision saved.')),
+      SnackBar(
+        content: Text(
+          widget.pending
+              ? 'Verification decision saved.'
+              : 'Review record archived.',
+        ),
+      ),
     );
     await _load();
+  }
+
+  Future<bool?> _archive(_Request row) => showDialog<bool>(
+    context: context,
+    builder: (_) =>
+        _ArchiveReviewDialog(row: row, available: _archiveAvailable),
+  );
+
+  Future<void> _summary(_Request row) async {
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => VerificationReviewDialog(
+        title: _value(row, 'resident'),
+        subtitle: 'Application Summary',
+        width: 490,
+        body: VerificationFacts(
+          fields: [
+            ('Application ID', _value(row, 'id')),
+            ('Applicant', _value(row, 'resident')),
+            ('Request', 'Resident Tier 2'),
+            ('ID type', _value(row, 'id_type')),
+            ('Submitted', _date(dialog, row['submitted_at'])),
+            ('Status', _decision(row)),
+          ],
+        ),
+        onClose: () => Navigator.pop(dialog),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Close'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Open Review'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && open == true) await _details(row);
+  }
+
+  void _reset() => setState(() {
+    _search.clear();
+    _filter = 'All';
+    _page = 0;
+    _newest = true;
+  });
+
+  Future<void> _copy(Iterable<_Request> rows) async {
+    String escape(Object? raw) {
+      final value = raw?.toString() ?? '';
+      final safe = RegExp(r'^[\s]*[=+@\-]|^[\r\n\t]').hasMatch(value)
+          ? "'$value"
+          : value;
+      return '"${safe.replaceAll('"', '""')}"';
+    }
+
+    final csv = [
+      const [
+        'Application ID',
+        'Applicant',
+        'ID type',
+        'Decision',
+        'Submitted',
+        'Reviewed',
+        'Reviewer',
+      ],
+      for (final row in rows)
+        [
+          row['id'],
+          row['resident'],
+          row['id_type'],
+          _decision(row),
+          _date(context, row['submitted_at']),
+          _date(context, row['reviewed_at']),
+          row['reviewer'],
+        ],
+    ].map((row) => row.map(escape).join(',')).join('\r\n');
+    try {
+      await Clipboard.setData(ClipboardData(text: csv));
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('CSV copied.')));
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not copy the CSV.')),
+        );
+    }
+  }
+
+  Future<void> _exportApproved(Iterable<_Request> rows) async {
+    final data = [
+      ['Application ID', 'Applicant', 'ID type', 'Approved at', 'Reviewer'],
+      for (final row in rows)
+        if (row['status'] == 'approved')
+          [
+            _value(row, 'id'),
+            _value(row, 'resident'),
+            _value(row, 'id_type'),
+            _date(context, row['reviewed_at']),
+            _value(row, 'reviewer'),
+          ],
+    ];
+    try {
+      await CommunityReportExport.saveRows(
+        'kaisa_approved_tier_2',
+        data,
+        pdf: false,
+      );
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not export the approved records.'),
+          ),
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = KaisaTypography.homeTheme(context);
+    final pending = widget.pending;
     final query = _search.text.trim().toLowerCase();
     final filtered =
-        _rows
-            .where(
-              (row) =>
-                  (_filter == 'All' ||
-                      row['status'] == _filter.toLowerCase()) &&
-                  [
-                    'id',
-                    'resident',
-                    'status',
-                    'id_type',
-                    'reviewer',
-                    'review_note',
-                  ].any(
-                    (field) => _value(row, field).toLowerCase().contains(query),
-                  ),
-            )
-            .toList()
-          ..sort((a, b) {
-            final result =
-                _value(
-                  a,
-                  widget.pending ? 'submitted_at' : 'reviewed_at',
-                ).compareTo(
-                  _value(b, widget.pending ? 'submitted_at' : 'reviewed_at'),
-                );
-            if (result == 0) return _value(a, 'id').compareTo(_value(b, 'id'));
-            return _newest ? -result : result;
-          });
+        _rows.where((row) {
+          return (pending || _archives.containsKey(row['id']) == _archived) &&
+              (_filter == 'All' || row['status'] == _filter) &&
+              [
+                'id',
+                'resident',
+                'status',
+                'id_type',
+                'reviewer',
+              ].any((key) => _value(row, key).toLowerCase().contains(query));
+        }).toList()..sort((a, b) {
+          final key = pending ? 'submitted_at' : 'reviewed_at';
+          final first = DateTime.tryParse('${a[key]}');
+          final second = DateTime.tryParse('${b[key]}');
+          final date = (first?.millisecondsSinceEpoch ?? 0).compareTo(
+            second?.millisecondsSinceEpoch ?? 0,
+          );
+          return date == 0
+              ? _value(a, 'id').compareTo(_value(b, 'id'))
+              : _newest
+              ? -date
+              : date;
+        });
+    final approved = _rows.where((row) => row['status'] == 'approved').length;
+    final rejected = _rows.where((row) => row['status'] == 'rejected').length;
     final pages = (filtered.length / _pageSize).ceil();
     final page = _page.clamp(0, pages == 0 ? 0 : pages - 1);
     final visible = filtered.skip(page * _pageSize).take(_pageSize);
+    final metrics = pending
+        ? [
+            ('Active applications', _rows.length, Icons.description_outlined),
+            ('Needs action', _rows.length, Icons.assignment_late_outlined),
+            ('Pending', _rows.length, Icons.hourglass_empty),
+          ]
+        : [
+            ('History entries', _rows.length, Icons.fact_check_outlined),
+            ('Approved', approved, Icons.verified_outlined),
+            ('Disapproved', rejected, Icons.cancel_outlined),
+            if (_archiveAvailable)
+              ('Archived', _archives.length, Icons.archive_outlined),
+          ];
     return Theme(
       data: theme,
       child: Material(
         color: theme.colorScheme.surfaceContainerLow,
         child: ListView(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(24),
           children: [
-            Text(
-              widget.pending
-                  ? 'Verification Applications'
-                  : 'Verification Review History',
-              style: theme.textTheme.headlineLarge,
-            ),
-            Text(
-              widget.pending
-                  ? 'Review submitted identity applications.'
-                  : 'Review recorded identity verification decisions.',
-            ),
-            const SizedBox(height: 16),
-            if (_loading)
-              const LinearProgressIndicator()
-            else if (_error != null)
-              VerificationPanel(
-                child: Wrap(
-                  spacing: 12,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_error!),
-                    OutlinedButton(
-                      onPressed: _load,
-                      child: const Text('Retry'),
+                    Text(
+                      pending
+                          ? 'KAISA / LGU VERIFICATION'
+                          : 'KAISA / LGU VERIFICATION / AUDIT HISTORY',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      pending
+                          ? 'Verification Applications'
+                          : 'Verification Review History',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      pending
+                          ? 'Review submitted Tier 2 identity applications.'
+                          : 'Review completed identity decisions and reviewer remarks.',
                     ),
                   ],
                 ),
-              )
-            else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _loading ? null : _load,
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Refresh'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _loading || _error != null ? null : _reset,
+                      icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
+                      label: const Text('Reset filters'),
+                    ),
+                    FilledButton.icon(
+                      onPressed: filtered.isEmpty || _loading
+                          ? null
+                          : () => _copy(filtered),
+                      icon: const Icon(Icons.copy, size: 16),
+                      label: const Text('Copy filtered CSV'),
+                    ),
+                    if (!pending)
+                      FilledButton.icon(
+                        onPressed:
+                            !_loading &&
+                                filtered.any(
+                                  (row) => row['status'] == 'approved',
+                                )
+                            ? () => _exportApproved(filtered)
+                            : null,
+                        icon: const Icon(Icons.download, size: 16),
+                        label: const Text('Export Approved Tier 2 CSV'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            if (_loading)
+              const LinearProgressIndicator(minHeight: 2)
+            else if (_error != null)
+              VerificationNotice(_error!)
+            else ...[
+              LayoutBuilder(
+                builder: (context, box) {
+                  final columns = box.maxWidth >= 720
+                      ? metrics.length
+                      : box.maxWidth >= 390
+                      ? 2
+                      : 1;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final (label, count, icon) in metrics)
+                        SizedBox(
+                          width: (box.maxWidth - (columns - 1) * 12) / columns,
+                          child: VerificationPanel(
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '$count',
+                                        style: theme.textTheme.headlineSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        label,
+                                        style: theme.textTheme.labelLarge,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  icon,
+                                  color: theme.colorScheme.primary,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+              if (!pending && _rows.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                VerificationPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Recorded review outcomes',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: LinearProgressIndicator(
+                          value: approved / _rows.length,
+                          minHeight: 8,
+                          color: theme.colorScheme.primary,
+                          backgroundColor: theme.colorScheme.errorContainer,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('$approved approved  •  $rejected disapproved'),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
               VerificationPanel(
+                padding: EdgeInsets.zero,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          '${_rows.length} records',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        if (!widget.pending) ...[
-                          Chip(
-                            label: Text(
-                              '${_rows.where((row) => row['status'] == 'approved').length} approved',
-                            ),
-                          ),
-                          Chip(
-                            label: Text(
-                              '${_rows.where((row) => row['status'] == 'rejected').length} disapproved',
-                            ),
-                          ),
-                        ],
-                        OutlinedButton.icon(
-                          onPressed: _load,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Refresh'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: 270,
-                          child: TextField(
-                            controller: _search,
-                            onChanged: (_) => setState(() => _page = 0),
-                            decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.search),
-                              labelText: 'Search resident or reference',
-                            ),
-                          ),
-                        ),
-                        if (!widget.pending)
-                          for (final value in ['All', 'Approved', 'Rejected'])
-                            ChoiceChip(
-                              label: Text(
-                                value == 'Rejected' ? 'Disapproved' : value,
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                pending
+                                    ? 'Application directory'
+                                    : 'Verification decision records',
+                                style: theme.textTheme.titleMedium,
                               ),
-                              selected: _filter == value,
-                              onSelected: (_) => setState(() {
-                                _filter = value;
+                              Text('${filtered.length} matching records'),
+                            ],
+                          ),
+                          if (!pending && _archiveAvailable)
+                            SegmentedButton<bool>(
+                              segments: const [
+                                ButtonSegment(
+                                  value: false,
+                                  label: Text('Active history'),
+                                ),
+                                ButtonSegment(
+                                  value: true,
+                                  label: Text('Archived'),
+                                ),
+                              ],
+                              showSelectedIcon: false,
+                              selected: {_archived},
+                              onSelectionChanged: (value) => setState(() {
+                                _archived = value.single;
                                 _page = 0;
                               }),
                             ),
-                        OutlinedButton.icon(
-                          onPressed: () => setState(() {
-                            _newest = !_newest;
-                            _page = 0;
-                          }),
-                          icon: const Icon(Icons.sort),
-                          label: Text(
-                            _newest ? 'Newest first' : 'Oldest first',
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const Divider(height: 24),
+                    const Divider(height: 1),
+                    ColoredBox(
+                      color: theme.colorScheme.surfaceContainerLow,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 252,
+                              child: TextField(
+                                controller: _search,
+                                onChanged: (_) => setState(() => _page = 0),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  prefixIcon: Icon(Icons.search, size: 17),
+                                  hintText: 'Search applicant or ID',
+                                ),
+                              ),
+                            ),
+                            if (!pending)
+                              DropdownButton<String>(
+                                value: _filter,
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: 'All',
+                                    child: Text('Decision: All'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'approved',
+                                    child: Text('Approved'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'rejected',
+                                    child: Text('Disapproved'),
+                                  ),
+                                ],
+                                onChanged: (value) => setState(() {
+                                  _filter = value ?? 'All';
+                                  _page = 0;
+                                }),
+                              ),
+                            OutlinedButton.icon(
+                              onPressed: () => setState(() {
+                                _newest = !_newest;
+                                _page = 0;
+                              }),
+                              icon: const Icon(Icons.sort, size: 16),
+                              label: Text(
+                                _newest ? 'Newest first' : 'Oldest first',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     if (visible.isEmpty)
                       const Padding(
                         padding: EdgeInsets.all(18),
                         child: Text('No matching verification records.'),
+                      )
+                    else
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          final headings = pending
+                              ? const [
+                                  'Application',
+                                  'ID type',
+                                  'Submitted',
+                                  'Status',
+                                  'Actions',
+                                ]
+                              : const [
+                                  'Application',
+                                  'ID type',
+                                  'Reviewer',
+                                  'Decision',
+                                  'Reviewed at',
+                                  'Actions',
+                                ];
+                          return SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: SizedBox(
+                              width: box.maxWidth < 760 ? 760 : box.maxWidth,
+                              child: Table(
+                                defaultVerticalAlignment:
+                                    TableCellVerticalAlignment.middle,
+                                columnWidths: const {
+                                  0: FlexColumnWidth(1.8),
+                                  1: FlexColumnWidth(1.1),
+                                },
+                                border: TableBorder(
+                                  horizontalInside: BorderSide(
+                                    color: theme.colorScheme.outlineVariant,
+                                  ),
+                                ),
+                                children: [
+                                  TableRow(
+                                    decoration: BoxDecoration(
+                                      color: theme
+                                          .colorScheme
+                                          .surfaceContainerHigh,
+                                    ),
+                                    children: [
+                                      for (final heading in headings)
+                                        _cell(
+                                          Text(
+                                            heading.toUpperCase(),
+                                            style: theme.textTheme.labelSmall,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  for (final row in visible)
+                                    TableRow(
+                                      children: [
+                                        _cell(
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                _value(row, 'resident'),
+                                                style:
+                                                    theme.textTheme.labelLarge,
+                                              ),
+                                              Text(
+                                                _value(row, 'id'),
+                                                style:
+                                                    theme.textTheme.bodySmall,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        _cell(Text(_value(row, 'id_type'))),
+                                        if (pending)
+                                          _cell(
+                                            Text(
+                                              _date(
+                                                context,
+                                                row['submitted_at'],
+                                              ),
+                                            ),
+                                          )
+                                        else
+                                          _cell(Text(_value(row, 'reviewer'))),
+                                        _cell(_DecisionBadge(row)),
+                                        if (!pending)
+                                          _cell(
+                                            Text(
+                                              _date(
+                                                context,
+                                                row['reviewed_at'],
+                                              ),
+                                            ),
+                                          ),
+                                        _cell(
+                                          Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: TextButton(
+                                              onPressed: () => pending
+                                                  ? _summary(row)
+                                                  : _details(row),
+                                              child: const Text('View details'),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    for (final row in visible) ...[
-                      ListTile(
-                        leading: const Icon(Icons.badge_outlined),
-                        title: Text(
-                          _value(row, 'resident'),
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        subtitle: Text(
-                          '${_value(row, 'id_type')} · ${_date(context, row[widget.pending ? 'submitted_at' : 'reviewed_at'])}\n${_value(row, 'id')}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _details(row),
-                      ),
-                      const Divider(height: 1),
-                    ],
                     if (pages > 1)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          IconButton(
-                            onPressed: page > 0
-                                ? () => setState(() => _page = page - 1)
-                                : null,
-                            tooltip: 'Previous page',
-                            icon: const Icon(Icons.chevron_left),
-                          ),
-                          Text('Page ${page + 1} of $pages'),
-                          IconButton(
-                            onPressed: page + 1 < pages
-                                ? () => setState(() => _page = page + 1)
-                                : null,
-                            tooltip: 'Next page',
-                            icon: const Icon(Icons.chevron_right),
-                          ),
-                        ],
+                      Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            OutlinedButton(
+                              onPressed: page > 0
+                                  ? () => setState(() => _page = page - 1)
+                                  : null,
+                              child: const Text('Previous'),
+                            ),
+                            Text('${page + 1} of $pages'),
+                            OutlinedButton(
+                              onPressed: page + 1 < pages
+                                  ? () => setState(() => _page = page + 1)
+                                  : null,
+                              child: const Text('Next'),
+                            ),
+                          ],
+                        ),
                       ),
                   ],
                 ),
               ),
+            ],
           ],
         ),
       ),
@@ -337,10 +760,178 @@ class _LiveVerificationRecordsPageState
   }
 }
 
+Widget _cell(Widget child) => Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+  child: child,
+);
+
+String _decision(_Request row) => switch (row['status']) {
+  'approved' => 'Approved',
+  'rejected' => 'Disapproved',
+  'pending' => 'Pending',
+  _ => _value(row, 'status'),
+};
+
+class _DecisionBadge extends StatelessWidget {
+  const _DecisionBadge(this.row);
+  final _Request row;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (background, foreground) = switch (row['status']) {
+      'approved' => (scheme.primaryContainer, scheme.onPrimaryContainer),
+      'rejected' => (scheme.errorContainer, scheme.onErrorContainer),
+      _ => (scheme.tertiaryContainer, scheme.onTertiaryContainer),
+    };
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          child: Text(
+            _decision(row),
+            style: TextStyle(fontSize: 11, color: foreground),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArchiveReviewDialog extends StatefulWidget {
+  const _ArchiveReviewDialog({required this.row, required this.available});
+  final _Request row;
+  final bool available;
+
+  @override
+  State<_ArchiveReviewDialog> createState() => _ArchiveReviewDialogState();
+}
+
+class _ArchiveReviewDialogState extends State<_ArchiveReviewDialog> {
+  final _notes = TextEditingController();
+  String? _reason, _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_reason == null || _saving || !widget.available) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await Supabase.instance.client.rpc(
+        'kaisa_community_archive_verification',
+        params: {
+          'p_request_id': widget.row['id'],
+          'p_reason': _reason,
+          'p_notes': _notes.text.trim(),
+        },
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _error =
+              'Unable to archive this review. Refresh the directory and try again.';
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_saving,
+    child: VerificationReviewDialog(
+      title: 'Archive review record?',
+      subtitle: 'Application: ${_value(widget.row, 'id')}',
+      width: 500,
+      icon: Icons.archive_outlined,
+      onClose: () {
+        if (!_saving) Navigator.pop(context);
+      },
+      feedback: _error == null ? null : VerificationNotice(_error!),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          VerificationNotice(
+            widget.available
+                ? 'Archiving hides this record from active history. The decision and audit history are retained.'
+                : 'Archiving requires the Verification History archive migration.',
+          ),
+          const SizedBox(height: 14),
+          const Text('Archive reason'),
+          const SizedBox(height: 5),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            decoration: const InputDecoration(hintText: 'Select a reason'),
+            items: const [
+              DropdownMenuItem(
+                value: 'retention',
+                child: Text('Record retention policy — completed case'),
+              ),
+              DropdownMenuItem(
+                value: 'administrative',
+                child: Text('Administrative record organization'),
+              ),
+            ],
+            onChanged: _saving || !widget.available
+                ? null
+                : (value) => setState(() => _reason = value),
+          ),
+          const SizedBox(height: 12),
+          const Text('Additional notes (optional)'),
+          const SizedBox(height: 5),
+          TextField(
+            controller: _notes,
+            minLines: 2,
+            maxLines: 3,
+            maxLength: 400,
+            enabled: !_saving && widget.available,
+            decoration: const InputDecoration(
+              hintText: 'Enter relevant administrative context',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          onPressed: _saving || !widget.available || _reason == null
+              ? null
+              : _save,
+          icon: const Icon(Icons.archive_outlined, size: 16),
+          label: Text(_saving ? 'Archiving…' : 'Archive'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _LiveReviewDialog extends StatefulWidget {
-  const _LiveReviewDialog({required this.row, required this.canReview});
+  const _LiveReviewDialog({
+    required this.row,
+    required this.canReview,
+    this.archive,
+    this.onArchive,
+  });
   final _Request row;
   final bool canReview;
+  final Map? archive;
+  final Future<bool?> Function()? onArchive;
 
   @override
   State<_LiveReviewDialog> createState() => _LiveReviewDialogState();
@@ -443,7 +1034,7 @@ class _LiveReviewDialogState extends State<_LiveReviewDialog> {
       title: widget.canReview
           ? 'Identity & Credential Review'
           : 'Verification Review Details',
-      subtitle: _value(widget.row, 'resident'),
+      subtitle: '${_value(widget.row, 'resident')} · ${_decision(widget.row)}',
       onClose: () {
         if (!_saving) Navigator.pop(context);
       },
@@ -455,12 +1046,33 @@ class _LiveReviewDialogState extends State<_LiveReviewDialog> {
               ('Reference', _value(widget.row, 'id')),
               ('ID type', _value(widget.row, 'id_type')),
               ('Submitted', _date(context, widget.row['submitted_at'])),
-              ('Status', _value(widget.row, 'status')),
+              ('Decision', _decision(widget.row)),
               if (!widget.canReview) ...[
                 ('Reviewed', _date(context, widget.row['reviewed_at'])),
                 ('Reviewed by', _value(widget.row, 'reviewer')),
                 ('Decision explanation', _value(widget.row, 'review_note')),
                 ('Remarks', _value(widget.row, 'review_remarks')),
+                (
+                  'Policy reason code',
+                  _value(widget.row, 'review_reason_code'),
+                ),
+                if (widget.archive case final archive?) ...[
+                  ('Archived', _date(context, archive['archived_at'])),
+                  (
+                    'Archived by',
+                    _value(Map<String, dynamic>.from(archive), 'actor'),
+                  ),
+                  (
+                    'Archive reason',
+                    archive['reason'] == 'retention'
+                        ? 'Record retention policy — completed case'
+                        : 'Administrative record organization',
+                  ),
+                  (
+                    'Archive notes',
+                    _value(Map<String, dynamic>.from(archive), 'notes'),
+                  ),
+                ],
               ],
             ],
           ),
@@ -470,6 +1082,23 @@ class _LiveReviewDialogState extends State<_LiveReviewDialog> {
               onPressed: _loadingDocument || _saving ? null : _document,
               icon: const Icon(Icons.badge_outlined),
               label: Text(_loadingDocument ? 'Opening ID…' : 'View private ID'),
+            ),
+            ExpansionTile(
+              title: const Text('View full application details'),
+              children: [
+                VerificationFacts(
+                  fields: [
+                    ('Application ID', _value(widget.row, 'id')),
+                    ('Applicant', _value(widget.row, 'resident')),
+                    ('Request type', 'Resident Tier 2'),
+                  ],
+                ),
+              ],
+            ),
+            const Divider(),
+            Text(
+              'Manual review decision',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<bool>(
@@ -536,6 +1165,17 @@ class _LiveReviewDialogState extends State<_LiveReviewDialog> {
           FilledButton(
             onPressed: _saving || _loadingDocument ? null : _save,
             child: Text(_saving ? 'Saving…' : 'Save decision'),
+          ),
+        if (widget.onArchive case final open?)
+          FilledButton.icon(
+            onPressed: () async {
+              final archived = await open();
+              if (context.mounted && archived == true) {
+                Navigator.pop(context, true);
+              }
+            },
+            icon: const Icon(Icons.archive_outlined, size: 16),
+            label: const Text('Archive'),
           ),
       ],
     ),

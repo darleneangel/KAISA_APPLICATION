@@ -85,6 +85,12 @@ class LguAdminShell extends StatelessWidget {
       'ACCESS MANAGEMENT',
     ),
     _NavItem(
+      'LGU Admin Assignments',
+      Icons.assignment_ind_outlined,
+      '/lgu-admin/it/admin-assignments',
+      'ACCESS MANAGEMENT',
+    ),
+    _NavItem(
       'Roles & Permissions',
       Icons.admin_panel_settings_rounded,
       '/lgu-admin/it/roles',

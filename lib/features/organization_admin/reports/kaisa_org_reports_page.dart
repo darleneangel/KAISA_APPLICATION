@@ -1,3 +1,4 @@
+import '../../../core/services/kaisa_pdf_report.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -7,8 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:universal_html/html.dart' as html;
@@ -357,6 +356,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
     setState(() => exporting = true);
     try {
       final rows = await _getAllAttendance();
+      if (!mounted) return;
       final eventName = selectedEventId == null
           ? 'All events'
           : (events.cast<Map<String, dynamic>?>().firstWhere(
@@ -365,56 +365,39 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                 )?['event'] ??
                 'Event');
       if (pdf) {
-        final document = pw.Document();
-        document.addPage(
-          pw.MultiPage(
-            pageFormat: PdfPageFormat.a4.landscape,
-            build: (_) => [
-              pw.Text(
-                'KAISA · Attendance & Participation Report',
-                style: pw.TextStyle(
-                  fontSize: 18,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.SizedBox(height: 6),
-              pw.Text('$eventName · $_rangeLabel()'),
-              pw.Text(
-                'Status: ${_statusLabel(attendanceStatus)} · ${rows.length} records · Generated ${_formatDate(DateTime.now().toIso8601String(), withTime: true)}',
-              ),
-              pw.SizedBox(height: 14),
-              pw.TableHelper.fromTextArray(
-                headers: const [
-                  'Resident',
-                  'Event',
-                  'Registration',
-                  'Attendance verification',
-                  'Attendance time',
-                  'Hours credited',
-                ],
-                data: rows
-                    .map(
-                      (row) => [
-                        '${row['name'] ?? 'Resident'}',
-                        '${row['event'] ?? ''}',
-                        '${row['registration_status'] ?? ''}',
-                        '${row['verification'] ?? ''}',
-                        _formatDate(row['attendance_at'], withTime: true),
-                        '${row['hours_credited'] ?? 0}',
-                      ],
-                    )
-                    .toList(),
-                cellStyle: const pw.TextStyle(fontSize: 7),
-                headerStyle: pw.TextStyle(
-                  fontSize: 7,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-                cellPadding: const pw.EdgeInsets.all(4),
-              ),
-            ],
+        final bytes = await KaisaPdfReport.build(
+          category: 'Organization Administration',
+          title: 'Attendance & Participation Report',
+          preparedBy: KaisaPdfReport.preparedBy(
+            Supabase.instance.client.auth.currentUser,
+            KaisaOrgAdminAccessScope.maybeOf(context)?.isAdmin == false
+                ? 'Organization Officer'
+                : 'Organization Administrator',
           ),
+          scope:
+              '$eventName | ${KaisaPdfReport.period(fromDate, toDate)} | Status: ${_statusLabel(attendanceStatus)}',
+          headings: const [
+            'Resident',
+            'Event',
+            'Registration',
+            'Attendance verification',
+            'Attendance time',
+            'Hours credited',
+          ],
+          rows: [
+            for (final row in rows)
+              [
+                '${row['name'] ?? 'Resident'}',
+                '${row['event'] ?? ''}',
+                '${row['registration_status'] ?? ''}',
+                '${row['verification'] ?? ''}',
+                KaisaPdfReport.date(row['attendance_at'], withTime: true),
+                '${row['hours_credited'] ?? 'Unavailable'}',
+              ],
+          ],
+          summary: {'Matching records': '${rows.length}'},
         );
-        await Printing.layoutPdf(onLayout: (_) => document.save());
+        await Printing.layoutPdf(onLayout: (_) async => bytes);
       } else {
         if (!kIsWeb) {
           throw UnsupportedError(
@@ -2042,41 +2025,34 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
 
   Future<void> _exportAttendanceRowPdf(Map<String, dynamic> row) async {
     try {
-      final document = pw.Document();
-      document.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4,
-          build: (_) => pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text(
-                'KAISA Attendance Record',
-                style: pw.TextStyle(
-                  fontSize: 18,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.SizedBox(height: 16),
-              for (final entry in [
-                ('Resident', row['name']),
-                ('Event', row['event']),
-                ('Verification', row['verification']),
-                (
-                  'Attendance time',
-                  _formatDate(row['attendance_at'], withTime: true),
-                ),
-                ('Status', row['status']),
-                ('Hours credited', _decimal(row['hours_credited'])),
-              ])
-                pw.Padding(
-                  padding: const pw.EdgeInsets.symmetric(vertical: 5),
-                  child: pw.Text('${entry.$1}: ${entry.$2 ?? '—'}'),
-                ),
-            ],
-          ),
+      final bytes = await KaisaPdfReport.build(
+        category: 'Organization Administration',
+        title: 'Attendance Record',
+        preparedBy: KaisaPdfReport.preparedBy(
+          Supabase.instance.client.auth.currentUser,
+          KaisaOrgAdminAccessScope.maybeOf(context)?.isAdmin == false
+              ? 'Organization Officer'
+              : 'Organization Administrator',
         ),
+        headings: const ['Field', 'Recorded value'],
+        rows: [
+          ['Resident', '${row['name'] ?? 'Unavailable'}'],
+          ['Event', '${row['event'] ?? 'Unavailable'}'],
+          ['Verification', '${row['verification'] ?? 'Unavailable'}'],
+          [
+            'Attendance time (PHT)',
+            KaisaPdfReport.date(row['attendance_at'], withTime: true),
+          ],
+          ['Status', '${row['status'] ?? 'Unavailable'}'],
+          [
+            'Hours credited',
+            row['hours_credited'] == null
+                ? 'Unavailable'
+                : _decimal(row['hours_credited']),
+          ],
+        ],
       );
-      await Printing.layoutPdf(onLayout: (_) => document.save());
+      await Printing.layoutPdf(onLayout: (_) async => bytes);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

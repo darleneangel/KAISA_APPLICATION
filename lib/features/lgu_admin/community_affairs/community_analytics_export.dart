@@ -1,9 +1,8 @@
+import '../../../core/services/kaisa_pdf_report.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_saver/file_saver.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 
 import '../../../shared/repositories/verification_case_repository.dart';
 
@@ -161,14 +160,6 @@ class VerificationAnalyticsExport {
     List<VerificationApplication> items,
   ) => _saveCsv('kaisa_verification_renewals_demo', _renewalRows(items));
 
-  static Future<String?> exportRenewalsPdf(
-    List<VerificationApplication> items,
-  ) => _savePdf(
-    _renewalRows(items),
-    'Credential Renewal Watchlist',
-    scope: 'No expiry information available in the current repository',
-  );
-
   static Future<String?> exportCsv({
     required List<VerificationApplication> cases,
     required String scope,
@@ -178,16 +169,6 @@ class VerificationAnalyticsExport {
     summary ? _summaryRows(cases) : _applicationRows(cases),
   );
 
-  static Future<String?> exportPdf({
-    required List<VerificationApplication> cases,
-    required String scope,
-    required bool summary,
-  }) => _savePdf(
-    summary ? _summaryRows(cases) : _applicationRows(cases),
-    summary ? 'Verification Analytics' : 'Verification Application Register',
-    scope: scope,
-  );
-
   static Future<String?> exportHistoryCsv(
     List<VerificationCaseEvent> history,
   ) => _saveCsv(
@@ -195,170 +176,10 @@ class VerificationAnalyticsExport {
     _historyRows(history),
   );
 
-  static Future<String?> exportHistoryPdf(
-    List<VerificationCaseEvent> history,
-  ) => _savePdf(
-    _historyRows(history),
-    'Verification Decision / Archive History',
-    scope: 'Recorded prototype actions',
-  );
-
   /// Helpers for pages that want the freshest shared demo records.
   static List<VerificationApplication> get currentApplications =>
       _repository.applications;
   static List<VerificationCaseEvent> get currentHistory => _repository.events;
-
-  static String _pdfSafe(String text) =>
-      text.replaceAll(RegExp(r'[^\x20-\x7E]'), '-');
-
-  static Future<String?> _savePdf(
-    List<List<String>> rows,
-    String title, {
-    required String scope,
-  }) async {
-    final document = pw.Document();
-    final green = PdfColor.fromHex('#00492C');
-    final mint = PdfColor.fromHex('#E8F4EC');
-    final gold = PdfColor.fromHex('#FBBA16');
-    final headings = rows.first;
-    final entries = rows.skip(1).toList();
-    // Keep each PDF table reasonably small and repeat the column headings.
-    const rowsPerPage = 18;
-    final pageCount = entries.isEmpty
-        ? 1
-        : (entries.length / rowsPerPage).ceil();
-    for (var page = 0; page < pageCount; page++) {
-      final pageRows = entries
-          .skip(page * rowsPerPage)
-          .take(rowsPerPage)
-          .toList();
-      document.addPage(
-        pw.MultiPage(
-          pageFormat: PdfPageFormat.a4.landscape,
-          margin: const pw.EdgeInsets.all(26),
-          header: (ctx) => pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Container(
-                color: green,
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Row(
-                  children: [
-                    pw.Text(
-                      'KAISA  /  VERIFICATION',
-                      style: pw.TextStyle(
-                        color: PdfColors.white,
-                        fontWeight: pw.FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                    pw.Spacer(),
-                    pw.Text(
-                      'DEMONSTRATION ONLY',
-                      style: pw.TextStyle(
-                        color: gold,
-                        fontWeight: pw.FontWeight.bold,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              pw.SizedBox(height: 10),
-              pw.Text(
-                _pdfSafe(title),
-                style: pw.TextStyle(
-                  color: green,
-                  fontSize: 17,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.Text(
-                _pdfSafe(
-                  'Scope: $scope | Generated: ${DateTime.now().toIso8601String().substring(0, 16)}',
-                ),
-                style: const pw.TextStyle(fontSize: 9),
-              ),
-              pw.SizedBox(height: 5),
-              pw.Text(
-                'FICTIONAL DATA - NOT REAL ID DOCUMENTS, AI RESULTS, OR OFFICIAL DECISIONS',
-                style: pw.TextStyle(fontSize: 8, color: PdfColors.red700),
-              ),
-              pw.SizedBox(height: 10),
-            ],
-          ),
-          footer: (ctx) => pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Text(
-                'KAISA Verification Administrator (demo) | Unofficial / unsigned',
-                style: const pw.TextStyle(fontSize: 8),
-              ),
-              pw.Text(
-                'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
-                style: const pw.TextStyle(fontSize: 8),
-              ),
-            ],
-          ),
-          build: (ctx) => [
-            pw.Table(
-              border: pw.TableBorder.all(
-                color: PdfColor.fromHex('#D5E2D9'),
-                width: .5,
-              ),
-              columnWidths: {
-                for (var i = 0; i < headings.length; i++)
-                  i: const pw.FlexColumnWidth(),
-              },
-              children: [
-                pw.TableRow(
-                  decoration: pw.BoxDecoration(color: green),
-                  children: [
-                    for (final heading in headings)
-                      pw.Padding(
-                        padding: const pw.EdgeInsets.all(5),
-                        child: pw.Text(
-                          _pdfSafe(heading),
-                          style: pw.TextStyle(
-                            fontSize: headings.length > 7 ? 6 : 8,
-                            color: PdfColors.white,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                for (var row = 0; row < pageRows.length; row++)
-                  pw.TableRow(
-                    decoration: pw.BoxDecoration(
-                      color: row.isEven ? mint : PdfColors.white,
-                    ),
-                    children: [
-                      for (final cell in pageRows[row])
-                        pw.Padding(
-                          padding: const pw.EdgeInsets.all(5),
-                          child: pw.Text(
-                            _pdfSafe(cell),
-                            style: pw.TextStyle(
-                              fontSize: headings.length > 7 ? 6 : 8,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-    return FileSaver.instance.saveFile(
-      name: 'kaisa_verification_${_filePart(title)}_demo',
-      bytes: Uint8List.fromList(await document.save()),
-      fileExtension: 'pdf',
-      mimeType: MimeType.pdf,
-    );
-  }
 }
 
 /// Exports the exact aggregate snapshot displayed by the live report.
@@ -404,51 +225,42 @@ class CommunityReportExport {
     List<List<String>> data, {
     required bool pdf,
     String title = 'Reports & Analytics',
+    String preparedBy = 'Community Affairs Administrator',
+    String? appliedScope,
   }) async {
     if (!pdf) return VerificationAnalyticsExport._saveCsv(name, data);
-    final doc = pw.Document();
-    final green = PdfColor.fromHex('#00492C');
-    // Use built-in font with a conservative fallback for unsupported characters.
-    String safe(String s) =>
-        s.replaceAll(RegExp(r'[^\x20-\x7E\xA0-\xFF]'), '?');
-    doc.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4.landscape,
-        maxPages: 200,
-        header: (_) => pw.Container(
-          color: green,
-          padding: const pw.EdgeInsets.all(12),
-          child: pw.Text(
-            safe('KAISA | COMMUNITY AFFAIRS - $title'),
-            style: pw.TextStyle(
-              color: PdfColors.white,
-              fontWeight: pw.FontWeight.bold,
-              fontSize: 14,
-            ),
-          ),
-        ),
-        footer: (c) => pw.Text(
-          'Aggregate administrative report | Page ${c.pageNumber} of ${c.pagesCount}',
-          style: const pw.TextStyle(fontSize: 9),
-        ),
-        build: (_) => [
-          pw.SizedBox(height: 12),
-          pw.TableHelper.fromTextArray(
-            headers: data.first,
-            data: data.skip(1).map((r) => r.map(safe).toList()).toList(),
-            headerDecoration: pw.BoxDecoration(color: green),
-            headerStyle: pw.TextStyle(
-              color: PdfColors.white,
-              fontWeight: pw.FontWeight.bold,
-            ),
-            cellStyle: const pw.TextStyle(fontSize: 10),
-          ),
-        ],
-      ),
+    final body = data.skip(1).toList();
+    final metadata = <String, String>{
+      for (final row in body)
+        if (row.length == 3 && row.first == 'Scope') row[1]: row[2],
+    };
+    final rawPeriod = metadata['Period (Philippine time)']?.split(' to ');
+    final scope = [
+      if (rawPeriod != null && rawPeriod.length == 2)
+        '${KaisaPdfReport.date(rawPeriod.first)} \u2013 ${KaisaPdfReport.date(rawPeriod.last)}',
+      if (metadata['Organization'] case final organization?) organization,
+      if (metadata['Organization category'] case final category?)
+        'Category: $category',
+    ].join(' | ');
+    final bytes = await KaisaPdfReport.build(
+      category: 'LGU Community Affairs Administration',
+      title: title,
+      preparedBy: preparedBy,
+      scope: appliedScope ?? scope,
+      headings: data.isEmpty ? const [] : data.first,
+      rows: [
+        for (final row in body)
+          if (row.firstOrNull != 'Scope') row,
+      ],
+      notes: [
+        if (metadata['Generated at (UTC)'] case final snapshot?)
+          'Database snapshot: ${KaisaPdfReport.date(snapshot, withTime: true)} PHT.',
+        if (metadata['Definition'] case final definition?) definition,
+      ],
     );
     return FileSaver.instance.saveFile(
       name: name,
-      bytes: await doc.save(),
+      bytes: bytes,
       fileExtension: 'pdf',
       mimeType: MimeType.pdf,
     );

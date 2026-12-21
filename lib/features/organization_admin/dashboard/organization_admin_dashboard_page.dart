@@ -1,10 +1,10 @@
+import '../invitations/kaisa_org_admin_gate.dart';
+import '../../../core/services/kaisa_pdf_report.dart';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -1554,7 +1554,7 @@ class _KaisaOrgAdminDashboardPageState
         .map(
           (e) => [
             _name(e),
-            _day(_date(e, 'starts_at')),
+            KaisaPdfReport.date(_date(e, 'starts_at')),
             '${e['location'] ?? 'TBA'}',
             _count(e['registered'])?.toString() ?? 'N/A',
             _count(e['present'])?.toString() ?? 'N/A',
@@ -1564,59 +1564,40 @@ class _KaisaOrgAdminDashboardPageState
         .toList();
     setState(() => exporting = true);
     try {
-      final pdf = pw.Document();
-      pdf.addPage(
-        pw.MultiPage(
-          pageFormat: PdfPageFormat.a4,
-          build: (_) => [
-            pw.Text(
-              'KAISA | $title',
-              style: pw.TextStyle(fontSize: 19, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 9),
-            pw.Text(organization),
-            pw.Text(scope),
-            pw.Text('Generated: ${_now.toIso8601String()}'),
-            pw.SizedBox(height: 14),
-            pw.Text('Loaded event records: ${rows.length}'),
-            pw.Text('Registrations: ${r ?? 'N/A'}'),
-            pw.Text('Recorded attendance: ${a ?? 'N/A'}'),
-            pw.Text(
-              'Completed-event turnout: ${t.registered == 0 ? 'N/A' : (100 * t.attended / t.registered).toStringAsFixed(1) + '%'}',
-            ),
-            pw.Text(
-              'Completed events included: ${t.included}; incomplete records excluded: ${t.excluded}',
-            ),
-            pw.SizedBox(height: 12),
-            if (records.isNotEmpty)
-              pw.TableHelper.fromTextArray(
-                headers: [
-                  'Event',
-                  'Date',
-                  'Venue',
-                  'Registered',
-                  'Attended',
-                  'Status',
-                ],
-                data: records,
-                cellStyle: const pw.TextStyle(fontSize: 8),
-                headerStyle: pw.TextStyle(
-                  fontSize: 8,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-            pw.SizedBox(height: 14),
-            pw.Text(
-              'Coverage and limitations',
-              style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-            ),
-            pw.Text(
-              'This is a partial summary of loaded event records, not a certified accreditation report. Attendance totals count event participations, not distinct residents. Upcoming events and incomplete schedules are not included in final turnout. Unique participants, barangay reach, demographics, verified hours, satisfaction and engagement are not available in this export.',
-            ),
-          ],
+      final bytes = await KaisaPdfReport.build(
+        category: 'Organization Administration',
+        title: title,
+        preparedBy: KaisaPdfReport.preparedBy(
+          Supabase.instance.client.auth.currentUser,
+          KaisaOrgAdminAccessScope.maybeOf(context)?.isAdmin == false
+              ? 'Organization Officer'
+              : 'Organization Administrator',
         ),
+        scope: '$organization | $scope',
+        headings: const [
+          'Event',
+          'Date',
+          'Venue',
+          'Registered',
+          'Attended',
+          'Status',
+        ],
+        rows: records,
+        summary: {
+          'Event records': '${rows.length}',
+          'Registrations': '${r ?? 'N/A'}',
+          'Recorded attendance': '${a ?? 'N/A'}',
+          'Completed-event turnout': t.registered == 0
+              ? 'N/A'
+              : '${(100 * t.attended / t.registered).toStringAsFixed(1)}%',
+        },
+        notes: [
+          'Completed events included: ${t.included}; incomplete records excluded: ${t.excluded}.',
+          'Attendance totals count event participations. Upcoming events and incomplete schedules are excluded from final turnout.',
+          'Unique participants, demographic breakdowns, and verified service hours are outside this summary.',
+        ],
       );
-      await Printing.layoutPdf(onLayout: (_) => pdf.save());
+      await Printing.layoutPdf(onLayout: (_) async => bytes);
     } catch (e) {
       debugPrint('KAISA summary export: $e');
       if (mounted)

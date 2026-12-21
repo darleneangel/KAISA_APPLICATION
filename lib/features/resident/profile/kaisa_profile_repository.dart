@@ -83,23 +83,49 @@ class KaisaProfileRepository {
   String feedImageUrl(String path) =>
       db.storage.from('kaisa-feed').getPublicUrl(path);
 
-  Future<List<Map<String, dynamic>>> attendance() async {
-    final result = await db
-        .from('kaisa_event_registrations')
-        .select(
-          'event_id,status,registered_at,event:kaisa_events(title,organization_name,category,starts_at,ends_at,location)',
-        )
-        .eq('user_id', myId)
-        .order('registered_at', ascending: false);
-    return (result as List)
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
+  Future<List<Map<String, dynamic>>> _activityPages(
+    String userId,
+    Future<List<Map<String, dynamic>>> Function(int start, int end) fetch,
+  ) async {
+    const pageSize = 250;
+    final rows = <Map<String, dynamic>>[];
+    while (true) {
+      final page = await fetch(rows.length, rows.length + pageSize - 1);
+      if (db.auth.currentUser?.id != userId)
+        throw StateError('Account changed');
+      rows.addAll(page);
+      if (page.length < pageSize) return rows;
+    }
   }
 
-  Future<List<Map<String, dynamic>>> checkIns() => db
-      .from('kaisa_event_attendance')
-      .select('event_id,checked_in_at,checked_out_at,checked_out_by')
-      .eq('user_id', myId);
+  Future<List<Map<String, dynamic>>> attendance() {
+    final userId = myId;
+    return _activityPages(
+      userId,
+      (start, end) => db
+          .from('kaisa_event_registrations')
+          .select(
+            'event_id,status,registered_at,event:kaisa_events(title,organization_name,category,starts_at,ends_at,location)',
+          )
+          .eq('user_id', userId)
+          .order('registered_at', ascending: false)
+          .order('event_id')
+          .range(start, end),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> checkIns() {
+    final userId = myId;
+    return _activityPages(
+      userId,
+      (start, end) => db
+          .from('kaisa_event_attendance')
+          .select('event_id,checked_in_at,checked_out_at,checked_out_by')
+          .eq('user_id', userId)
+          .order('event_id')
+          .range(start, end),
+    );
+  }
 
   Future<List<Map<String, dynamic>>> memberships() => db
       .from('kaisa_organization_memberships')

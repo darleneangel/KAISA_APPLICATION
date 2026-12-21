@@ -1,9 +1,8 @@
+import '../../../core/services/kaisa_pdf_report.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import '../../../core/services/database_reconciler.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'operations_participation_model.dart';
@@ -703,44 +702,35 @@ class _ParticipationMonitoringPageState
           '${r.generatedAt.toUtc().add(const Duration(hours: 8)).toIso8601String().replaceFirst('T', ' ').replaceFirst('Z', '')} PH';
       Uint8List bytes;
       if (pdf) {
-        String safe(String s) => s.replaceAll(RegExp(r'[^\x20-\x7E]'), '?');
-        final doc = pw.Document();
-        doc.addPage(
-          pw.MultiPage(
-            pageFormat: PdfPageFormat.a4.landscape,
-            build: (_) => [
-              pw.Text(
-                'KAISA | Participation Monitoring',
-                style: pw.TextStyle(
-                  fontSize: 20,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.Text(safe(scope)),
-              pw.Text(generated),
-              pw.SizedBox(height: 12),
-              ...ParticipationReport.metricLabels.entries.map(
-                (e) => pw.Text('${e.value}: ${r.metrics[e.key]}'),
-              ),
-              pw.SizedBox(height: 12),
-              pw.Text('Event participation breakdown'),
-              pw.TableHelper.fromTextArray(
-                headers: _headers,
-                data: rows.map((row) => row.map(safe).toList()).toList(),
-                cellStyle: const pw.TextStyle(fontSize: 8),
-                headerStyle: pw.TextStyle(
-                  fontSize: 8,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.SizedBox(height: 10),
-              pw.Text(
-                'Activity dates in Philippine time. Counts are records, not conversion rates.',
-              ),
-            ],
+        final results = event == null ? r.events : [event];
+        bytes = await KaisaPdfReport.build(
+          category: 'LGU Operations Administration',
+          title: event == null
+              ? 'Participation Monitoring'
+              : 'Event Participation',
+          preparedBy: KaisaPdfReport.preparedBy(
+            Supabase.instance.client.auth.currentUser,
+            'Operations Administrator',
           ),
+          scope: event == null
+              ? '${_range == null ? 'All dates' : KaisaPdfReport.period(_range!.start, _range!.end)} | ${_host ?? 'All hosts'} | ${_category ?? 'All categories'}'
+              : ParticipationReport.label(event['title']),
+          headings: _headers,
+          rows: [
+            for (final row in results)
+              _eventRow(row)..[3] = KaisaPdfReport.date(row['starts_at']),
+          ],
+          summary: event == null
+              ? {
+                  for (final metric in ParticipationReport.metricLabels.entries)
+                    metric.value: '${r.metrics[metric.key]}',
+                }
+              : const {},
+          dataTitle: 'Event participation breakdown',
+          notes: const [
+            'Activity dates use Philippine time. Counts represent recorded activity.',
+          ],
         );
-        bytes = await doc.save();
       } else {
         final lines = <List<String>>[
           ['KAISA Participation Monitoring'],
