@@ -1,3 +1,4 @@
+import '../organizations/kaisa_organization_widgets.dart';
 import '../../../core/search/search_query.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -414,10 +415,8 @@ class _CivicFeedPageState extends State<FeedPage> {
                     Icons.search,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
-                  filled: true,
-                  fillColor: Theme.of(context).colorScheme.surface,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   suffixIcon: _search.text.isEmpty
                       ? null
@@ -670,7 +669,7 @@ class _CivicFeedPageState extends State<FeedPage> {
     bool featured = false,
   }) => LayoutBuilder(
     builder: (context, constraints) {
-      const gap = 16.0;
+      const gap = 14.0;
       final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
       return Wrap(
         spacing: gap,
@@ -763,309 +762,263 @@ class _CivicFeedPageState extends State<FeedPage> {
           secondary: KaisaResidentDesign.yellow,
         ),
       ),
-      child: Scaffold(
-        backgroundColor: baseTheme.scaffoldBackgroundColor,
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 1040
-                  ? 3
-                  : constraints.maxWidth >= 680
-                  ? 2
-                  : 1;
-              final compact = columns == 1;
-              final padding = compact ? 16.0 : 28.0;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 1344 + 2 * padding),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(padding, 20, padding, 0),
-                        child: Row(
+      child: KaisaOrganizationPageFrame(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 850
+                ? 3
+                : constraints.maxWidth >= 590
+                ? 2
+                : 1;
+            final compact = columns == 1;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Material(
+                  color: Theme.of(context).colorScheme.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _searchBox(upcoming),
+                        if (_showAdvanced) ...[
+                          const SizedBox(height: 10),
+                          _filters(upcoming),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(bottom: 20),
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(
-                              child: _heading(
-                                _savedOnly ? 'Saved events' : 'Feed',
-                                compact: compact,
-                                pageTitle: true,
-                              ),
-                            ),
-                            if (_saved case final bookmarks?)
-                              IconButton(
-                                tooltip: _savedOnly
-                                    ? 'Show all events'
-                                    : 'Show saved events',
-                                isSelected: _savedOnly,
-                                onPressed: () => _updateFilters(() {
-                                  _savedOnly = !_savedOnly;
-                                  _category = _organizer = _location = null;
-                                }),
-                                icon: Badge.count(
-                                  isLabelVisible: bookmarks.isNotEmpty,
-                                  count: bookmarks.length,
-                                  child: Icon(
-                                    _savedOnly
-                                        ? Icons.bookmark
-                                        : Icons.bookmark_border,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _heading(
+                                    _savedOnly ? 'Saved events' : 'Feed',
+                                    compact: compact,
+                                    pageTitle: true,
                                   ),
                                 ),
-                              ),
-                            IconButton(
-                              tooltip: 'Refresh events',
-                              onPressed: _loading ? null : _load,
-                              icon: const Icon(Icons.refresh),
+                                if (_saved case final bookmarks?)
+                                  IconButton(
+                                    tooltip: _savedOnly
+                                        ? 'Show all events'
+                                        : 'Show saved events',
+                                    isSelected: _savedOnly,
+                                    onPressed: () => _updateFilters(() {
+                                      _savedOnly = !_savedOnly;
+                                      _category = _organizer = _location = null;
+                                    }),
+                                    icon: Badge.count(
+                                      isLabelVisible: bookmarks.isNotEmpty,
+                                      count: bookmarks.length,
+                                      child: Icon(
+                                        _savedOnly
+                                            ? Icons.bookmark
+                                            : Icons.bookmark_border,
+                                      ),
+                                    ),
+                                  ),
+                                IconButton(
+                                  tooltip: 'Refresh events',
+                                  onPressed: _loading ? null : _load,
+                                  icon: const Icon(Icons.refresh),
+                                ),
+                              ],
                             ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Discover civic events and opportunities in Cavite City.',
+                            ),
+                            if (!_loading && !_failed && !_hasFilters) ...[
+                              const SizedBox(height: 24),
+                              OfficialAnnouncementsSection(
+                                refreshRevision: _loadGeneration,
+                              ),
+                              const SizedBox(height: 24),
+                            ],
+                            if (!_loading && !_failed) ...[
+                              if (followedEvents.isNotEmpty) ...[
+                                _heading(
+                                  'Events from organizations you follow',
+                                  compact: compact,
+                                ),
+                                const SizedBox(height: 8),
+                                _cards(
+                                  followedEvents.take(_limit).toList(),
+                                  columns,
+                                ),
+                                if (followedEvents.length > _limit)
+                                  TextButton(
+                                    onPressed: () =>
+                                        setState(() => _limit += _batchSize),
+                                    child: const Text(
+                                      'Show more followed events',
+                                    ),
+                                  ),
+                                const SizedBox(height: 20),
+                              ],
+                            ],
+                            if (_loading) ...[
+                              Semantics(
+                                label: 'Loading events',
+                                child: const LinearProgressIndicator(),
+                              ),
+                              const SizedBox(height: 20),
+                              for (var index = 0; index < 2; index++)
+                                Container(
+                                  height: 120,
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                            ] else if (_failed)
+                              Card(
+                                child: ListTile(
+                                  title: const Text('Could not load the Feed'),
+                                  subtitle: const Text(
+                                    'Check your connection and try again.',
+                                  ),
+                                  trailing: TextButton(
+                                    onPressed: _load,
+                                    child: const Text('Retry'),
+                                  ),
+                                ),
+                              )
+                            else ...[
+                              if (_searching)
+                                Semantics(
+                                  label: 'Searching',
+                                  child: const LinearProgressIndicator(),
+                                ),
+                              const SizedBox(height: 20),
+                              if (featured.isNotEmpty) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      _heading(
+                                        'Recommended for you',
+                                        compact: compact,
+                                      ),
+                                      const Text(
+                                        'Upcoming opportunities with slots remaining.',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                _cards(featured, columns, featured: true),
+                                const SizedBox(height: 24),
+                              ],
+                              if (entries.isNotEmpty ||
+                                  (featured.isEmpty &&
+                                      followedEvents.isEmpty)) ...[
+                                _heading(
+                                  _savedOnly
+                                      ? 'Your saved events'
+                                      : _query.isEmpty
+                                      ? 'Community events'
+                                      : 'Event search results',
+                                  compact: compact,
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              if (entries.isNotEmpty)
+                                _cards(entries.take(_limit).toList(), columns)
+                              else if (featured.isEmpty &&
+                                  followedEvents.isEmpty)
+                                Card(
+                                  child: ListTile(
+                                    leading: const Icon(
+                                      Icons.event_busy_outlined,
+                                    ),
+                                    title: Text(
+                                      _savedOnly
+                                          ? 'No saved events to show'
+                                          : _hasFilters || _query.isNotEmpty
+                                          ? 'No events match your search'
+                                          : 'No community events',
+                                    ),
+                                    subtitle: Text(
+                                      _savedOnly
+                                          ? 'Save an event from the Feed or adjust your filters.'
+                                          : _hasFilters || _query.isNotEmpty
+                                          ? 'Try a different search or clear the filters.'
+                                          : 'Check back for new civic opportunities.',
+                                    ),
+                                  ),
+                                ),
+                              if (entries.length > _limit)
+                                Align(
+                                  child: TextButton(
+                                    onPressed: () =>
+                                        setState(() => _limit += _batchSize),
+                                    child: const Text('Show more events'),
+                                  ),
+                                ),
+                              if (matchingOrganizations.isNotEmpty) ...[
+                                const SizedBox(height: 24),
+                                _heading(
+                                  'Matching organizations',
+                                  compact: compact,
+                                ),
+                                for (final organization
+                                    in matchingOrganizations)
+                                  Card(
+                                    child: ListTile(
+                                      leading: const Icon(
+                                        Icons.groups_outlined,
+                                      ),
+                                      title: Text(organization.name),
+                                      subtitle: Text(organization.category),
+                                      trailing: const Icon(Icons.chevron_right),
+                                      onTap: () => context.push(
+                                        '/resident/organization-details',
+                                        extra: organization.toRouteExtra(),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ],
                           ],
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1344),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(padding, 12, padding, 0),
-                        child: _searchBox(upcoming),
-                      ),
-                    ),
-                  ),
-                  if (_showAdvanced)
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1344),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(padding, 8, padding, 0),
-                          child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surface,
-                              border: Border.all(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.outlineVariant,
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: _filters(upcoming),
-                          ),
-                        ),
-                      ),
-                    ),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(padding, 4, padding, 40),
-                        children: [
-                          Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1344),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const Text(
-                                    'Discover civic events and opportunities in Cavite City.',
-                                  ),
-                                  if (!_loading &&
-                                      !_failed &&
-                                      !_hasFilters) ...[
-                                    const SizedBox(height: 24),
-                                    OfficialAnnouncementsSection(
-                                      refreshRevision: _loadGeneration,
-                                    ),
-                                    const SizedBox(height: 24),
-                                  ],
-                                  if (!_loading && !_failed) ...[
-                                    if (followedEvents.isNotEmpty) ...[
-                                      _heading(
-                                        'Events from organizations you follow',
-                                        compact: compact,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      _cards(
-                                        followedEvents.take(_limit).toList(),
-                                        columns,
-                                      ),
-                                      if (followedEvents.length > _limit)
-                                        TextButton(
-                                          onPressed: () => setState(
-                                            () => _limit += _batchSize,
-                                          ),
-                                          child: const Text(
-                                            'Show more followed events',
-                                          ),
-                                        ),
-                                      const SizedBox(height: 20),
-                                    ],
-                                  ],
-                                  if (_loading) ...[
-                                    Semantics(
-                                      label: 'Loading events',
-                                      child: const LinearProgressIndicator(),
-                                    ),
-                                    const SizedBox(height: 20),
-                                    for (var index = 0; index < 2; index++)
-                                      Container(
-                                        height: 120,
-                                        margin: const EdgeInsets.only(
-                                          bottom: 12,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.surfaceContainerHigh,
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                        ),
-                                      ),
-                                  ] else if (_failed)
-                                    Card(
-                                      child: ListTile(
-                                        title: const Text(
-                                          'Could not load the Feed',
-                                        ),
-                                        subtitle: const Text(
-                                          'Check your connection and try again.',
-                                        ),
-                                        trailing: TextButton(
-                                          onPressed: _load,
-                                          child: const Text('Retry'),
-                                        ),
-                                      ),
-                                    )
-                                  else ...[
-                                    if (_searching)
-                                      Semantics(
-                                        label: 'Searching',
-                                        child: const LinearProgressIndicator(),
-                                      ),
-                                    const SizedBox(height: 20),
-                                    if (featured.isNotEmpty) ...[
-                                      Container(
-                                        padding: const EdgeInsets.all(16),
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.surfaceContainerHigh,
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            _heading(
-                                              'Recommended for you',
-                                              compact: compact,
-                                            ),
-                                            const Text(
-                                              'Upcoming opportunities with slots remaining.',
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      _cards(featured, columns, featured: true),
-                                      const SizedBox(height: 24),
-                                    ],
-                                    if (entries.isNotEmpty ||
-                                        (featured.isEmpty &&
-                                            followedEvents.isEmpty)) ...[
-                                      _heading(
-                                        _savedOnly
-                                            ? 'Your saved events'
-                                            : _query.isEmpty
-                                            ? 'Community events'
-                                            : 'Event search results',
-                                        compact: compact,
-                                      ),
-                                      const SizedBox(height: 12),
-                                    ],
-                                    if (entries.isNotEmpty)
-                                      _cards(
-                                        entries.take(_limit).toList(),
-                                        columns,
-                                      )
-                                    else if (featured.isEmpty &&
-                                        followedEvents.isEmpty)
-                                      Card(
-                                        child: ListTile(
-                                          leading: const Icon(
-                                            Icons.event_busy_outlined,
-                                          ),
-                                          title: Text(
-                                            _savedOnly
-                                                ? 'No saved events to show'
-                                                : _hasFilters ||
-                                                      _query.isNotEmpty
-                                                ? 'No events match your search'
-                                                : 'No community events',
-                                          ),
-                                          subtitle: Text(
-                                            _savedOnly
-                                                ? 'Save an event from the Feed or adjust your filters.'
-                                                : _hasFilters ||
-                                                      _query.isNotEmpty
-                                                ? 'Try a different search or clear the filters.'
-                                                : 'Check back for new civic opportunities.',
-                                          ),
-                                        ),
-                                      ),
-                                    if (entries.length > _limit)
-                                      Align(
-                                        child: TextButton(
-                                          onPressed: () => setState(
-                                            () => _limit += _batchSize,
-                                          ),
-                                          child: const Text('Show more events'),
-                                        ),
-                                      ),
-                                    if (matchingOrganizations.isNotEmpty) ...[
-                                      const SizedBox(height: 24),
-                                      _heading(
-                                        'Matching organizations',
-                                        compact: compact,
-                                      ),
-                                      for (final organization
-                                          in matchingOrganizations)
-                                        Card(
-                                          child: ListTile(
-                                            leading: const Icon(
-                                              Icons.groups_outlined,
-                                            ),
-                                            title: Text(organization.name),
-                                            subtitle: Text(
-                                              organization.category,
-                                            ),
-                                            trailing: const Icon(
-                                              Icons.chevron_right,
-                                            ),
-                                            onTap: () => context.push(
-                                              '/resident/organization-details',
-                                              extra: organization
-                                                  .toRouteExtra(),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

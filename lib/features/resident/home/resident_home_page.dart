@@ -10,6 +10,7 @@ import '../widgets/kaisa_account_refresh.dart';
 import '../widgets/kaisa_resident_design.dart';
 import '../widgets/kaisa_responsive_shell.dart';
 import 'resident_home_data.dart';
+import 'resident_home_activity_dialog.dart';
 import 'resident_home_navigation.dart';
 
 const _gold = Color(0xFFFDBC19);
@@ -54,6 +55,8 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
           'kaisa_event_registrations': own('user_id'),
           'kaisa_event_attendance': own('user_id'),
           'kaisa_entitlements': own('user_id'),
+          'kaisa_organization_memberships': own('user_id'),
+          'kaisa_resident_certificates': own('resident_id'),
         },
         refresh: _refresh,
         visible: () => mounted && ModalRoute.isCurrentOf(context) != false,
@@ -102,6 +105,43 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
     extra: event.toRouteExtra(),
   );
 
+  Future<void> _chartActivity(
+    String title,
+    HomeActivityKind kind, {
+    DateTime? month,
+    String? status,
+    String? category,
+    Set<String>? excludedCategories,
+  }) async {
+    final eventId = await showHomeActivity(
+      context,
+      title: title,
+      filter: (
+        kind: kind,
+        month: month,
+        status: status,
+        category: category,
+        excludedCategories: excludedCategories,
+      ),
+    );
+    if (!mounted || eventId == null) return;
+    await _openActivity(
+      Uri(
+        path: '/resident/event-details',
+        queryParameters: {'event': eventId},
+      ).toString(),
+    );
+  }
+
+  void _monthlyActivity(DateTime month, HomeActivityKind kind) {
+    final label = MaterialLocalizations.of(context).formatMonthYear(month);
+    _chartActivity(
+      '${kind == HomeActivityKind.attendance ? 'Attendance' : 'Registrations'} · $label',
+      kind,
+      month: month,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final page = Scaffold(
@@ -119,7 +159,11 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
               child: FutureBuilder<ResidentHomeData?>(
                 future: _dashboard,
                 builder: (context, snapshot) {
-                  final data = snapshot.data;
+                  final resident =
+                      Supabase.instance.client.auth.currentUser?.id;
+                  final data = snapshot.data?.residentId == resident
+                      ? snapshot.data
+                      : null;
                   if (data == null) {
                     if (snapshot.connectionState != ConnectionState.done) {
                       return const LinearProgressIndicator(
@@ -164,30 +208,48 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                         refreshRevision: _announcementRefreshRevision,
                       ),
                       _Section(
-                        title: 'Your Community at a Glance',
+                        title: 'My Achievements at a Glance',
                         subtitle:
-                            'See how Cavite City residents are taking part.',
+                            'Your registrations and verified participation.',
                         first: _DashboardPanel(
-                          title: 'Events Joined',
+                          title: 'My Events Joined',
                           subtitle:
-                              'Active registrations for published events by event month',
+                              'Confirmed and attended registrations by month',
                           content: _whenAvailable(
-                            data.communityJoins,
+                            data.registrations,
                             (series) => _BarChart(
                               months: data.months,
                               first: series,
-                              firstLabel: 'Community registrations',
+                              firstLabel: 'My registrations',
+                              onFirst: (month) => _monthlyActivity(
+                                month,
+                                HomeActivityKind.registrations,
+                              ),
                               showValues: true,
                             ),
                           ),
                         ),
                         second: _DashboardPanel(
-                          title: 'Upcoming Event Categories',
+                          title: 'My Participation by Category',
                           subtitle:
-                              'Breakdown of the next 100 published events',
+                              'Events with verified attendance, by category',
                           content: _whenAvailable(
                             data.categories,
-                            (categories) => _Categories(values: categories),
+                            (categories) => _Categories(
+                              values: categories,
+                              onSelect: (category) => _chartActivity(
+                                'Attendance · $category',
+                                HomeActivityKind.attendance,
+                                category: category,
+                                excludedCategories:
+                                    category == 'Other' &&
+                                        data.groupedCategories
+                                    ? categories.keys
+                                          .where((name) => name != 'Other')
+                                          .toSet()
+                                    : null,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -196,8 +258,9 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                         subtitle:
                             'Your own KAISA activity over the last six calendar months.',
                         first: _DashboardPanel(
-                          title: 'Participation Over Time',
-                          subtitle: 'Your registrations and event check-ins',
+                          title: 'My Attendance Over Time',
+                          subtitle:
+                              'Your registrations and verified attendance',
                           headerAction: data.attendance == null
                               ? null
                               : _Badge(
@@ -214,7 +277,15 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                                   first: data.registrations!,
                                   firstLabel: 'Registrations',
                                   second: data.checkIns,
-                                  secondLabel: 'Confirmed check-ins',
+                                  secondLabel: 'Attendance',
+                                  onFirst: (month) => _monthlyActivity(
+                                    month,
+                                    HomeActivityKind.registrations,
+                                  ),
+                                  onSecond: (month) => _monthlyActivity(
+                                    month,
+                                    HomeActivityKind.attendance,
+                                  ),
                                 ),
                         ),
                         second: _DashboardPanel(
@@ -226,8 +297,14 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                             children: [
                               _whenAvailable(
                                 data.statusCounts,
-                                (statuses) =>
-                                    _RegistrationSummary(values: statuses),
+                                (statuses) => _RegistrationSummary(
+                                  values: statuses,
+                                  onSelect: (status) => _chartActivity(
+                                    '$status registrations',
+                                    HomeActivityKind.registrations,
+                                    status: homeRegistrationStatuses[status],
+                                  ),
+                                ),
                               ),
                               const Divider(height: 1),
                               _whenAvailable(data.upcomingRegistrations, (
@@ -291,7 +368,7 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                         second: _DashboardPanel(
                           title: 'Bayanihan Milestone',
                           subtitle:
-                              'Recorded event participation',
+                              'Credited service hours and recent achievements',
                           minHeight: 310,
                           content: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,6 +379,53 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                                 (attendance) =>
                                     _Bayanihan(attendance: attendance),
                               ),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  _Badge(
+                                    data.memberships == null
+                                        ? 'Memberships unavailable'
+                                        : '${data.memberships} approved memberships',
+                                    icon: Icons.groups_outlined,
+                                  ),
+                                  _Badge(
+                                    data.certificates == null
+                                        ? 'Certificates unavailable'
+                                        : '${data.certificates} earned certificates',
+                                    icon: Icons.workspace_premium_outlined,
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                'Recent achievements',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              _whenAvailable(data.recentCertificates, (
+                                certificates,
+                              ) {
+                                if (certificates.isEmpty)
+                                  return const Text(
+                                    'No certificates earned yet.',
+                                  );
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final certificate in certificates)
+                                      ListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        dense: true,
+                                        leading: const Icon(
+                                          Icons.workspace_premium_outlined,
+                                        ),
+                                        title: Text(
+                                          certificate['title']?.toString() ??
+                                              'Certificate earned',
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              }),
                             ],
                           ),
                         ),
@@ -627,6 +751,8 @@ class _BarChart extends StatelessWidget {
     this.second,
     this.secondLabel,
     this.showValues = false,
+    required this.onFirst,
+    this.onSecond,
   });
   final List<DateTime> months;
   final List<int> first;
@@ -634,45 +760,54 @@ class _BarChart extends StatelessWidget {
   final List<int>? second;
   final String? secondLabel;
   final bool showValues;
+  final ValueChanged<DateTime> onFirst;
+  final ValueChanged<DateTime>? onSecond;
 
   @override
   Widget build(BuildContext context) {
+    if (first.every((value) => value == 0) &&
+        (second?.every((value) => value == 0) ?? true)) {
+      return const Text('No participation recorded in this period.');
+    }
     final colors = Theme.of(context).colorScheme;
     final date = MaterialLocalizations.of(context);
     final peak = [
       ...first,
       ...?second,
     ].fold<int>(1, (maximum, value) => value > maximum ? value : maximum);
-    Widget bar(int count, Color color, String label) => Flexible(
-      child: Tooltip(
-        message: '$label: $count',
-        triggerMode: TooltipTriggerMode.tap,
-        child: SizedBox(
-          width: 30,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              if (showValues)
-                Text(
-                  '$count',
-                  style: const TextStyle(fontSize: 11),
-                  overflow: TextOverflow.clip,
-                ),
-              Container(
-                height: count == 0 ? 2 : 112 * count / peak,
-                decoration: BoxDecoration(
-                  color: count == 0 ? colors.outlineVariant : color,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(3),
-                  ),
+    Widget bar(int count, Color color, String label, VoidCallback? onTap) =>
+        Flexible(
+          child: Tooltip(
+            message: '$label: $count',
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox(
+                width: 30,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    if (showValues)
+                      Text(
+                        '$count',
+                        style: const TextStyle(fontSize: 11),
+                        overflow: TextOverflow.clip,
+                      ),
+                    Container(
+                      height: count == 0 ? 2 : 112 * count / peak,
+                      decoration: BoxDecoration(
+                        color: count == 0 ? colors.outlineVariant : color,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(3),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -705,12 +840,14 @@ class _BarChart extends StatelessWidget {
                             first[index],
                             colors.primary,
                             '${date.formatMonthYear(month)} · $firstLabel',
+                            () => onFirst(month),
                           ),
                           if (second case final values?)
                             bar(
                               values[index],
                               _gold,
                               '${date.formatMonthYear(month)} · $secondLabel',
+                              onSecond == null ? null : () => onSecond!(month),
                             ),
                         ],
                       ),
@@ -759,12 +896,13 @@ class _Legend extends StatelessWidget {
 }
 
 class _Categories extends StatelessWidget {
-  const _Categories({required this.values});
+  const _Categories({required this.values, required this.onSelect});
   final Map<String, int> values;
+  final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    if (values.isEmpty) return const Text('No upcoming published events.');
+    if (values.isEmpty) return const Text('No verified participation yet.');
     final theme = Theme.of(context);
     final colors = [
       theme.colorScheme.primary,
@@ -790,8 +928,10 @@ class _Categories extends StatelessWidget {
                     flex: entry.value,
                     child: Tooltip(
                       message: '${entry.key}: ${entry.value} of $total events',
-                      triggerMode: TooltipTriggerMode.tap,
-                      child: ColoredBox(color: colors[index]),
+                      child: InkWell(
+                        onTap: () => onSelect(entry.key),
+                        child: ColoredBox(color: colors[index]),
+                      ),
                     ),
                   ),
               ],
@@ -802,6 +942,7 @@ class _Categories extends StatelessWidget {
           children: [
             for (final (index, entry) in entries.indexed)
               _Inset(
+                onTap: () => onSelect(entry.key),
                 child: Row(
                   spacing: 8,
                   children: [
@@ -866,8 +1007,9 @@ class _Inset extends StatelessWidget {
 }
 
 class _RegistrationSummary extends StatelessWidget {
-  const _RegistrationSummary({required this.values});
+  const _RegistrationSummary({required this.values, required this.onSelect});
   final Map<String, int> values;
+  final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -884,6 +1026,7 @@ class _RegistrationSummary extends StatelessWidget {
             SizedBox(
               width: width,
               child: _Inset(
+                onTap: () => onSelect(entry.key),
                 color: dark
                     ? null
                     : [

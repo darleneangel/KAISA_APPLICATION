@@ -1,3 +1,4 @@
+import '../../../core/widgets/chart_details_dialog.dart';
 import '../../../core/search/search_query.dart';
 import 'dart:math' as math;
 

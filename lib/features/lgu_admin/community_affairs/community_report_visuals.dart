@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/chart_details_dialog.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 import 'verification_review_design.dart';
 
@@ -64,6 +65,9 @@ class ReportDistribution extends StatelessWidget {
         child: Center(child: Text('No records in this scope.')),
       );
     }
+    final slices = counts.where((row) => row.count > 0).toList();
+    void open(ReportCount row) =>
+        showChartBreakdown(context, row.label, row.count, total: total);
     final palette = [
       theme.colorScheme.primary,
       const Color(0xfffdbc19),
@@ -88,6 +92,18 @@ class ReportDistribution extends StatelessWidget {
             children: [
               PieChart(
                 PieChartData(
+                  pieTouchData: PieTouchData(
+                    touchCallback: (event, response) {
+                      final index =
+                          response?.touchedSection?.touchedSectionIndex;
+                      if (event is FlTapUpEvent &&
+                          index != null &&
+                          index >= 0 &&
+                          index < slices.length) {
+                        open(slices[index]);
+                      }
+                    },
+                  ),
                   sectionsSpace: counts.length > 1 ? 2 : 0,
                   centerSpaceRadius: diameter * .29,
                   sections: [
@@ -122,18 +138,21 @@ class ReportDistribution extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (i, row) in counts.indexed)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Icon(Icons.circle, size: 9, color: colorAt(i)),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(row.label)),
-                    Text(
-                      '${row.count} · ${(100 * row.count / total).toStringAsFixed(1)}%',
-                      style: theme.textTheme.labelMedium,
-                    ),
-                  ],
+              InkWell(
+                onTap: () => open(row),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Icon(Icons.circle, size: 9, color: colorAt(i)),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(row.label)),
+                      Text(
+                        '${row.count} · ${(100 * row.count / total).toStringAsFixed(1)}%',
+                        style: theme.textTheme.labelMedium,
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -180,25 +199,33 @@ class ReportRankedBars extends StatelessWidget {
     return Column(
       children: [
         for (final row in counts)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(row.label)),
-                    Text('${signed && row.count > 0 ? '+' : ''}${row.count}'),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                LinearProgressIndicator(
-                  value: row.count.abs() / maximum,
-                  minHeight: 8,
-                  borderRadius: BorderRadius.circular(999),
-                  backgroundColor: colors.surfaceContainerHighest,
-                  color: row.count < 0 ? colors.error : colors.primary,
-                ),
-              ],
+          InkWell(
+            onTap: () => showChartBreakdown(
+              context,
+              row.label,
+              row.count,
+              unit: signed ? 'net change' : 'records',
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(row.label)),
+                      Text('${signed && row.count > 0 ? '+' : ''}${row.count}'),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: row.count.abs() / maximum,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(999),
+                    backgroundColor: colors.surfaceContainerHighest,
+                    color: row.count < 0 ? colors.error : colors.primary,
+                  ),
+                ],
+              ),
             ),
           ),
       ],
@@ -246,6 +273,26 @@ class ReportCumulativeGrowth extends StatelessWidget {
             math.max(residentSpots.last.y, organizationSpots.last.y),
           );
     final interval = math.max(1, (ceiling / 4).ceil()).toDouble();
+    void openSeries(String label, List<FlSpot> values, {int? through}) {
+      final visible = through == null ? values : values.take(through + 1);
+      showChartDetails(
+        context,
+        title: through == null ? label : '$label · ${months[through]}',
+        subtitle: 'Running totals from the beginning of the selected period.',
+        result: values.isEmpty
+            ? null
+            : '${(through == null ? values.last : values[through]).y.toInt()} cumulative records',
+        rows: [
+          for (final point in visible)
+            (
+              title: months[point.x.toInt()],
+              value: '${point.y.toInt()}',
+              subtitle: 'Cumulative total',
+            ),
+        ],
+      );
+    }
+
     final legend = Wrap(
       spacing: 18,
       runSpacing: 8,
@@ -254,13 +301,19 @@ class ReportCumulativeGrowth extends StatelessWidget {
           ('Resident profiles', colors.primary),
           ('Organizations', gold),
         ])
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.circle, size: 10, color: color),
-              const SizedBox(width: 6),
-              Text(label, style: theme.textTheme.labelMedium),
-            ],
+          chartDrilldown(
+            onTap: () => openSeries(
+              label,
+              color == gold ? organizationSpots : residentSpots,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.circle, size: 10, color: color),
+                const SizedBox(width: 6),
+                Text(label, style: theme.textTheme.labelMedium),
+              ],
+            ),
           ),
       ],
     );
@@ -349,6 +402,24 @@ class ReportCumulativeGrowth extends StatelessWidget {
                             ),
                         ],
                         lineTouchData: LineTouchData(
+                          touchCallback: (event, response) {
+                            final spots = response?.lineBarSpots;
+                            if (event is! FlTapUpEvent ||
+                                spots == null ||
+                                spots.isEmpty)
+                              return;
+                            final point = spots.first;
+                            final index = point.x.toInt();
+                            if (index < 0 || index >= months.length) return;
+                            final organization = point.bar.color == gold;
+                            openSeries(
+                              organization
+                                  ? 'Organizations'
+                                  : 'Resident profiles',
+                              organization ? organizationSpots : residentSpots,
+                              through: index,
+                            );
+                          },
                           touchTooltipData: LineTouchTooltipData(
                             fitInsideHorizontally: true,
                             fitInsideVertically: true,

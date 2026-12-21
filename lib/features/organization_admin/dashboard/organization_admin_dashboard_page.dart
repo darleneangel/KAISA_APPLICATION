@@ -1,5 +1,6 @@
 import '../invitations/kaisa_org_admin_gate.dart';
 import '../../../core/services/kaisa_pdf_report.dart';
+import '../../../core/widgets/chart_details_dialog.dart';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -511,47 +512,58 @@ class _KaisaOrgAdminDashboardPageState
     IconData icon, {
     Widget? footer,
     bool warm = false,
-  }) => Container(
-    constraints: const BoxConstraints(minHeight: 184),
-    padding: const EdgeInsets.all(20),
-    decoration: _surface().copyWith(
-      border: Border(top: BorderSide(color: warm ? gold : green, width: 3)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: muted,
-                  fontWeight: FontWeight.w500,
+    VoidCallback? onTap,
+  }) => chartDrilldown(
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 184),
+      padding: const EdgeInsets.all(20),
+      decoration: _surface().copyWith(
+        border: Border(top: BorderSide(color: warm ? gold : green, width: 3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: muted,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: warm
-                    ? gold.withValues(alpha: .23)
-                    : green.withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(8),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: warm
+                      ? gold.withValues(alpha: .23)
+                      : green.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  icon,
+                  color: warm && isDark ? gold : green,
+                  size: 20,
+                ),
               ),
-              child: Icon(icon, color: warm && isDark ? gold : green, size: 20),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Text(value, style: _heading(36)),
-        const SizedBox(height: 4),
-        Text(hint, style: TextStyle(color: muted, fontSize: 13, height: 1.45)),
-        const SizedBox(height: 14),
-        if (footer != null) footer,
-      ],
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(value, style: _heading(36)),
+          const SizedBox(height: 4),
+          Text(
+            hint,
+            style: TextStyle(color: muted, fontSize: 13, height: 1.45),
+          ),
+          const SizedBox(height: 14),
+          if (footer != null) footer,
+        ],
+      ),
     ),
   );
   Widget _smallNote(String s) =>
@@ -570,6 +582,8 @@ class _KaisaOrgAdminDashboardPageState
         'Event check-ins in the selected period',
         Icons.groups_outlined,
         footer: _smallNote(_range),
+        onTap: () =>
+            _eventChartDetails('Recorded Attendances', rows, 'present'),
       ),
       _metric(
         'Attendance Turnout Rate',
@@ -588,6 +602,13 @@ class _KaisaOrgAdminDashboardPageState
         'Events with at least one recorded check-in',
         Icons.event_available_outlined,
         footer: _smallNote(_range),
+        onTap: _sum(rows, 'present') == null
+            ? null
+            : () => _eventChartDetails(
+                'Events with Attendance',
+                rows.where((row) => (_count(row['present']) ?? 0) > 0).toList(),
+                null,
+              ),
       ),
       _metric(
         'Recent Event Rating',
@@ -769,10 +790,21 @@ class _KaisaOrgAdminDashboardPageState
                   spacing: 20,
                   runSpacing: 8,
                   children: [
-                    _legend(blue, 'Registered participants'),
-                    _legend(
-                      Theme.of(context).colorScheme.primary,
-                      'Actual attended participants',
+                    chartDrilldown(
+                      onTap: () => _eventChartDetails(
+                        'Registrations',
+                        rows,
+                        'registered',
+                      ),
+                      child: _legend(blue, 'Registered participants'),
+                    ),
+                    chartDrilldown(
+                      onTap: () =>
+                          _eventChartDetails('Attendance', rows, 'present'),
+                      child: _legend(
+                        Theme.of(context).colorScheme.primary,
+                        'Verified Attendance',
+                      ),
                     ),
                   ],
                 ),
@@ -789,6 +821,24 @@ class _KaisaOrgAdminDashboardPageState
                           padding: const EdgeInsets.only(right: 20),
                           child: LineChart(
                             LineChartData(
+                              lineTouchData: LineTouchData(
+                                touchCallback: (event, response) {
+                                  final spots = response?.lineBarSpots;
+                                  if (event is! FlTapUpEvent ||
+                                      spots == null ||
+                                      spots.isEmpty)
+                                    return;
+                                  final spot = spots.first;
+                                  final index = spot.x.toInt();
+                                  if (index < 0 || index >= bins.length) return;
+                                  final registrations = spot.bar.color == blue;
+                                  _eventChartDetails(
+                                    '${registrations ? 'Registrations' : 'Attendance'} · ${months[dates[index].month - 1]} ${dates[index].year}',
+                                    bins[index],
+                                    registrations ? 'registered' : 'present',
+                                  );
+                                },
+                              ),
                               minX: 0,
                               maxX: period == 1 ? 1 : (period - 1).toDouble(),
                               minY: 0,
@@ -902,6 +952,49 @@ class _KaisaOrgAdminDashboardPageState
     );
   }
 
+  void _eventChartDetails(
+    String title,
+    List<Map<String, dynamic>> rows,
+    String? field,
+  ) {
+    if (rows.isEmpty) {
+      showChartDetails(
+        context,
+        title: title,
+        subtitle: 'Current dashboard period.',
+        rows: const [],
+      );
+      return;
+    }
+    final total = field == null ? rows.length : _sum(rows, field);
+    final access = KaisaOrgAdminAccessScope.maybeOf(context);
+    final canOpen =
+        access != null &&
+        (access.isAdmin || access.permissions.contains('events.view')) &&
+        rows.every(_identified);
+    showChartDetails(
+      context,
+      title: title,
+      subtitle: 'Event-level breakdown for the current dashboard period.',
+      result: total == null
+          ? 'Total unavailable'
+          : '$total ${field == null ? 'events' : 'records'}',
+      icon: Icons.event_available_outlined,
+      onOpen: canOpen
+          ? (index) =>
+                _go('/organization-admin/events', eventId: _id(rows[index]))
+          : null,
+      rows: [
+        for (final row in rows)
+          (
+            title: _name(row),
+            value: field == null ? _status(row) : _fmt(_count(row[field])),
+            subtitle: _dateTime(row),
+          ),
+      ],
+    );
+  }
+
   Widget _categoryChart() {
     final rows = periodEvents;
     final groups = <String, List<Map<String, dynamic>>>{};
@@ -921,6 +1014,15 @@ class _KaisaOrgAdminDashboardPageState
         .map((e) => byAttendance ? _sum(e.value, 'present')! : e.value.length)
         .toList();
     final total = values.fold<int>(0, (a, b) => a + b);
+    final slices = [
+      for (final (i, count) in values.indexed)
+        if (count > 0) i,
+    ];
+    void open(int i) => _eventChartDetails(
+      entries[i].key,
+      entries[i].value,
+      byAttendance ? 'present' : null,
+    );
     final colors = [
       Theme.of(context).colorScheme.primary,
       Color(0xFF95D4AD),
@@ -968,6 +1070,19 @@ class _KaisaOrgAdminDashboardPageState
                       children: [
                         PieChart(
                           PieChartData(
+                            pieTouchData: PieTouchData(
+                              touchCallback: (event, response) {
+                                final index = response
+                                    ?.touchedSection
+                                    ?.touchedSectionIndex;
+                                if (event is FlTapUpEvent &&
+                                    index != null &&
+                                    index >= 0 &&
+                                    index < slices.length) {
+                                  open(slices[index]);
+                                }
+                              },
+                            ),
                             centerSpaceRadius: 51,
                             sectionsSpace: 2,
                             sections: [
@@ -1006,28 +1121,31 @@ class _KaisaOrgAdminDashboardPageState
                 else
                   const Text('No attendance recorded for these categories.'),
                 for (var i = 0; i < entries.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          color: colors[i % colors.length],
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            entries[i].key,
-                            style: const TextStyle(fontSize: 12),
+                  chartDrilldown(
+                    onTap: () => open(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            color: colors[i % colors.length],
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${values[i]}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ],
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              entries[i].key,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${values[i]}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],

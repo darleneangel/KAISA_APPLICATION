@@ -1,3 +1,4 @@
+import '../../../core/widgets/chart_details_dialog.dart';
 import '../../../core/search/search_query.dart';
 import '../../../core/services/kaisa_pdf_report.dart';
 import 'package:flutter/foundation.dart';
@@ -1015,6 +1016,28 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
         );
       }
     }
+
+    void openStatus(String status) {
+      final matched = rows
+          .where((event) => event.scheduleStatus == status)
+          .toList();
+      showChartDetails(
+        context,
+        title: status,
+        subtitle: 'Events in the current calendar and filters.',
+        rows: [
+          for (final event in matched)
+            (
+              title: event.title,
+              value: event.scheduleStatus,
+              subtitle: event.organizationName,
+            ),
+        ],
+        icon: Icons.event_outlined,
+        onOpen: (index) => _details(matched[index]),
+      );
+    }
+
     final leadingHosts = hosts.entries.toList()
       ..sort((a, b) {
         final rank = b.value.compareTo(a.value);
@@ -1048,7 +1071,19 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
                             PieChartData(
                               centerSpaceRadius: 24,
                               sectionsSpace: 1,
-                              pieTouchData: PieTouchData(enabled: false),
+                              pieTouchData: PieTouchData(
+                                touchCallback: (event, response) {
+                                  final index = response
+                                      ?.touchedSection
+                                      ?.touchedSectionIndex;
+                                  if (event is FlTapUpEvent &&
+                                      index != null &&
+                                      index >= 0 &&
+                                      index < statuses.length) {
+                                    openStatus(statuses.keys.elementAt(index));
+                                  }
+                                },
+                              ),
                               sections: [
                                 for (final status in statuses.entries)
                                   PieChartSectionData(
@@ -1069,20 +1104,23 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
                         spacing: 9,
                         children: [
                           for (final status in statuses.entries)
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: 4,
-                              children: [
-                                Text(
-                                  '${status.key} · ${status.value} (${(100 * status.value / rows.length).round()}%)',
-                                  style: textTheme.labelSmall,
-                                ),
-                                LinearProgressIndicator(
-                                  value: status.value / rows.length,
-                                  color: _statusColor(status.key),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ],
+                            chartDrilldown(
+                              onTap: () => openStatus(status.key),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: 4,
+                                children: [
+                                  Text(
+                                    '${status.key} · ${status.value} (${(100 * status.value / rows.length).round()}%)',
+                                    style: textTheme.labelSmall,
+                                  ),
+                                  LinearProgressIndicator(
+                                    value: status.value / rows.length,
+                                    color: _statusColor(status.key),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ],
+                              ),
                             ),
                         ],
                       ),

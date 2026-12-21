@@ -1,3 +1,4 @@
+import '../../../core/widgets/chart_details_dialog.dart';
 import '../../../core/search/search_query.dart';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -403,6 +404,27 @@ class _KaisaOrgEventsManagementPageState
       for (final (phase, color) in phases)
         (phase, color, _events.where((event) => _phase(event) == phase).length),
     ];
+    final slices = counts.where((row) => row.$3 > 0).toList();
+    void open(String phase) {
+      final matched = _events.where((event) => _phase(event) == phase).toList();
+      showChartDetails(
+        context,
+        title: '$phase events',
+        subtitle:
+            'Events in this organization with the selected schedule status.',
+        rows: [
+          for (final event in matched)
+            (
+              title: '${event['title'] ?? 'Event'}',
+              value: phase,
+              subtitle: _scheduleLabel(event),
+            ),
+        ],
+        onOpen: (index) => _showEventDetails(matched[index]),
+        icon: Icons.event_outlined,
+      );
+    }
+
     final top =
         _events
             .where(
@@ -448,7 +470,18 @@ class _KaisaOrgEventsManagementPageState
                         PieChartData(
                           sectionsSpace: 2,
                           centerSpaceRadius: 30,
-                          pieTouchData: PieTouchData(enabled: false),
+                          pieTouchData: PieTouchData(
+                            touchCallback: (event, response) {
+                              final index =
+                                  response?.touchedSection?.touchedSectionIndex;
+                              if (event is FlTapUpEvent &&
+                                  index != null &&
+                                  index >= 0 &&
+                                  index < slices.length) {
+                                open(slices[index].$1);
+                              }
+                            },
+                          ),
                           sections: [
                             for (final (_, color, count) in counts)
                               if (count > 0)
@@ -475,15 +508,18 @@ class _KaisaOrgEventsManagementPageState
                   children: [
                     for (final (phase, color, count) in counts)
                       if (count > 0)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.circle, size: 9, color: color),
-                              const SizedBox(width: 8),
-                              Text('$phase ($count)'),
-                            ],
+                        chartDrilldown(
+                          onTap: () => open(phase),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.circle, size: 9, color: color),
+                                const SizedBox(width: 8),
+                                Text('$phase ($count)'),
+                              ],
+                            ),
                           ),
                         ),
                   ],

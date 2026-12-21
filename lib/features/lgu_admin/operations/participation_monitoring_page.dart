@@ -1,3 +1,4 @@
+import '../../../core/widgets/chart_details_dialog.dart';
 import '../../../core/services/kaisa_pdf_report.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -117,38 +118,41 @@ class _ParticipationMonitoringPageState
     child: Padding(padding: padding, child: child),
   );
   Widget _metric(String label, int value, IconData icon) => _panel(
-    SizedBox(
-      height: 92,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
+    chartDrilldown(
+      onTap: () => showChartBreakdown(context, label, value),
+      child: SizedBox(
+        height: 92,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              Icon(icon, color: _green, size: 18),
-            ],
-          ),
-          const Spacer(),
-          Text(
-            '$value',
-            style: const TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
-              color: _forest,
+                Icon(icon, color: _green, size: 18),
+              ],
             ),
-          ),
-        ],
+            const Spacer(),
+            Text(
+              '$value',
+              style: const TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+                color: _forest,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -318,9 +322,43 @@ class _ParticipationMonitoringPageState
         ),
         const SizedBox(height: 6),
         Expanded(
-          child: CustomPaint(
-            painter: _TrendPainter(values, checks, labels),
-            child: const SizedBox.expand(),
+          child: LayoutBuilder(
+            builder: (context, bounds) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: labels.isEmpty
+                  ? null
+                  : (event) {
+                      final index = labels.length == 1 || bounds.maxWidth == 0
+                          ? 0
+                          : (event.localPosition.dx /
+                                    bounds.maxWidth *
+                                    (labels.length - 1))
+                                .round()
+                                .clamp(0, labels.length - 1);
+                      showChartDetails(
+                        context,
+                        title: labels[index],
+                        subtitle:
+                            'Participation totals in the selected month and filters.',
+                        rows: [
+                          (
+                            title: 'Registrations',
+                            value: '${values[index]}',
+                            subtitle: null,
+                          ),
+                          (
+                            title: 'Attendance',
+                            value: '${checks[index]}',
+                            subtitle: null,
+                          ),
+                        ],
+                      );
+                    },
+              child: CustomPaint(
+                painter: _TrendPainter(values, checks, labels),
+                child: const SizedBox.expand(),
+              ),
+            ),
           ),
         ),
       ],
@@ -350,55 +388,75 @@ class _ParticipationMonitoringPageState
         ),
         const SizedBox(height: 10),
         for (final row in sorted.take(5)) ...[
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  ParticipationReport.label(row['organization_name']),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12),
+          chartDrilldown(
+            onTap: () => showChartDetails(
+              context,
+              title: ParticipationReport.label(row['organization_name']),
+              subtitle:
+                  'Organization totals in the current participation filters.',
+              rows: [
+                (
+                  title: 'Registrations',
+                  value: '${ParticipationReport.count(row, 'registrations')}',
+                  subtitle: null,
                 ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 110,
-                child: Column(
-                  children: [
-                    _thinBar(
-                      ParticipationReport.count(row, 'registrations'),
-                      sorted.isEmpty
-                          ? 1
-                          : ParticipationReport.count(
-                              sorted.first,
-                              'registrations',
-                            ),
-                      _green,
-                    ),
-                    const SizedBox(height: 4),
-                    _thinBar(
-                      ParticipationReport.count(row, 'check_ins'),
-                      sorted.isEmpty
-                          ? 1
-                          : ParticipationReport.count(
-                              sorted.first,
-                              'registrations',
-                            ),
-                      _yellow,
-                    ),
-                  ],
+                (
+                  title: 'Attendance',
+                  value: '${ParticipationReport.count(row, 'check_ins')}',
+                  subtitle: null,
                 ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 24,
-                child: Text(
-                  '${ParticipationReport.count(row, 'registrations')}',
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(fontSize: 11),
+              ],
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    ParticipationReport.label(row['organization_name']),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 110,
+                  child: Column(
+                    children: [
+                      _thinBar(
+                        ParticipationReport.count(row, 'registrations'),
+                        sorted.isEmpty
+                            ? 1
+                            : ParticipationReport.count(
+                                sorted.first,
+                                'registrations',
+                              ),
+                        _green,
+                      ),
+                      const SizedBox(height: 4),
+                      _thinBar(
+                        ParticipationReport.count(row, 'check_ins'),
+                        sorted.isEmpty
+                            ? 1
+                            : ParticipationReport.count(
+                                sorted.first,
+                                'registrations',
+                              ),
+                        _yellow,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 24,
+                  child: Text(
+                    '${ParticipationReport.count(row, 'registrations')}',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
         ],
@@ -423,19 +481,30 @@ class _ParticipationMonitoringPageState
         .map((row) => ParticipationReport.count(row, 'registrations'))
         .toList();
     final total = values.fold<int>(0, (sum, value) => sum + value);
+    void open(int index) => showChartBreakdown(
+      context,
+      ParticipationReport.label(rows[index]['category']),
+      values[index],
+      total: total,
+      unit: 'registrations',
+    );
     return Row(
       children: [
         SizedBox(
           width: 150,
           child: AspectRatio(
             aspectRatio: 1,
-            child: CustomPaint(
-              painter: _DonutPainter(values),
-              child: Center(
-                child: Text(
-                  '$total\nRecords',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+            child: chartRingDrilldown(
+              counts: values,
+              onSelect: open,
+              child: CustomPaint(
+                painter: _DonutPainter(values),
+                child: Center(
+                  child: Text(
+                    '$total\nRecords',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ),
@@ -448,36 +517,39 @@ class _ParticipationMonitoringPageState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var i = 0; i < rows.length && i < 5; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 9,
-                        height: 9,
-                        decoration: BoxDecoration(
-                          color: _chartColors[i % _chartColors.length],
-                          shape: BoxShape.circle,
+                chartDrilldown(
+                  onTap: () => open(i),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: _chartColors[i % _chartColors.length],
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: Text(
-                          ParticipationReport.label(rows[i]['category']),
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            ParticipationReport.label(rows[i]['category']),
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11),
+                          ),
                         ),
-                      ),
-                      Text(
-                        total == 0
-                            ? '0%'
-                            : '${(values[i] * 100 / total).round()}%',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                        Text(
+                          total == 0
+                              ? '0%'
+                              : '${(values[i] * 100 / total).round()}%',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               if (rows.isEmpty) const Text('No category records.'),

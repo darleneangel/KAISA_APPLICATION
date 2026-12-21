@@ -1,3 +1,4 @@
+import '../../../core/widgets/chart_details_dialog.dart';
 import '../../../core/search/search_query.dart';
 import 'dart:math' as math;
 
@@ -1094,29 +1095,39 @@ class _Metric extends StatelessWidget {
     final accent = gold ? _gold : theme.colorScheme.primary;
     return VerificationPanel(
       padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ColoredBox(color: accent, child: const SizedBox(height: 3)),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  spacing: 4,
-                  children: [
-                    Expanded(child: Text(label)),
-                    Icon(icon, size: 17),
-                  ],
-                ),
-                Text(value, style: theme.textTheme.displaySmall),
-                const Divider(),
-                Text(detail, style: theme.textTheme.bodySmall),
-              ],
+      child: chartDrilldown(
+        onTap: () => showChartDetails(
+          context,
+          title: label,
+          subtitle: detail,
+          result: value,
+          icon: icon,
+          rows: [(title: label, value: value, subtitle: null)],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ColoredBox(color: accent, child: const SizedBox(height: 3)),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    spacing: 4,
+                    children: [
+                      Expanded(child: Text(label)),
+                      Icon(icon, size: 17),
+                    ],
+                  ),
+                  Text(value, style: theme.textTheme.displaySmall),
+                  const Divider(),
+                  Text(detail, style: theme.textTheme.bodySmall),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1266,6 +1277,21 @@ class _PublicationChart extends StatelessWidget {
       'Archived' => colors.tertiary,
       _ => colors.outline,
     };
+
+    void open(String status) => showChartDetails(
+      context,
+      title: status,
+      subtitle: 'Organizations in the current registry scope.',
+      rows: [
+        for (final row in rows)
+          if (_status(row['status'] as String?) == status)
+            (
+              title: '${row['name'] ?? 'Organization'}',
+              value: status,
+              subtitle: row['category']?.toString(),
+            ),
+      ],
+    );
     return Wrap(
       spacing: 16,
       runSpacing: 12,
@@ -1279,7 +1305,17 @@ class _PublicationChart extends StatelessWidget {
             children: [
               PieChart(
                 PieChartData(
-                  pieTouchData: PieTouchData(enabled: false),
+                  pieTouchData: PieTouchData(
+                    touchCallback: (event, response) {
+                      final index =
+                          response?.touchedSection?.touchedSectionIndex;
+                      if (event is FlTapUpEvent &&
+                          index != null &&
+                          index >= 0 &&
+                          index < entries.length)
+                        open(entries[index].key);
+                    },
+                  ),
                   centerSpaceRadius: 47,
                   sectionsSpace: 0,
                   sections: [
@@ -1312,9 +1348,12 @@ class _PublicationChart extends StatelessWidget {
           spacing: 8,
           children: [
             for (final entry in entries)
-              _Legend(
-                '${entry.value} ${entry.key} · ${(100 * entry.value / rows.length).toStringAsFixed(1)}%',
-                color(entry.key),
+              chartDrilldown(
+                onTap: () => open(entry.key),
+                child: _Legend(
+                  '${entry.value} ${entry.key} · ${(100 * entry.value / rows.length).toStringAsFixed(1)}%',
+                  color(entry.key),
+                ),
               ),
           ],
         ),

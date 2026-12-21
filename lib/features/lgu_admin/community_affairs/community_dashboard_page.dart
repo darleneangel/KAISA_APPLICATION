@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/widgets/chart_details_dialog.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
 import 'community_analytics_charts.dart';
 import 'community_report_visuals.dart';
@@ -252,66 +253,80 @@ class _VerificationDashboardPageState extends State<VerificationDashboardPage> {
     return _DashboardPanel(
       accent: accent,
       padding: const EdgeInsets.all(20),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 178),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: .16),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(9),
-                    child: Icon(
-                      icon,
-                      color:
-                          gold &&
-                              Theme.of(context).brightness == Brightness.light
-                          ? const Color(0xFF725500)
-                          : accent,
-                      size: 22,
+      child: chartDrilldown(
+        onTap: () => showChartDetails(
+          context,
+          title: title,
+          subtitle: detail,
+          result: _number(value),
+          icon: icon,
+          rows: [(title: title, value: _number(value), subtitle: null)],
+          onOpen: (_) => _open(route),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 178),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(9),
+                      child: Icon(
+                        icon,
+                        color:
+                            gold &&
+                                Theme.of(context).brightness == Brightness.light
+                            ? const Color(0xFF725500)
+                            : accent,
+                        size: 22,
+                      ),
                     ),
                   ),
-                ),
-                const Spacer(),
-                IconButton(
-                  tooltip: 'Open $title details',
-                  onPressed: () => _open(route),
-                  icon: Icon(
-                    Icons.arrow_outward,
-                    size: 19,
-                    color: colors.onSurfaceVariant,
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Open $title details',
+                    onPressed: () => _open(route),
+                    icon: Icon(
+                      Icons.arrow_outward,
+                      size: 19,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _number(value),
+                style: KaisaTypography.metric(
+                  TextStyle(
+                    fontSize: 44,
+                    height: 1.1,
+                    fontWeight: FontWeight.w700,
+                    color: colors.primary,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _number(value),
-              style: KaisaTypography.metric(
-                TextStyle(
-                  fontSize: 44,
-                  height: 1.1,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: colors.primary,
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              detail,
-              style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                detail,
+                style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+              ),
+            ],
+          ),
         ),
       ),
     );

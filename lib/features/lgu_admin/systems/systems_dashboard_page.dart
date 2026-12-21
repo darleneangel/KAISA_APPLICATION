@@ -1,3 +1,4 @@
+import '../../../core/widgets/chart_details_dialog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -618,32 +619,45 @@ class _DistributionPanel extends StatelessWidget {
           if (denominator == null)
             const Text('Distribution is unavailable.')
           else ...[
-            for (final (label, value, color) in entries) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(label, style: theme.textTheme.labelLarge),
-                  ),
-                  Text(
-                    value == null
-                        ? '\u2014'
-                        : _label(formatter, value, denominator),
-                  ),
-                ],
+            for (final (label, value, color) in entries)
+              chartDrilldown(
+                onTap: value == null
+                    ? null
+                    : () => showChartBreakdown(
+                        context,
+                        label,
+                        value,
+                        total: denominator,
+                      ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(label, style: theme.textTheme.labelLarge),
+                        ),
+                        Text(
+                          value == null
+                              ? '\u2014'
+                              : _label(formatter, value, denominator),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: denominator == 0
+                          ? 0
+                          : ((value ?? 0) / denominator).clamp(0.0, 1.0),
+                      minHeight: 8,
+                      color: color,
+                      backgroundColor: colors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(8),
+                      semanticsLabel: label,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ),
               ),
-              const SizedBox(height: 4),
-              LinearProgressIndicator(
-                value: denominator == 0
-                    ? 0
-                    : ((value ?? 0) / denominator).clamp(0.0, 1.0),
-                minHeight: 8,
-                color: color,
-                backgroundColor: colors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(8),
-                semanticsLabel: label,
-              ),
-              const SizedBox(height: 10),
-            ],
             const Divider(),
             Wrap(
               alignment: WrapAlignment.spaceBetween,

@@ -14,6 +14,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:universal_html/html.dart' as html;
 
 import '../../../core/services/database_reconciler.dart';
+import '../../../core/widgets/chart_details_dialog.dart';
 import '../invitations/kaisa_org_admin_gate.dart';
 import 'org_feedback_reviews.dart';
 import '../../resident/widgets/kaisa_resident_design.dart';
@@ -1167,14 +1168,34 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
           spacing: 16,
           runSpacing: 6,
           children: [
-            _legend(_chartTrack, 'Registered'),
-            _legend(_forest, 'Verified Attended'),
+            chartDrilldown(
+              onTap: () =>
+                  _showEventSeries(points, 'registered', 'Registrations'),
+              child: _legend(_chartTrack, 'Registered'),
+            ),
+            chartDrilldown(
+              onTap: () =>
+                  _showEventSeries(points, 'attended', 'Verified Attendance'),
+              child: _legend(_forest, 'Verified Attendance'),
+            ),
           ],
         ),
         const SizedBox(height: 14),
         Expanded(
           child: BarChart(
             BarChartData(
+              barTouchData: BarTouchData(
+                touchCallback: (event, response) {
+                  final spot = response?.spot;
+                  if (event is! FlTapUpEvent || spot == null) return;
+                  final attendance = spot.touchedRodDataIndex == 1;
+                  _showEventSeries(
+                    [points[spot.touchedBarGroupIndex]],
+                    attendance ? 'attended' : 'registered',
+                    attendance ? 'Verified Attendance' : 'Registrations',
+                  );
+                },
+              ),
               maxY: interval * 4,
               barGroups: [
                 for (var index = 0; index < points.length; index++)
@@ -1293,21 +1314,72 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                   title: '',
                 ),
               ],
-              pieTouchData: PieTouchData(enabled: false),
+              pieTouchData: PieTouchData(
+                touchCallback: (event, response) {
+                  final index = response?.touchedSection?.touchedSectionIndex;
+                  if (event is FlTapUpEvent && (index == 0 || index == 1)) {
+                    showChartBreakdown(
+                      context,
+                      index == 0 ? 'Verified Attendance' : 'Registered only',
+                      index == 0 ? attended : pending,
+                      total: registered,
+                    );
+                  }
+                },
+              ),
             ),
           ),
         ),
         const SizedBox(height: 10),
-        _legend(
-          _forest,
-          'Attended · ${turnout.toStringAsFixed(1)}% · $attended',
+        chartDrilldown(
+          onTap: () => showChartBreakdown(
+            context,
+            'Verified Attendance',
+            attended,
+            total: registered,
+          ),
+          child: _legend(
+            _forest,
+            'Attended · ${turnout.toStringAsFixed(1)}% · $attended',
+          ),
         ),
         const SizedBox(height: 7),
-        _legend(
-          _gold,
-          'Registered only · ${(100 - turnout).clamp(0, 100).toStringAsFixed(1)}% · $pending',
+        chartDrilldown(
+          onTap: () => showChartBreakdown(
+            context,
+            'Registered only',
+            pending,
+            total: registered,
+          ),
+          child: _legend(
+            _gold,
+            'Registered only · ${(100 - turnout).clamp(0, 100).toStringAsFixed(1)}% · $pending',
+          ),
         ),
       ],
+    );
+  }
+
+  void _showEventSeries(
+    List<Map<String, dynamic>> rows,
+    String field,
+    String title,
+  ) {
+    showChartDetails(
+      context,
+      title: title,
+      subtitle: 'Event totals in the selected chart and reporting period.',
+      result:
+          '${rows.fold<int>(0, (sum, event) => sum + _int(event[field]))} recorded',
+      rows: [
+        for (final event in rows)
+          (
+            title: '${event['event'] ?? 'Event'}',
+            value: '${_int(event[field])}',
+            subtitle: _formatDate(event['starts_at'], withTime: true),
+          ),
+      ],
+      icon: Icons.event_available_outlined,
     );
   }
 
@@ -1337,47 +1409,71 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
         final registered = _int(row['registered']);
         final attended = _int(row['attended']);
         final color = palette[index % palette.length];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${row['category'] ?? 'Uncategorized'}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w700, color: _ink),
-                  ),
-                ),
-                Text(
-                  '$attended / $registered',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _muted,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 7),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                minHeight: 11,
-                value: registered == 0
-                    ? 0
-                    : (attended / registered).clamp(0, 1).toDouble(),
-                backgroundColor: color.withValues(alpha: .13),
-                color: color,
+        return chartDrilldown(
+          onTap: () => showChartDetails(
+            context,
+            title: '${row['category'] ?? 'Uncategorized'}',
+            subtitle: 'Category totals for the current report filters.',
+            result: '$attended attendance records',
+            rows: [
+              (
+                title: 'Events',
+                value: '${_int(row['events'])}',
+                subtitle: null,
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              '${_int(row['events'])} event${_int(row['events']) == 1 ? '' : 's'} · ${registered == 0 ? 0 : (attended * 100 / registered).round()}% attended',
-              style: TextStyle(fontSize: 11, color: _muted),
-            ),
-          ],
+              (title: 'Registrations', value: '$registered', subtitle: null),
+              (
+                title: 'Verified Attendance',
+                value: '$attended',
+                subtitle: null,
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${row['category'] ?? 'Uncategorized'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$attended / $registered',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: _muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  minHeight: 11,
+                  value: registered == 0
+                      ? 0
+                      : (attended / registered).clamp(0, 1).toDouble(),
+                  backgroundColor: color.withValues(alpha: .13),
+                  color: color,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '${_int(row['events'])} event${_int(row['events']) == 1 ? '' : 's'} · ${registered == 0 ? 0 : (attended * 100 / registered).round()}% attended',
+                style: TextStyle(fontSize: 11, color: _muted),
+              ),
+            ],
+          ),
         );
       },
     );

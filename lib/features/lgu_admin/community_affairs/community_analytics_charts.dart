@@ -1,3 +1,4 @@
+import '../../../core/widgets/chart_details_dialog.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
@@ -750,64 +751,72 @@ class CommunityAggregateChart extends StatelessWidget {
                                     child: Tooltip(
                                       message:
                                           '${label(row)}: ${count(row)} records',
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.end,
-                                        children: [
-                                          Text(
-                                            '${count(row)}',
-                                            style: KaisaTypography.data(
-                                              TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                                color: colors.primary,
+                                      child: chartDrilldown(
+                                        onTap: () => showChartBreakdown(
+                                          context,
+                                          label(row),
+                                          count(row),
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.end,
+                                          children: [
+                                            Text(
+                                              '${count(row)}',
+                                              style: KaisaTypography.data(
+                                                TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: colors.primary,
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                          const SizedBox(height: 5),
-                                          Container(
-                                            width: 34,
-                                            height: count(row) == 0
-                                                ? 3
-                                                : 114 * count(row) / maxValue,
-                                            decoration: BoxDecoration(
-                                              color: count(row) == 0
-                                                  ? colors.outlineVariant
-                                                  : null,
-                                              gradient: count(row) == 0
-                                                  ? null
-                                                  : LinearGradient(
-                                                      begin: Alignment
-                                                          .bottomCenter,
-                                                      end: Alignment.topCenter,
-                                                      colors: [
-                                                        colors.primary,
-                                                        Color.alphaBlend(
-                                                          colors.surface
-                                                              .withValues(
-                                                                alpha: .15,
-                                                              ),
+                                            const SizedBox(height: 5),
+                                            Container(
+                                              width: 34,
+                                              height: count(row) == 0
+                                                  ? 3
+                                                  : 114 * count(row) / maxValue,
+                                              decoration: BoxDecoration(
+                                                color: count(row) == 0
+                                                    ? colors.outlineVariant
+                                                    : null,
+                                                gradient: count(row) == 0
+                                                    ? null
+                                                    : LinearGradient(
+                                                        begin: Alignment
+                                                            .bottomCenter,
+                                                        end:
+                                                            Alignment.topCenter,
+                                                        colors: [
                                                           colors.primary,
-                                                        ),
-                                                      ],
+                                                          Color.alphaBlend(
+                                                            colors.surface
+                                                                .withValues(
+                                                                  alpha: .15,
+                                                                ),
+                                                            colors.primary,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                borderRadius:
+                                                    const BorderRadius.vertical(
+                                                      top: Radius.circular(4),
                                                     ),
-                                              borderRadius:
-                                                  const BorderRadius.vertical(
-                                                    top: Radius.circular(4),
-                                                  ),
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            label(row),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: colors.onSurfaceVariant,
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              label(row),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: colors.onSurfaceVariant,
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),

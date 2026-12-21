@@ -317,56 +317,63 @@ class _Metrics extends StatelessWidget {
       for (final (index, metric) in values.entries.indexed)
         _Panel(
           padding: EdgeInsets.zero,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ColoredBox(
-                  color: index == 3 ? _gold : _green,
-                  child: const SizedBox(width: 3),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(13),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                metric.key,
-                                style: Theme.of(context).textTheme.labelMedium,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${metric.value}',
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: (index == 3 ? _gold : _green).withValues(
-                              alpha: .14,
+          child: chartDrilldown(
+            onTap: () => showChartBreakdown(context, metric.key, metric.value),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ColoredBox(
+                    color: index == 3 ? _gold : _green,
+                    child: const SizedBox(width: 3),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(13),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  metric.key,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.labelMedium,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${metric.value}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ],
                             ),
-                            borderRadius: BorderRadius.circular(5),
                           ),
-                          child: Icon(
-                            icons[index],
-                            size: 19,
-                            color: Theme.of(context).colorScheme.primary,
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: (index == 3 ? _gold : _green).withValues(
+                                alpha: .14,
+                              ),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Icon(
+                              icons[index],
+                              size: 19,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -597,21 +604,25 @@ class _Charts extends StatelessWidget {
                   separatorBuilder: (_, _) => const SizedBox(height: 7),
                   itemBuilder: (context, i) {
                     final row = categories.entries.elementAt(i);
-                    return Column(
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(child: Text(row.key)),
-                            Text('${row.value}'),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        LinearProgressIndicator(
-                          value: row.value / peak,
-                          color: _series[i % _series.length],
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ],
+                    return chartDrilldown(
+                      onTap: () =>
+                          showChartBreakdown(context, row.key, row.value),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(row.key)),
+                              Text('${row.value}'),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          LinearProgressIndicator(
+                            value: row.value / peak,
+                            color: _series[i % _series.length],
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -628,8 +639,20 @@ class _Charts extends StatelessWidget {
                         alignment: Alignment.center,
                         children: [
                           Positioned.fill(
-                            child: CustomPaint(
-                              painter: _Donut(statuses.values.toList()),
+                            child: chartRingDrilldown(
+                              counts: statuses.values.toList(),
+                              onSelect: (i) {
+                                final entry = statuses.entries.elementAt(i);
+                                showChartBreakdown(
+                                  context,
+                                  entry.key,
+                                  entry.value,
+                                  total: total,
+                                );
+                              },
+                              child: CustomPaint(
+                                painter: _Donut(statuses.values.toList()),
+                              ),
                             ),
                           ),
                           Text(
@@ -648,9 +671,17 @@ class _Charts extends StatelessWidget {
                           for (final (i, entry) in statuses.entries.indexed)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 3),
-                              child: _legend(
-                                _series[i % _series.length],
-                                '${entry.key} · ${entry.value}',
+                              child: chartDrilldown(
+                                onTap: () => showChartBreakdown(
+                                  context,
+                                  entry.key,
+                                  entry.value,
+                                  total: total,
+                                ),
+                                child: _legend(
+                                  _series[i % _series.length],
+                                  '${entry.key} · ${entry.value}',
+                                ),
                               ),
                             ),
                         ],
@@ -670,8 +701,20 @@ class _Charts extends StatelessWidget {
                       spacing: 12,
                       runSpacing: 4,
                       children: [
-                        _legend(_green, firstLabel),
-                        if (secondLabel != null) _legend(_gold, secondLabel!),
+                        chartDrilldown(
+                          onTap: () =>
+                              _showMonths(context, firstLabel, second: false),
+                          child: _legend(_green, firstLabel),
+                        ),
+                        if (secondLabel != null)
+                          chartDrilldown(
+                            onTap: () => _showMonths(
+                              context,
+                              secondLabel!,
+                              second: true,
+                            ),
+                            child: _legend(_gold, secondLabel!),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 7),
@@ -699,21 +742,35 @@ class _Charts extends StatelessWidget {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
-                                      _bar(
-                                        month.$2,
-                                        monthPeak,
-                                        _green,
-                                        firstLabel,
-                                        plotHeight,
+                                      chartDrilldown(
+                                        onTap: () => showChartBreakdown(
+                                          context,
+                                          '${_monthLabel(month.$1)} · $firstLabel',
+                                          month.$2,
+                                        ),
+                                        child: _bar(
+                                          month.$2,
+                                          monthPeak,
+                                          _green,
+                                          firstLabel,
+                                          plotHeight,
+                                        ),
                                       ),
                                       if (secondLabel != null) ...[
                                         const SizedBox(width: 3),
-                                        _bar(
-                                          month.$3,
-                                          monthPeak,
-                                          _gold,
-                                          secondLabel!,
-                                          plotHeight,
+                                        chartDrilldown(
+                                          onTap: () => showChartBreakdown(
+                                            context,
+                                            '${_monthLabel(month.$1)} · $secondLabel',
+                                            month.$3,
+                                          ),
+                                          child: _bar(
+                                            month.$3,
+                                            monthPeak,
+                                            _gold,
+                                            secondLabel!,
+                                            plotHeight,
+                                          ),
                                         ),
                                       ],
                                     ],
@@ -739,6 +796,24 @@ class _Charts extends StatelessWidget {
       ],
     );
   }
+
+  void _showMonths(
+    BuildContext context,
+    String label, {
+    required bool second,
+  }) => showChartDetails(
+    context,
+    title: label,
+    subtitle: 'Monthly totals in the selected report scope.',
+    rows: [
+      for (final month in months)
+        (
+          title: _monthLabel(month.$1),
+          value: '${second ? month.$3 : month.$2}',
+          subtitle: null,
+        ),
+    ],
+  );
 
   Widget _chart(String title, Widget? child) => _Panel(
     child: SizedBox(
