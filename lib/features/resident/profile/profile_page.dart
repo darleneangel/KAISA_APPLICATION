@@ -1157,7 +1157,7 @@ class _ProfilePageState extends State<ProfilePage> {
       _verifiedCheckIn(row) != null
       ? 'Completed'
       : _checkIn('${row['event_id']}') != null
-      ? 'Checked in'
+      ? 'Attended'
       : row['status'] == 'cancelled'
       ? 'Cancelled'
       : 'Registered';
@@ -1220,15 +1220,15 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       final bytes = await KaisaPdfReport.build(
         category: 'Resident Participation',
-        title: 'Activity History & Bayanihan Ledger',
+        title: 'Activity History',
         preparedBy: name,
-        scope: ' | Status: ',
+        scope: '$_activityPeriod | Status: $_filter',
         headings: const [
           'Event',
           'Organizer',
           'Date',
           'Location',
-          'Recorded hours',
+          'Category',
           'Status',
         ],
         rows: [
@@ -1238,7 +1238,7 @@ class _ProfilePageState extends State<ProfilePage> {
               _text(row['event']?['organization_name'], ''),
               KaisaPdfReport.date(_activityDate(row)),
               _text(row['event']?['location'], ''),
-              _hours(_checkedMinutes(_verifiedCheckIn(row))),
+              _text(row['event']?['category'], 'Uncategorized'),
               _activityStatus(row),
             ],
         ],
@@ -1292,9 +1292,9 @@ class _ProfilePageState extends State<ProfilePage> {
       spacing: 18,
       children: [
         ResidentProfileIntro(
-          title: 'Activity History & Bayanihan Ledger',
+          title: 'Activity History',
           description:
-              'Review your civic participation, event check-ins, and recorded Bayanihan hours.',
+              'Review your event registrations, attendance, and activity categories.',
           action: FilledButton.icon(
             onPressed: matching.isEmpty || _exportingLedger
                 ? null
@@ -1308,9 +1308,9 @@ class _ProfilePageState extends State<ProfilePage> {
           minimumWidth: 175,
           children: [
             ResidentProfileMetric(
-              'Total Bayanihan hours',
-              _hours(_totalMinutes),
-              Icons.schedule,
+              'Total registrations',
+              '${attendance.length}',
+              Icons.assignment_outlined,
             ),
             ResidentProfileMetric(
               'Completed events',
@@ -1318,11 +1318,9 @@ class _ProfilePageState extends State<ProfilePage> {
               Icons.event_available_outlined,
             ),
             ResidentProfileMetric(
-              'Verified check-outs',
-              _checkIns.isEmpty
-                  ? '—'
-                  : '${(100 * _completedCount / _checkIns.length).round()}%',
-              Icons.verified_outlined,
+              'Attendance records',
+              '${_checkIns.length}',
+              Icons.fact_check_outlined,
               gold: true,
             ),
           ],
@@ -1339,7 +1337,7 @@ class _ProfilePageState extends State<ProfilePage> {
           _select(
             'Status',
             _filter,
-            const ['All', 'Completed', 'Checked in', 'Registered', 'Cancelled'],
+            const ['All', 'Completed', 'Attended', 'Registered', 'Cancelled'],
             (value) => setState(() {
               _filter = value;
               _activityPage = 0;
@@ -1391,10 +1389,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                                 row['event']?['location'],
                                                 '',
                                               ),
-                                              _hours(
-                                                _checkedMinutes(
-                                                  _verifiedCheckIn(row),
-                                                ),
+                                              _text(
+                                                row['event']?['category'],
+                                                'Uncategorized',
                                               ),
                                             ]
                                             .where((value) => value.isNotEmpty)
@@ -1435,7 +1432,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   'Event & organizer',
                                   'Date & time',
                                   'Location',
-                                  'Hours',
+                                  'Category',
                                   'Status',
                                 ])
                                   _cell(
@@ -1475,8 +1472,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                   ),
                                   _cell(
                                     Text(
-                                      _hours(
-                                        _checkedMinutes(_verifiedCheckIn(row)),
+                                      _text(
+                                        row['event']?['category'],
+                                        'Uncategorized',
                                       ),
                                     ),
                                   ),

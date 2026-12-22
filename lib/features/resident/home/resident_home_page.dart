@@ -351,7 +351,7 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                       _Section(
                         title: 'Resident Services & Impact',
                         subtitle:
-                            'Quick access to civic services and your Bayanihan progress.',
+                            'Quick access to civic services and your achievements.',
                         first: _DashboardPanel(
                           title: 'Quick Civic Services',
                           subtitle: 'Barangay and city resources for residents',
@@ -366,19 +366,14 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                           ),
                         ),
                         second: _DashboardPanel(
-                          title: 'Bayanihan Milestone',
+                          title: 'My Achievements',
                           subtitle:
-                              'Credited service hours and recent achievements',
+                              'Approved memberships and earned certificates',
                           minHeight: 310,
                           content: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             spacing: 16,
                             children: [
-                              _whenAvailable(
-                                data.attendance,
-                                (attendance) =>
-                                    _Bayanihan(attendance: attendance),
-                              ),
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
@@ -1156,37 +1151,4 @@ class _ServiceTile extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _Bayanihan extends StatelessWidget {
-  const _Bayanihan({required this.attendance});
-  final Duration attendance;
-
-  @override
-  Widget build(BuildContext context) {
-    const benchmark = Duration(hours: 60);
-    final remaining = benchmark - attendance;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 9,
-      children: [
-        Text(
-          '${_hours(attendance)} / 60 hrs',
-          style: const TextStyle(fontWeight: FontWeight.w800),
-        ),
-        LinearProgressIndicator(
-          value: (attendance.inMinutes / benchmark.inMinutes).clamp(0.0, 1.0),
-          minHeight: 10,
-          borderRadius: BorderRadius.circular(10),
-          backgroundColor: _secondarySurface(context),
-          semanticsLabel: 'Progress toward the dashboard’s 60-hour benchmark',
-        ),
-        Text(
-          remaining > Duration.zero
-              ? '${_hours(remaining)} hours to the 60-hour benchmark'
-              : '60-hour benchmark reached',
-        ),
-      ],
-    );
-  }
 }
