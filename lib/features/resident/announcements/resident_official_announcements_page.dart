@@ -132,34 +132,7 @@ class OfficialAnnouncementCard extends StatelessWidget {
       child: InkWell(
         onTap: () => showDialog<void>(
           context: context,
-          builder: (dialog) => AlertDialog(
-            scrollable: true,
-            title: Text(a.title),
-            content: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [
-                Text('Cavite City LGU · ${a.category}'),
-                Text(officialAnnouncementDate(context, a.publishedAt)),
-                if (a.updatedAt.isAfter(a.publishedAt))
-                  Text(
-                    'Updated ${officialAnnouncementDate(context, a.updatedAt)}',
-                  ),
-                if (a.priority != 'general')
-                  Text(
-                    a.priority.toUpperCase(),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                SelectableText(a.body),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialog),
-                child: const Text('Close'),
-              ),
-            ],
-          ),
+          builder: (_) => _OfficialAnnouncementDetails(announcement: a),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -224,6 +197,171 @@ class OfficialAnnouncementCard extends StatelessWidget {
                   style: TextStyle(
                     color: colors.primary,
                     fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OfficialAnnouncementDetails extends StatelessWidget {
+  const _OfficialAnnouncementDetails({required this.announcement});
+  final ResidentOfficialAnnouncement announcement;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final a = announcement;
+    final compact = MediaQuery.sizeOf(context).width < 600;
+    final padding = compact ? 16.0 : 28.0;
+    final urgent = a.priority == 'urgent';
+    return Dialog(
+      backgroundColor: colors.surface,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 30,
+        vertical: 20,
+      ),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 820, maxHeight: 740),
+        child: SizedBox(
+          width: 820,
+          key: const ValueKey('announcement-details-content'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ColoredBox(
+                color: colors.primaryContainer,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(padding, 12, 8, 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.campaign_outlined,
+                        color: colors.onPrimaryContainer,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Cavite City LGU',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: colors.onPrimaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'Official announcement',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onPrimaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close announcement',
+                        color: colors.onPrimaryContainer,
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(padding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 16,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          Chip(label: Text(a.category)),
+                          Chip(
+                            backgroundColor: urgent
+                                ? colors.errorContainer
+                                : colors.secondaryContainer,
+                            label: Text(
+                              a.priority.toUpperCase(),
+                              style: TextStyle(
+                                color: urgent
+                                    ? colors.onErrorContainer
+                                    : colors.onSecondaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          a.title,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLow,
+                          border: Border.all(color: colors.outlineVariant),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 6,
+                            children: [
+                              Text(
+                                'Published ${officialAnnouncementDate(context, a.publishedAt)}',
+                              ),
+                              if (a.updatedAt.isAfter(a.publishedAt))
+                                Text(
+                                  'Updated ${officialAnnouncementDate(context, a.updatedAt)}',
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SelectableText(
+                        a.body,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          height: 1.55,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: padding,
+                  vertical: 10,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Close'),
                   ),
                 ),
               ),
