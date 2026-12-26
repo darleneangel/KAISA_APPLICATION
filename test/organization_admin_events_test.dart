@@ -279,10 +279,7 @@ void main() {
       '09171234567',
     );
     await tapText(tester, 'Continue');
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Bayanihan hours'),
-      '4.0',
-    );
+    expect(find.text('Bayanihan hours'), findsNothing);
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Venue / meeting location'),
       'City Hall',
@@ -310,7 +307,7 @@ void main() {
     expect(savedDraft?['starts_at'], date.toUtc().toIso8601String());
     expect(savedDraft?['capacity'], 30);
     expect(savedDraft?['contact_phone'], '09171234567');
-    expect(savedDraft?['bayanihan_hours'], 4.0);
+    expect(savedDraft?['bayanihan_hours'], 0);
     final fields = savedDraft?['registration_form'] as List;
     expect(fields.single['label'], 'Which barangay are you from?');
     expect(fields.single['type'], 'short_text');

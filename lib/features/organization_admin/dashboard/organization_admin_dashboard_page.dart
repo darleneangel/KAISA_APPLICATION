@@ -579,7 +579,7 @@ class _KaisaOrgAdminDashboardPageState
       _metric(
         'Recorded Attendances',
         _fmt(_sum(rows, 'present')),
-        'Event check-ins in the selected period',
+        'Attendance in the selected period',
         Icons.groups_outlined,
         footer: _smallNote(_range),
         onTap: () =>
@@ -599,7 +599,7 @@ class _KaisaOrgAdminDashboardPageState
               ? null
               : rows.where((row) => (_count(row['present']) ?? 0) > 0).length,
         ),
-        'Events with at least one recorded check-in',
+        'Events with recorded attendance',
         Icons.event_available_outlined,
         footer: _smallNote(_range),
         onTap: _sum(rows, 'present') == null
@@ -661,7 +661,7 @@ class _KaisaOrgAdminDashboardPageState
           ('Approved members', _fmt(data?['approved_members']), green),
           ('Pending membership requests', _fmt(data?['pending_members']), gold),
           ('Total events tracked', _fmt(data?['events']), green),
-          ('Recorded check-ins', _fmt(data?['checked_in']), gold),
+          ('Recorded attendance', _fmt(data?['checked_in']), gold),
         ];
         return Wrap(
           spacing: 16,
@@ -1246,11 +1246,11 @@ class _KaisaOrgAdminDashboardPageState
       ..sort((a, b) => b.value.compareTo(a.value));
     return _panel(
       'Community Reach',
-      'Recorded check-ins by event venue during the selected period',
+      'Recorded attendance by event venue during the selected period',
       venues.isEmpty
           ? _notice(
               'No attendance by venue yet',
-              'Venue attendance appears when scheduled events have check-ins.',
+              'Venue attendance appears once attendance has been recorded.',
               Icons.place_outlined,
             )
           : Column(
@@ -1740,7 +1740,7 @@ class _KaisaOrgAdminDashboardPageState
         notes: [
           'Completed events included: ${t.included}; incomplete records excluded: ${t.excluded}.',
           'Attendance totals count event participations. Upcoming events and incomplete schedules are excluded from final turnout.',
-          'Unique participants, demographic breakdowns, and verified service hours are outside this summary.',
+          'Unique participant counts and demographic breakdowns are outside this summary.',
         ],
       );
       await Printing.layoutPdf(onLayout: (_) async => bytes);

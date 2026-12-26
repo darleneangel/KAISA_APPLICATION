@@ -49,7 +49,7 @@ void main() {
       expect(find.text('Coastal cleanup'), findsOneWidget);
       expect(find.text('November 5, 2026 9:00 AM PHT'), findsOneWidget);
       expect(find.text('Verified attendance'), findsOneWidget);
-      expect(find.text('2 Bayanihan hours'), findsOneWidget);
+      expect(find.textContaining('Bayanihan hours'), findsNothing);
       expect(find.byTooltip('Close activity details'), findsOneWidget);
       await tester.tap(find.text('View Event Details'));
       await tester.pumpAndSettle();

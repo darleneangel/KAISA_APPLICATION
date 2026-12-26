@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
+import 'certificate_batch.dart';
 import 'certificate_leave_guard_stub.dart' if (dart.library.html) 'certificate_leave_guard_web.dart' as leave_guard;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -845,6 +846,19 @@ _TextLayer(
   int _pasteCount = 0;
   int _recipientIndex = 0;
   bool _exporting = false;
+  int _batchCount = 0;
+  int _batchTotal = 0;
+  String _batchLabel = '';
+
+  void _startBatch(String label, int total) {
+    setState(() {
+      _exporting = true;
+      _message = null;
+      _batchLabel = label;
+      _batchCount = 0;
+      _batchTotal = total;
+    });
+  }
   String? _message;
 
   _TextLayer get _selected => _layers.firstWhere((e) => e.id == _selectedId);
@@ -1205,7 +1219,7 @@ _TextLayer(
       Text('Certificate recipients', style: TextStyle(fontSize: 15,
         fontWeight: FontWeight.w700, color: _studioInk)),
       const SizedBox(height: 5),
-      const Text('Only verified Tier 2 residents with eligible event check-ins.',
+      const Text('Only verified Tier 2 residents with qualifying event attendance.',
         style: TextStyle(fontSize: 12)),
       const SizedBox(height: 14),
       if (loading) const LinearProgressIndicator(),
@@ -1258,7 +1272,7 @@ _TextLayer(
         ),
         const SizedBox(height: 10),
         if (_attendees.isEmpty)
-          const Text('No verified check-ins found. Complete attendance and Tier 2 verification first.',
+          const Text('No verified attendance found. Complete attendance and Tier 2 verification first.',
             style: TextStyle(fontSize: 12))
         else ...[
           FilledButton.icon(onPressed: _exporting ? null : _manageRecipients,
@@ -1295,7 +1309,7 @@ _TextLayer(
       setState(() {
         _studioTool = 5;
         _showTools = true;
-        _message = 'Choose an organization event with verified check-ins first.';
+        _message = 'Choose an organization event with verified attendance first.';
       });
       return null;
     }
@@ -2050,17 +2064,12 @@ pw.Font _pdfFont(
     );
   }
 
-  Future<Uint8List> _makePdf(List<String> recipients) async {
-
-    if (recipients.isEmpty) {
-      throw StateError('Enter at least one recipient name.');
-    }
-
-    if (recipients.length > _maxExportRecipients) {
-      throw StateError('Maximum $_maxExportRecipients recipients per batch.');
-    }
-
-    for (final fontName in _layers.map((layer) => layer.font).toSet()) {
+  Future<CertificatePdfBatch> _preparePdfBatch() async {
+    for (final fontName
+        in _layers
+            .where((layer) => layer.visible)
+            .map((layer) => layer.font)
+            .toSet()) {
       if (_bundledFonts.containsKey(fontName)) {
         if (!await _loadBundledFont(fontName)) {
           throw StateError('Unable to load bundled font: $fontName');
@@ -2068,12 +2077,15 @@ pw.Font _pdfFont(
       }
     }
 
-    final document = pw.Document(compress: true);
-
-    final bg = _background == null ? null : pw.MemoryImage(_background!);
-    final kaisaImage = _kaisaLogoBytes == null ? null : pw.MemoryImage(_kaisaLogoBytes!);
-    final logoImages = <String, pw.MemoryImage>{
-      for (final logo in _logos) logo.id: pw.MemoryImage(logo.bytes),
+    final bg = _background == null
+        ? null
+        : prepareCertificateImage(_background!);
+    final kaisaImage = !_showKaisaLogo || _kaisaLogoBytes == null
+        ? null
+        : prepareCertificateImage(_kaisaLogoBytes!);
+    final logoImages = <String, pw.ImageProvider>{
+      for (final logo in _logos)
+        if (logo.visible) logo.id: prepareCertificateImage(logo.bytes),
     };
 
     final customFont = _customFontBytes == null
@@ -2084,119 +2096,187 @@ pw.Font _pdfFont(
         entry.key: pw.Font.ttf(ByteData.sublistView(entry.value)),
     };
 
-    for (final name in recipients) {
-      document.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4.landscape,
-          margin: pw.EdgeInsets.zero,
-          build: (context) => pw.Stack(
-            children: [
-              // Background image or built-in template, then optional KAISA frame.
-              if (bg != null)
-                pw.Positioned.fill(child: pw.Image(bg, fit: pw.BoxFit.fill))
-              else
-                pw.Positioned.fill(child: _pdfDecoration()),
-              if (_showKaisaBorder) ...[
-                pw.Positioned(
-                  left: 22, right: 22, top: 22, bottom: 22,
-                  child: pw.Container(decoration: pw.BoxDecoration(
-                    border: pw.Border.all(
-                      color: PdfColor.fromHex('#176B43'), width: 4),
-                  )),
-                ),
-                pw.Positioned(
-                  left: 31, right: 31, top: 31, bottom: 31,
-                  child: pw.Container(decoration: pw.BoxDecoration(
-                    border: pw.Border.all(
-                      color: PdfColor.fromHex('#E4B746'), width: 1.5),
-                  )),
-                ),
-              ],
-              for (final id in _zOrder) ...[
-                if (id == 'kaisa_default' && _showKaisaLogo && kaisaImage != null)
-                  pw.Positioned(
-                    left: _kaisaLogoX * _pageWidth,
-                    top: _kaisaLogoY * _pageHeight,
-                    child: pw.SizedBox(
-                      width: _kaisaLogoWidth * _pageWidth,
-                      child: pw.Image(kaisaImage, fit: pw.BoxFit.contain),
-                    ),
-                  ),
-                if (_imageFor(id) case final logo? when logo.visible)
-                  pw.Positioned(
-                    left: logo.x * _pageWidth,
-                    top: logo.y * _pageHeight,
-                    child: pw.SizedBox(
-                      width: logo.width * _pageWidth,
-                      child: pw.Image(logoImages[logo.id]!, fit: pw.BoxFit.contain),
-                    ),
-                  ),
-                if (_textFor(id) case final layer? when layer.visible)
-                  pw.Positioned(
-                    left: layer.x * _pageWidth - _pageWidth * _layerWidth(layer) / 2,
-                    top: layer.y * _pageHeight,
-                    child: pw.SizedBox(
-                      width: _pageWidth * _layerWidth(layer),
-                      child: pw.Text(
-                        _displayText(layer, name),
-                        maxLines: layer.id == 'description' ? 5 : 3,
-                        textAlign: switch (layer.align) {
-                          TextAlign.left => pw.TextAlign.left,
-                          TextAlign.right => pw.TextAlign.right,
-                          _ => pw.TextAlign.center,
-                        },
-                        style: pw.TextStyle(
-                          font: _pdfFont(layer, bold: layer.bold, custom: customFont, named: namedPdfFonts),
-                          fontSize: layer.size,
-                          color: _pdfColor(layer.color),
-                          lineSpacing: 0,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ],
+    final textLayers = {
+      for (final layer in _layers)
+        if (layer.visible) layer.id: layer,
+    };
+    final logos = {
+      for (final logo in _logos)
+        if (logo.visible) logo.id: logo,
+    };
+    final styles = {
+      for (final layer in textLayers.values)
+        layer.id: pw.TextStyle(
+          font: _pdfFont(
+            layer,
+            bold: layer.bold,
+            custom: customFont,
+            named: namedPdfFonts,
           ),
+          fontSize: layer.size,
+          color: _pdfColor(layer.color),
+          lineSpacing: 0,
         ),
-      );
-    }
+    };
+    return CertificatePdfBatch(
+      (name) => pw.Stack(
+        children: [
+          // Background image or built-in template, then optional KAISA frame.
+          if (bg != null)
+            pw.Positioned.fill(child: pw.Image(bg, fit: pw.BoxFit.fill))
+          else
+            pw.Positioned.fill(child: _pdfDecoration()),
+          if (_showKaisaBorder) ...[
+            pw.Positioned(
+              left: 22,
+              right: 22,
+              top: 22,
+              bottom: 22,
+              child: pw.Container(
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(
+                    color: PdfColor.fromHex('#176B43'),
+                    width: 4,
+                  ),
+                ),
+              ),
+            ),
+            pw.Positioned(
+              left: 31,
+              right: 31,
+              top: 31,
+              bottom: 31,
+              child: pw.Container(
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(
+                    color: PdfColor.fromHex('#E4B746'),
+                    width: 1.5,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          for (final id in _zOrder) ...[
+            if (id == 'kaisa_default' && _showKaisaLogo && kaisaImage != null)
+              pw.Positioned(
+                left: _kaisaLogoX * _pageWidth,
+                top: _kaisaLogoY * _pageHeight,
+                child: pw.SizedBox(
+                  width: _kaisaLogoWidth * _pageWidth,
+                  child: pw.Image(kaisaImage, fit: pw.BoxFit.contain),
+                ),
+              ),
+            if (logos[id] case final logo?)
+              pw.Positioned(
+                left: logo.x * _pageWidth,
+                top: logo.y * _pageHeight,
+                child: pw.SizedBox(
+                  width: logo.width * _pageWidth,
+                  child: pw.Image(logoImages[logo.id]!, fit: pw.BoxFit.contain),
+                ),
+              ),
+            if (textLayers[id] case final layer?)
+              pw.Positioned(
+                left:
+                    layer.x * _pageWidth - _pageWidth * _layerWidth(layer) / 2,
+                top: layer.y * _pageHeight,
+                child: pw.SizedBox(
+                  width: _pageWidth * _layerWidth(layer),
+                  child: pw.Text(
+                    _displayText(layer, name),
+                    maxLines: layer.id == 'description' ? 5 : 3,
+                    textAlign: switch (layer.align) {
+                      TextAlign.left => pw.TextAlign.left,
+                      TextAlign.right => pw.TextAlign.right,
+                      _ => pw.TextAlign.center,
+                    },
+                    style: styles[layer.id],
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
 
-    return document.save();
+  Future<Uint8List> _makePdf(
+    List<String> recipients, {
+    void Function(int completed)? onProgress,
+  }) async {
+    if (recipients.isEmpty || recipients.length > _maxExportRecipients) {
+      throw StateError('Enter 1 to $_maxExportRecipients recipients.');
+    }
+    final batch = await _preparePdfBatch();
+    return batch.make(recipients, onProgress: onProgress);
   }
 
   Future<void> _export({required bool print}) async {
-    if (_exporting || _recipientDialogOpen || _templatesBusy || _loadingDesign) return;
-    if (_hasLoadedAttendees && _attendees.isNotEmpty &&
-        !_layers.any((layer) => layer.visible && layer.text.text.contains('{recipient}'))) {
-      setState(() => _message = 'Add {recipient} to a visible text layer before exporting personalized certificates.');
+    if (_exporting || _recipientDialogOpen || _templatesBusy || _loadingDesign) {
+      return;
+    }
+    if (_hasLoadedAttendees &&
+        _attendees.isNotEmpty &&
+        !_layers.any(
+          (layer) => layer.visible && layer.text.text.contains('{recipient}'),
+        )) {
+      setState(
+        () => _message =
+            'Add {recipient} to a visible text layer before exporting personalized certificates.',
+      );
       return;
     }
     final orgId = _organizationId;
     final eventId = _eventId;
     final selected = await _reviewRecipients(export: true, print: print);
-    if (!mounted || selected == null || selected.isEmpty ||
-        orgId != _organizationId || eventId != _eventId) return;
+    if (!mounted ||
+        selected == null ||
+        selected.isEmpty ||
+        orgId != _organizationId ||
+        eventId != _eventId) {
+      return;
+    }
     final names = _namesForSelection(selected);
     if (names.isEmpty || names.length > _maxExportRecipients) return;
     // The dialog returns a selection only after the explicit confirmation.
     FocusManager.instance.primaryFocus?.unfocus();
     _commitRecipients(selected);
-    setState(() { _exporting = true; _message = null; });
+    _startBatch('Preparing PDF', names.length);
+    final timings = CertificateBatchTimings();
     try {
-      final bytes = await _makePdf(names);
+      final bytes = await timings.measure(
+        CertificateStage.generation,
+        () => _makePdf(
+          names,
+          onProgress: (completed) {
+            if (!mounted) return;
+            setState(() {
+              _batchCount = completed;
+              if (completed == names.length) _batchLabel = 'Finalizing PDF';
+            });
+          },
+        ),
+      );
       if (!mounted) return;
+      setState(() => _batchLabel = print ? 'Opening print' : 'Opening export');
       if (print) {
-        await Printing.layoutPdf(onLayout: (_) async => bytes, name: 'KAISA Certificates');
+        await Printing.layoutPdf(
+          onLayout: (_) async => bytes,
+          name: 'KAISA Certificates',
+        );
       } else {
-        await Printing.sharePdf(bytes: bytes, filename: 'kaisa_certificates.pdf');
+        await Printing.sharePdf(
+          bytes: bytes,
+          filename: 'kaisa_certificates.pdf',
+        );
       }
     } catch (e) {
       if (mounted) setState(() => _message = 'Certificate export failed: $e');
     } finally {
+      debugPrint('Certificate export (${names.length}): ${timings.finish()}');
       if (mounted) setState(() => _exporting = false);
     }
   }
-
 
   Future<bool> _uploadCertificateFile(
     String path,
@@ -2204,11 +2284,14 @@ pw.Font _pdfFont(
     String mimeType,
   ) async {
     try {
-      await _supabase.storage.from('kaisa-certificates').uploadBinary(
-        path,
-        bytes,
-        fileOptions: FileOptions(contentType: mimeType),
-      );
+      await _supabase.storage
+          .from('kaisa-certificates')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: mimeType),
+            retryAttempts: 0,
+          );
       return true;
     } on StorageException catch (error) {
       if (error.statusCode == '409' || error.error == 'Duplicate') return false;
@@ -2217,19 +2300,34 @@ pw.Font _pdfFont(
   }
 
   Future<void> _issueToProfiles() async {
-    if (_exporting || _recipientDialogOpen || _templatesBusy || _loadingDesign) return;
+    if (_exporting || _recipientDialogOpen || _templatesBusy || _loadingDesign) {
+      return;
+    }
     final organization = _organizationId;
     final event = _eventId;
+    final actor = _supabase.auth.currentUser?.id;
     if (organization == null || event == null || _selectedUsers.isEmpty) return;
-    if (!_layers.any((layer) => layer.visible && layer.text.text.contains('{recipient}'))) {
-      setState(() => _message = 'Add {recipient} to a visible text layer before issuing.');
+    if (actor == null) {
+      setState(() => _message = 'Sign in again to issue certificates.');
+      return;
+    }
+    if (!_layers.any(
+      (layer) => layer.visible && layer.text.text.contains('{recipient}'),
+    )) {
+      setState(
+        () => _message =
+            'Add {recipient} to a visible text layer before issuing.',
+      );
       return;
     }
     final recipients = _attendees
         .where((person) => _selectedUsers.contains(person['user_id']))
         .toList();
     if (recipients.isEmpty || recipients.length > _maxExportRecipients) {
-      setState(() => _message = 'Select up to $_maxExportRecipients attendees to issue certificates.');
+      setState(
+        () => _message =
+            'Select up to $_maxExportRecipients attendees to issue certificates.',
+      );
       return;
     }
 
@@ -2241,50 +2339,165 @@ pw.Font _pdfFont(
           'Issue ${recipients.length} certificates for $_recipientEventName. Each resident receives an image preview, a downloadable PDF, and notifications. Previously issued PDFs are kept.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Issue PDFs')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Issue PDFs'),
+          ),
         ],
       ),
     );
-    if (!mounted || confirmed != true || event != _eventId || organization != _organizationId) return;
-    setState(() { _exporting = true; _message = null; });
+    if (!mounted ||
+        confirmed != true ||
+        event != _eventId ||
+        organization != _organizationId ||
+        _supabase.auth.currentUser?.id != actor) {
+      return;
+    }
+    _startBatch('Issuing certificates', recipients.length);
+    bool isActive() =>
+        mounted &&
+        _supabase.auth.currentUser?.id == actor &&
+        organization == _organizationId &&
+        event == _eventId;
+
+    void checkScope() {
+      if (!isActive()) throw StateError('Certificate issuance scope changed.');
+    }
+
+    final timings = CertificateBatchTimings();
     var issued = 0;
     try {
-      for (final person in recipients) {
-        if (!mounted) break;
-        final id = person['user_id'] as String;
-        final path = '$organization/$event/$id';
-        final pdf = await _makePdf([person['name'] as String]);
-        final uploaded = await _uploadCertificateFile('$path.pdf', pdf, 'application/pdf');
-        final storedPdf = uploaded
-            ? pdf
-            : await _supabase.storage.from('kaisa-certificates').download('$path.pdf');
-        final page = await Printing.raster(storedPdf, pages: const [0], dpi: 120)
-            .first.timeout(const Duration(seconds: 25));
-        await _uploadCertificateFile('$path.png', await page.toPng(), 'image/png');
-        await _supabase.rpc('kaisa_studio_issue_certificate_with_image', params: {
-          'p_organization_id': organization,
-          'p_event_id': event,
-          'p_resident_id': id,
-        });
-        issued++;
+      final batch = await timings.measure(
+        CertificateStage.generation,
+        _preparePdfBatch,
+      );
+      await runCertificateIssuance(
+        recipients,
+        isActive: isActive,
+        issue: (person) async {
+          final id = person['user_id'] as String;
+          final path = '$organization/$event/$id';
+          final pdf = await timings.measure(
+            CertificateStage.generation,
+            () => batch.make([person['name'] as String]),
+          );
+
+          Future<T> storage<T>(
+            Future<T> Function() run, {
+            CertificateStage stage = CertificateStage.upload,
+          }) => timings.measure(
+            stage,
+            () => retryCertificateStorage(
+              () {
+                checkScope();
+                return run();
+              },
+              isTransient: (error) =>
+                  error is TimeoutException ||
+                  (error is StorageException &&
+                      const {
+                        '408',
+                        '429',
+                        '500',
+                        '502',
+                        '503',
+                        '504',
+                      }.contains(error.statusCode)),
+            ),
+          );
+
+          Future<void> issueProfile() =>
+              timings.measure(CertificateStage.issuance, () async {
+                checkScope();
+                await _supabase.rpc(
+                  'kaisa_studio_issue_certificate_with_image',
+                  params: {
+                    'p_organization_id': organization,
+                    'p_event_id': event,
+                    'p_resident_id': id,
+                  },
+                );
+              });
+
+          final uploaded = await storage(
+            () => _uploadCertificateFile('$path.pdf', pdf, 'application/pdf'),
+          );
+          var needsPreview = uploaded;
+          if (!uploaded) {
+            try {
+              await issueProfile();
+            } on PostgrestException catch (error) {
+              if (error.message != 'KAISA_CERTIFICATE_IMAGE_MISSING') rethrow;
+              needsPreview = true;
+            }
+          }
+          if (needsPreview) {
+            final storedPdf = uploaded
+                ? pdf
+                : await storage(
+                    () => _supabase.storage
+                        .from('kaisa-certificates')
+                        .download('$path.pdf'),
+                    stage: CertificateStage.download,
+                  );
+            final png = await timings.measure(
+              CertificateStage.preview,
+              () async {
+                checkScope();
+                final page = await Printing.raster(
+                  storedPdf,
+                  pages: const [0],
+                  dpi: 120,
+                ).first.timeout(const Duration(seconds: 25));
+                return page.toPng();
+              },
+            );
+            await storage(
+              () => _uploadCertificateFile('$path.png', png, 'image/png'),
+            );
+            await issueProfile();
+          }
+          issued++;
+          if (mounted) setState(() => _batchCount = issued);
+        },
+      );
+      if (mounted) {
+        setState(
+          () => _message = issued == recipients.length
+              ? 'Certificates available in $issued resident profiles.'
+              : '$issued of ${recipients.length} confirmed. The account or event changed.',
+        );
       }
-      if (mounted) setState(() => _message = 'Certificates available in $issued resident profiles.');
     } on PostgrestException catch (error) {
       if (mounted) {
         final reason = switch (error.message) {
-          'KAISA_CERTIFICATE_ISSUANCE_NOT_ALLOWED' => 'Verify the recipient’s attendance and your organization access.',
-          'KAISA_CERTIFICATE_PDF_MISSING' || 'KAISA_CERTIFICATE_IMAGE_MISSING' =>
+          'KAISA_CERTIFICATE_ISSUANCE_NOT_ALLOWED' =>
+            'Verify the recipient’s attendance and your organization access.',
+          'KAISA_CERTIFICATE_PDF_MISSING' ||
+          'KAISA_CERTIFICATE_IMAGE_MISSING' =>
             'A certificate file did not reach storage. Try issuing the batch again.',
-          _ => 'The database did not confirm the remaining certificates. Try again to finish the batch.',
+          _ =>
+            'The database did not confirm the remaining certificates. Try again to finish the batch.',
         };
-        setState(() => _message = '$issued of ${recipients.length} issued. $reason');
+        setState(
+          () => _message = '$issued of ${recipients.length} issued. $reason',
+        );
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _message = '$issued of ${recipients.length} issued. Check your connection and try again.');
+        setState(
+          () => _message =
+              '$issued of ${recipients.length} issued. Check your connection and try again.',
+        );
       }
     } finally {
+      debugPrint(
+        'Certificate issuance ($issued/${recipients.length}): ${timings.finish()}',
+      );
       if (mounted) setState(() => _exporting = false);
     }
   }
@@ -3047,6 +3260,23 @@ pw.Font _pdfFont(
     final leftContent = _studioTool == 6 ? _layerNavigator() : _toolContent();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _studioHeader(desktop: desktop),
+      if (_exporting)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$_batchLabel ($_batchCount / $_batchTotal)',
+                style: TextStyle(fontSize: 12, color: _studioInk)),
+              const SizedBox(height: 4),
+              LinearProgressIndicator(
+                value: _batchLabel == 'Finalizing PDF'
+                    ? null
+                    : _batchCount / _batchTotal,
+              ),
+            ],
+          ),
+        ),
       if (_message != null) Material(
         color: _studioMint,
         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
@@ -3422,8 +3652,8 @@ class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog
                         items: const [
                           DropdownMenuItem(value: 'name', child: Text('Name A–Z')),
                           DropdownMenuItem(value: 'name_desc', child: Text('Name Z–A')),
-                          DropdownMenuItem(value: 'latest', child: Text('Latest check-in')),
-                          DropdownMenuItem(value: 'earliest', child: Text('Earliest check-in')),
+                          DropdownMenuItem(value: 'latest', child: Text('Latest attendance')),
+                          DropdownMenuItem(value: 'earliest', child: Text('Earliest attendance')),
                         ],
                         onChanged: (v) => setState(() { _sort = v ?? 'name'; _page = 0; }),
                       )),
@@ -3455,7 +3685,7 @@ class _CertificateRecipientDialogState extends State<_CertificateRecipientDialog
                     SizedBox(width: 48, child: Icon(Icons.check_box_outlined, size: 19, color: _green)),
                     Expanded(flex: 4, child: Text('Recipient', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
                     SizedBox(width: 10),
-                    Expanded(flex: 4, child: Text('Check-in', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                    Expanded(flex: 4, child: Text('Attendance', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
                     SizedBox(width: 80, child: Text('Selection', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
                   ])),
                 Divider(height: 1, color: _line),

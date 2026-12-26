@@ -579,7 +579,7 @@ class _KaisaMyQrPageState extends State<KaisaMyQrPage> {
                             ),
                             _guide(
                               Icons.event_available_outlined,
-                              'Event & Bayanihan check-in',
+                              'Event attendance',
                               'Show your QR code to an authorized event officer.',
                             ),
                             _guide(

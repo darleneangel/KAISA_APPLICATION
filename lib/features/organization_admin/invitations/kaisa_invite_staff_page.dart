@@ -1297,7 +1297,7 @@ const _permissionOptions = <_PermissionOption>[
   ),
   _PermissionOption(
     group: 'Attendance Management',
-    label: 'Scan QR and sync check-ins',
+    label: 'Scan QR passes and sync attendance',
     key: KaisaOrgPermissionKeys.attendanceScan,
   ),
   _PermissionOption(

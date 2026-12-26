@@ -387,7 +387,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
             'Registration',
             'Attendance verification',
             'Attendance time',
-            'Hours credited',
           ],
           rows: [
             for (final row in rows)
@@ -397,7 +396,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                 '${row['registration_status'] ?? ''}',
                 '${row['verification'] ?? ''}',
                 KaisaPdfReport.date(row['attendance_at'], withTime: true),
-                '${row['hours_credited'] ?? 'Unavailable'}',
               ],
           ],
           summary: {'Matching records': '${rows.length}'},
@@ -410,7 +408,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
           );
         }
         final lines = <String>[
-          'Resident,Event,Registration,Attendance verification,Attendance time,Hours credited',
+          'Resident,Event,Registration,Attendance verification,Attendance time',
           for (final row in rows)
             [
               row['name'],
@@ -418,7 +416,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
               row['registration_status'],
               row['verification'],
               row['attendance_at'],
-              row['hours_credited'],
             ].map(_csvCell).join(','),
         ];
         final blob = html.Blob([
@@ -1834,7 +1831,7 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
             children: [
               _sectionTitle(
                 'Verified Attendance & Participation Records',
-                'Attendance verification, timestamps, status, and credited service hours for registered residents.',
+                'Attendance verification, timestamps, and status for registered residents.',
                 Icons.fact_check_outlined,
               ),
               _countPill(
@@ -1917,10 +1914,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                   label: Flexible(child: Text('Status')),
                   columnWidth: FlexColumnWidth(.8),
                 ),
-                const DataColumn(
-                  label: Flexible(child: Text('Hours Credited')),
-                  columnWidth: FlexColumnWidth(.75),
-                ),
                 DataColumn(
                   label: const Flexible(child: Text('Quick Action')),
                   columnWidth: FixedColumnWidth(252 * scale),
@@ -1946,7 +1939,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
                         Text(_formatDate(row['attendance_at'], withTime: true)),
                       ),
                       DataCell(_statusChip('${row['status'] ?? 'Registered'}')),
-                      DataCell(Text(_decimal(row['hours_credited']))),
                       DataCell(
                         Row(
                           mainAxisSize: MainAxisSize.min,
@@ -2082,7 +2074,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
             Text(
               'Attendance: ${_formatDate(row['attendance_at'], withTime: true)}',
             ),
-            Text('Hours credited: ${_decimal(row['hours_credited'])}'),
           ],
         ),
         actions: [
@@ -2116,12 +2107,6 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
             KaisaPdfReport.date(row['attendance_at'], withTime: true),
           ],
           ['Status', '${row['status'] ?? 'Unavailable'}'],
-          [
-            'Hours credited',
-            row['hours_credited'] == null
-                ? 'Unavailable'
-                : _decimal(row['hours_credited']),
-          ],
         ],
       );
       await Printing.layoutPdf(onLayout: (_) async => bytes);
@@ -2254,12 +2239,5 @@ class _KaisaOrgReportsPageState extends State<KaisaOrgReportsPage> {
   String _rating(Object? value) {
     final rating = _double(value);
     return rating == 0 ? '—' : rating.toStringAsFixed(1);
-  }
-
-  String _decimal(Object? value) {
-    final number = _double(value);
-    return number == number.roundToDouble()
-        ? number.toInt().toString()
-        : number.toStringAsFixed(1);
   }
 }

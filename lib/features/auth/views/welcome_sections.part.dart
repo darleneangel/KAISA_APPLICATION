@@ -23,7 +23,7 @@ class _ResidentServices extends StatelessWidget {
         'Register for an eligible event using your verified resident account.',
         'While online, open My QR and download your attendance pass.',
         'Present the pass to the authorized event scanner at the venue. Keep the pass private.',
-        'Check your attendance record after the organizer confirms your check-in.',
+        'Review your attendance record after the organizer confirms it.',
       ],
     ),
     (
@@ -31,9 +31,9 @@ class _ResidentServices extends StatelessWidget {
       'Confirmed attendance',
       'Review the activities you attended.',
       [
-        'Register for an event and follow its check-in instructions.',
-        'Present your QR pass to the event staff and check out if the event requires it.',
-        'Open your resident profile and review Attendance after the check-in is recorded.',
+        'Register for an event and follow its attendance instructions.',
+        'Present your QR pass to event staff to record your attendance.',
+        'Open your resident profile to review your attendance.',
         'Contact the event organizer if a confirmed visit is missing from your record.',
       ],
     ),
@@ -342,7 +342,7 @@ class _AboutKaisa extends StatelessWidget {
             for (final (key, label) in [
               ('published_events', 'Published events'),
               ('published_organizations', 'Published organizations'),
-              ('confirmed_check_ins', 'Confirmed event check-ins'),
+              ('confirmed_check_ins', 'Confirmed event attendance'),
             ])
               if (values[key] case final num count)
                 _EditorialPanel(
@@ -364,7 +364,7 @@ class _AboutKaisa extends StatelessWidget {
         runSpacing: 16,
         children: const [
           _EditorialPanel(
-            title: 'Offline-ready QR check-in',
+            title: 'Offline-ready QR attendance',
             description:
                 'Residents can download an eligible attendance pass before leaving home and present it to authorized event staff.',
           ),

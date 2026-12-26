@@ -475,14 +475,9 @@ class _ProfilePageState extends State<ProfilePage> {
     children: [
       _header(),
       ResidentProfileGrid(
-        maxColumns: 4,
+        maxColumns: 3,
         minimumWidth: 140,
         children: [
-          ResidentProfileMetric(
-            'Bayanihan hours',
-            _hours(_totalMinutes),
-            Icons.schedule,
-          ),
           ResidentProfileMetric(
             'Events attended',
             '${_checkIns.length}',
@@ -510,19 +505,7 @@ class _ProfilePageState extends State<ProfilePage> {
               spacing: 10,
               children: [
                 _title('Attendance breakdown'),
-                Text(
-                  '$_completedCount verified check-outs across ${_checkIns.length} check-ins',
-                ),
-                LinearProgressIndicator(
-                  value: _checkIns.isEmpty
-                      ? 0
-                      : _completedCount / _checkIns.length,
-                  semanticsLabel:
-                      'Share of check-ins with a verified check-out',
-                ),
-                Text(
-                  '${_hours(_totalMinutes)} recorded between check-in and verified check-out',
-                ),
+                Text('${_checkIns.length} recorded attendance entries'),
               ],
             ),
           ),
@@ -1131,32 +1114,8 @@ class _ProfilePageState extends State<ProfilePage> {
         : null;
   }
 
-  int _checkedMinutes(Map<String, dynamic>? checkIn) {
-    if (checkIn?['checked_out_by'] == null) return 0;
-    final start = DateTime.tryParse('${checkIn?['checked_in_at']}');
-    final end = DateTime.tryParse('${checkIn?['checked_out_at']}');
-    return start != null && end != null && end.isAfter(start)
-        ? end.difference(start).inMinutes
-        : 0;
-  }
-
-  int get _totalMinutes =>
-      _checkIns.fold(0, (sum, entry) => sum + _checkedMinutes(entry));
-  int get _completedCount => _checkIns
-      .where(
-        (entry) =>
-            entry['checked_out_by'] != null && entry['checked_out_at'] != null,
-      )
-      .length;
-  String _hours(int minutes) {
-    final hours = minutes / 60;
-    return '${hours.toStringAsFixed(minutes % 60 == 0 ? 0 : 1)} hrs';
-  }
-
   String _activityStatus(Map<String, dynamic> row) =>
-      _verifiedCheckIn(row) != null
-      ? 'Completed'
-      : _checkIn('${row['event_id']}') != null
+      _checkIn('${row['event_id']}') != null
       ? 'Attended'
       : row['status'] == 'cancelled'
       ? 'Cancelled'
@@ -1198,7 +1157,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         ResidentProfileBadge(
           _activityStatus(row),
-          gold: _activityStatus(row) != 'Completed',
+          gold: _activityStatus(row) != 'Attended',
         ),
       ],
     ),
@@ -1313,9 +1272,9 @@ class _ProfilePageState extends State<ProfilePage> {
               Icons.assignment_outlined,
             ),
             ResidentProfileMetric(
-              'Completed events',
-              '$_completedCount',
-              Icons.event_available_outlined,
+              'Cancelled registrations',
+              '${attendance.where((row) => row['status'] == 'cancelled').length}',
+              Icons.event_busy_outlined,
             ),
             ResidentProfileMetric(
               'Attendance records',
@@ -1337,7 +1296,7 @@ class _ProfilePageState extends State<ProfilePage> {
           _select(
             'Status',
             _filter,
-            const ['All', 'Completed', 'Attended', 'Registered', 'Cancelled'],
+            const ['All', 'Attended', 'Registered', 'Cancelled'],
             (value) => setState(() {
               _filter = value;
               _activityPage = 0;
@@ -1484,7 +1443,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                       child: ResidentProfileBadge(
                                         _activityStatus(row),
                                         gold:
-                                            _activityStatus(row) != 'Completed',
+                                            _activityStatus(row) != 'Attended',
                                       ),
                                     ),
                                   ),

@@ -301,11 +301,6 @@ class _ActivityCard extends StatelessWidget {
                   : Icons.event_available_outlined,
               warning: row['status'] == 'cancelled',
             ),
-            if (row['credited_hours'] case final num hours)
-              _ActivityBadge(
-                label: '$hours Bayanihan hours',
-                icon: Icons.volunteer_activism_outlined,
-              ),
           ],
         ),
         if (event != null) ...[

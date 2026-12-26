@@ -499,7 +499,10 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
           for (final option in {...options, ?value})
             DropdownMenuItem(
               value: option,
-              child: Text(option, overflow: TextOverflow.ellipsis),
+              child: Text(
+                label == 'Action' ? _attendanceActionLabel(option) : option,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
         ],
         onChanged: _batch == null
@@ -535,7 +538,7 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
                           leading: _avatar(context, row.actor),
                           title: Text(row.actor),
                           subtitle: Text(
-                            '${row.action} · ${row.subject}\n${_dateLabel(context, row)} (PHT)',
+                            '${_attendanceActionLabel(row.action)} · ${row.subject}\n${_dateLabel(context, row)} (PHT)',
                           ),
                           trailing: _detailsAction(row),
                         ),
@@ -727,6 +730,13 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
     );
   }
 
+  String _attendanceActionLabel(String action) =>
+      switch (action.trim().toLowerCase().replaceAll(RegExp(r'[-_ ]'), '')) {
+        'checkin' => 'Attendance recorded',
+        'checkout' => 'Legacy attendance exit',
+        _ => action,
+      };
+
   Widget _actionBadge(BuildContext context, String text) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -749,7 +759,7 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Text(
-            text,
+            _attendanceActionLabel(text),
             style: theme.textTheme.labelSmall?.copyWith(color: foreground),
           ),
         ),
@@ -788,7 +798,7 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
                         'Permissions at time of action',
                         record.permissionsLabel,
                       ),
-                      ('Action', record.action),
+                      ('Action', _attendanceActionLabel(record.action)),
                       ('Date & time (PHT)', _dateLabel(context, record)),
                       ('Subject', record.subject),
                       ('Module', record.module),

@@ -268,6 +268,7 @@ void main() {
     expect(find.text('Organization: 4.0 Avg · 1 rating'), findsOneWidget);
     expect(find.text('Alex Resident'), findsOneWidget);
     expect(find.text('Attendance verified'), findsOneWidget);
+    expect(find.text('Hours Credited'), findsNothing);
     final table = find.byKey(const ValueKey('attendance-table'));
     final viewport = find.byKey(const ValueKey('attendance-table-scroll'));
     final viewPdf = find.ancestor(

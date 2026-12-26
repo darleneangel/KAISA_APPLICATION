@@ -261,13 +261,6 @@ class _ResidentHomePageState extends State<ResidentHomePage> {
                           title: 'My Attendance Over Time',
                           subtitle:
                               'Your registrations and verified attendance',
-                          headerAction: data.attendance == null
-                              ? null
-                              : _Badge(
-                                  '${_hours(data.attendance!)} hrs Bayanihan',
-                                  gold: true,
-                                  icon: Icons.schedule,
-                                ),
                           content:
                               data.registrations == null ||
                                   data.checkIns == null
@@ -619,13 +612,11 @@ class _DashboardPanel extends StatelessWidget {
   const _DashboardPanel({
     required this.title,
     this.subtitle,
-    this.headerAction,
     required this.content,
     this.minHeight = 310,
   });
   final String title;
   final String? subtitle;
-  final Widget? headerAction;
   final Widget content;
   final double minHeight;
 
@@ -649,30 +640,7 @@ class _DashboardPanel extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             spacing: 20,
             children: [
-              if (headerAction case final action?)
-                LayoutBuilder(
-                  builder: (context, constraints) => constraints.maxWidth >= 320
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 12,
-                          children: [
-                            Expanded(
-                              child: _Heading(title: title, subtitle: subtitle),
-                            ),
-                            action,
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 8,
-                          children: [
-                            _Heading(title: title, subtitle: subtitle),
-                            action,
-                          ],
-                        ),
-                )
-              else
-                _Heading(title: title, subtitle: subtitle),
+              _Heading(title: title, subtitle: subtitle),
               content,
             ],
           ),
@@ -683,27 +651,18 @@ class _DashboardPanel extends StatelessWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge(this.label, {this.gold = false, this.icon});
+  const _Badge(this.label, {this.icon});
   final String label;
-  final bool gold;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final background = gold
-        ? dark
-              ? const Color(0xFF5E430A)
-              : const Color(0xFFFFE7BA)
-        : dark
+    final background = dark
         ? colors.primaryContainer
         : const Color(0xFFDCFCE7);
-    final foreground = gold
-        ? dark
-              ? const Color(0xFFFFDF90)
-              : const Color(0xFF654800)
-        : dark
+    final foreground = dark
         ? colors.onPrimaryContainer
         : const Color(0xFF00492C);
     return DecoratedBox(
@@ -733,10 +692,6 @@ class _Badge extends StatelessWidget {
     );
   }
 }
-
-String _hours(Duration duration) => (duration.inMinutes / 60).toStringAsFixed(
-  duration.inMinutes % 60 == 0 ? 0 : 1,
-);
 
 class _BarChart extends StatelessWidget {
   const _BarChart({

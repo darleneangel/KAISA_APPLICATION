@@ -100,22 +100,19 @@ void main() {
       expect(homeRegistrationStatuses['Completed'], 'attended');
     },
   );
-  test('counts attended categories and uses credited hours from events', () {
+  test('counts attended categories', () {
     final result = ResidentHomeData.summarizeParticipation([
       {'category': 'Environment', 'bayanihan_hours': 1.5},
       {'category': 'Environment', 'bayanihan_hours': 0},
       {'category': 'Health', 'bayanihan_hours': 2},
     ]);
     expect(result.categories, {'Environment': 2, 'Health': 1});
-    expect(result.credit, const Duration(hours: 3, minutes: 30));
   });
 
-  test('distinguishes empty attendance from unavailable event credit', () {
+  test('groups events with missing categories as Uncategorized', () {
     final empty = ResidentHomeData.summarizeParticipation([]);
     expect(empty.categories, isEmpty);
-    expect(empty.credit, Duration.zero);
     final incomplete = ResidentHomeData.summarizeParticipation([null]);
     expect(incomplete.categories, {'Uncategorized': 1});
-    expect(incomplete.credit, isNull);
   });
 }

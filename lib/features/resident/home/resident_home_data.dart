@@ -18,7 +18,6 @@ class ResidentHomeData {
     required this.checkIns,
     required this.statusCounts,
     required this.upcomingRegistrations,
-    required this.attendance,
     required this.memberships,
     required this.certificates,
     required this.recentCertificates,
@@ -34,7 +33,6 @@ class ResidentHomeData {
   final Map<String, int>? categories, statusCounts;
   final bool groupedCategories;
   final List<KaisaEvent>? upcomingRegistrations;
-  final Duration? attendance;
   final int? memberships, certificates;
   final List<Map<String, dynamic>>? recentCertificates;
 
@@ -143,7 +141,6 @@ class ResidentHomeData {
           ?.where((event) => event.isRegistered)
           .take(3)
           .toList(),
-      attendance: participation?.credit,
       memberships: memberships,
       certificates: certificates,
       recentCertificates: recentCertificates,
@@ -205,14 +202,16 @@ class ResidentHomeData {
     return Map.fromIterables(states.keys, results);
   }
 
-  static Future<({Map<String, int> categories, Duration? credit, bool grouped})>
-  _participation(SupabaseClient client, String uid) async {
+  static Future<({Map<String, int> categories, bool grouped})> _participation(
+    SupabaseClient client,
+    String uid,
+  ) async {
     const pageSize = 250;
     final events = <String, Map<String, dynamic>?>{};
     for (var offset = 0; ; offset += pageSize) {
       final rows = await client
           .from('kaisa_event_attendance')
-          .select('id,event_id,event:kaisa_events(category,bayanihan_hours)')
+          .select('id,event_id,event:kaisa_events(category)')
           .eq('user_id', uid)
           .not('checked_in_by', 'is', null)
           .not('checked_in_at', 'is', null)
@@ -227,29 +226,18 @@ class ResidentHomeData {
     return summarizeParticipation(events.values);
   }
 
-  static ({Map<String, int> categories, Duration? credit, bool grouped})
-  summarizeParticipation(Iterable<Map<String, dynamic>?> events) {
+  static ({Map<String, int> categories, bool grouped}) summarizeParticipation(
+    Iterable<Map<String, dynamic>?> events,
+  ) {
     final categories = <String, int>{};
-    var minutes = 0;
-    var complete = true;
     for (final event in events) {
       final label = homeParticipationCategory(event);
       categories.update(label, (value) => value + 1, ifAbsent: () => 1);
-      final hours = event?['bayanihan_hours'];
-      if (hours is num) {
-        minutes += (hours * 60).round();
-      } else {
-        complete = false;
-      }
     }
     final sorted = categories.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     if (sorted.length <= 4) {
-      return (
-        categories: Map.fromEntries(sorted),
-        credit: complete ? Duration(minutes: minutes) : null,
-        grouped: false,
-      );
+      return (categories: Map.fromEntries(sorted), grouped: false);
     }
     final leading = sorted.where((entry) => entry.key != 'Other').take(3);
     return (
@@ -259,7 +247,6 @@ class ResidentHomeData {
             .where((entry) => !leading.contains(entry))
             .fold(0, (total, entry) => total + entry.value),
       },
-      credit: complete ? Duration(minutes: minutes) : null,
       grouped: true,
     );
   }
@@ -308,7 +295,7 @@ Future<List<Map<String, dynamic>>> loadHomeActivity(
   var query = client
       .from(table)
       .select(
-        'id,event_id,$dateColumn,${attendance ? '' : 'status,'}event:kaisa_events(title,organization_name,starts_at,category,bayanihan_hours,cover_image_path)',
+        'id,event_id,$dateColumn,${attendance ? '' : 'status,'}event:kaisa_events(title,organization_name,starts_at,category,cover_image_path)',
       )
       .eq('user_id', uid);
   if (attendance) {
@@ -334,26 +321,6 @@ Future<List<Map<String, dynamic>>> loadHomeActivity(
     if (uid != client.auth.currentUser?.id) {
       throw StateError('Resident session changed.');
     }
-    final completedIds = attendance
-        ? <String>[]
-        : [
-            for (final row in rows)
-              if (row['status'] == 'attended') row['event_id'] as String,
-          ];
-    final verifiedIds = completedIds.isEmpty
-        ? <String>{}
-        : (await client
-                  .from('kaisa_event_attendance')
-                  .select('event_id')
-                  .eq('user_id', uid)
-                  .inFilter('event_id', completedIds)
-                  .not('checked_in_by', 'is', null)
-                  .not('checked_in_at', 'is', null))
-              .map((row) => row['event_id'] as String)
-              .toSet();
-    if (uid != client.auth.currentUser?.id) {
-      throw StateError('Resident session changed.');
-    }
     for (final row in rows) {
       final event = row['event'] as Map<String, dynamic>?;
       final category = homeParticipationCategory(event);
@@ -363,11 +330,7 @@ Future<List<Map<String, dynamic>>> loadHomeActivity(
           : filter.category != null && filter.category != category) {
         continue;
       }
-      results.add({
-        ...row,
-        if (attendance || verifiedIds.contains(row['event_id']))
-          'credited_hours': event?['bayanihan_hours'],
-      });
+      results.add(row);
     }
     if (rows.length < limit) return results;
   }

@@ -367,7 +367,7 @@ class _KaisaOrgEventsManagementPageState
         expected == 0 ? '\u2014' : '${(checkIns * 100 / expected).round()}%',
         Icons.fact_check_outlined,
         colors.primary,
-        '$attended verified check-ins',
+        '$attended verified attendance records',
       ),
     ];
     return LayoutBuilder(
@@ -1136,7 +1136,7 @@ class _KaisaOrgEventsManagementPageState
           'Ends (UTC)',
           'Venue',
           'Registered',
-          'Check-ins',
+          'Attendance',
         ],
         for (final event in events)
           [
@@ -1264,7 +1264,7 @@ class _KaisaOrgEventsManagementPageState
               ),
               if (event['attendance_tracking'] == true)
                 Text(
-                  '${_count(event, 'present')} checked in',
+                  '${_count(event, 'present')} present',
                   style: TextStyle(
                     color: colors.primary,
                     fontWeight: FontWeight.w600,
@@ -1940,7 +1940,7 @@ class _EventComposerState extends State<_EventComposer> {
   ];
   final List<String> _stepDescriptions = [
     'Share what the event is about and who residents can contact.',
-    'Set the event time, service credit, and both venue details.',
+    'Set the event time and venue details.',
     'Choose who can register and what information to collect.',
     'Add a cover image and configure day-of attendance.',
     'Check the complete listing before saving or publishing.',
@@ -2034,7 +2034,6 @@ class _EventComposerState extends State<_EventComposer> {
       'contact_email',
       'capacity',
       'instructions',
-      'bayanihan_hours',
     ]) {
       _fields[key] = TextEditingController(text: event[key]?.toString() ?? '');
     }
@@ -2050,10 +2049,6 @@ class _EventComposerState extends State<_EventComposer> {
     _startsAt = _asWall(event['starts_at']) ?? selectedStart;
     _endsAt =
         _asWall(event['ends_at']) ?? _startsAt.add(const Duration(hours: 2));
-    final defaultHours =
-        (_endsAt.difference(_startsAt).inMinutes / 30).round().clamp(0, 48) / 2;
-    _fields['bayanihan_hours']!.text =
-        event['bayanihan_hours']?.toString() ?? defaultHours.toStringAsFixed(1);
     _registrationOpensAt =
         _asWall(event['registration_opens_at']) ??
         (now.isBefore(_startsAt)
@@ -2116,7 +2111,6 @@ class _EventComposerState extends State<_EventComposer> {
         labelText: label,
         helperText: switch (key) {
           'contact_phone' => '11-digit Philippine mobile number',
-          'bayanihan_hours' => '0-24 hours · half-hour increments',
           _ => null,
         },
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -2131,8 +2125,6 @@ class _EventComposerState extends State<_EventComposer> {
       ),
       inputFormatters: key == 'contact_phone'
           ? [FilteringTextInputFormatter.digitsOnly]
-          : key == 'bayanihan_hours'
-          ? [FilteringTextInputFormatter.allow(RegExp(r'^\d{0,2}(?:\.\d?)?$'))]
           : null,
       validator: (value) {
         final text = value?.trim() ?? '';
@@ -2260,13 +2252,6 @@ class _EventComposerState extends State<_EventComposer> {
         return 'A registration form can have up to 12 questions.';
       }
     }
-    final bayanihanHours = double.tryParse(_value('bayanihan_hours'));
-    if (bayanihanHours == null ||
-        bayanihanHours < 0 ||
-        bayanihanHours > 24 ||
-        bayanihanHours * 2 != (bayanihanHours * 2).roundToDouble()) {
-      return 'Enter Bayanihan service hours from 0 to 24 in half-hour increments.';
-    }
     if (_value('contact_name').length > 120 ||
         _value('contact_email').length > 254 ||
         (_value('contact_phone').isNotEmpty &&
@@ -2283,19 +2268,6 @@ class _EventComposerState extends State<_EventComposer> {
         when _step == 1) {
       setState(() => _warning = warning);
       return false;
-    }
-    if (_step == 1) {
-      final bayanihanHours = double.tryParse(_value('bayanihan_hours'));
-      if (bayanihanHours == null ||
-          bayanihanHours < 0 ||
-          bayanihanHours > 24 ||
-          bayanihanHours * 2 != (bayanihanHours * 2).roundToDouble()) {
-        setState(
-          () => _warning =
-              'Enter Bayanihan service hours from 0 to 24 in half-hour increments.',
-        );
-        return false;
-      }
     }
     if (_step == 2 && _registrationMode == 'instant') {
       if (int.tryParse(_value('capacity')) == null ||
@@ -2474,71 +2446,7 @@ class _EventComposerState extends State<_EventComposer> {
               _endsAt = value;
             }),
           ),
-          KaisaOrgAdminPageSurface(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final contents = [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Calculated event duration',
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                      ),
-                      const SizedBox(height: 5),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.schedule_outlined,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            _durationLabel,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 16),
-                  SizedBox(
-                    width: 176,
-                    child: _input(
-                      'bayanihan_hours',
-                      'Bayanihan hours',
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                    ),
-                  ),
-                ];
-                return constraints.maxWidth < 430
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          contents[0],
-                          const SizedBox(height: 12),
-                          contents[2],
-                        ],
-                      )
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(child: contents[0]),
-                          contents[1],
-                          contents[2],
-                        ],
-                      );
-              },
-            ),
-          ),
+          Text('Event duration: $_durationLabel'),
           _input('location', 'Venue / meeting location'),
           _input(
             'assembly_venue',
@@ -2649,7 +2557,7 @@ class _EventComposerState extends State<_EventComposer> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Enable QR attendance tracking'),
             subtitle: const Text(
-              'Organization staff with attendance access can check in registered participants.',
+              'Organization staff with attendance access can record attendance for registered participants.',
             ),
             value: _trackAttendance,
             onChanged: (value) => setState(() => _trackAttendance = value),
@@ -2722,9 +2630,7 @@ class _EventComposerState extends State<_EventComposer> {
           const SizedBox(height: 10),
           _reviewSection('Schedule & venue', Icons.event_outlined, [
             Text('${_stamp(_startsAt)} \u2013 ${_stamp(_endsAt)}'),
-            Text(
-              '${_value('bayanihan_hours')} Bayanihan service hours · $_durationLabel',
-            ),
+            Text('Duration: $_durationLabel'),
             Text(_value('location')),
             if (_value('assembly_venue').isNotEmpty)
               Text(_value('assembly_venue')),
@@ -2854,7 +2760,8 @@ class _EventComposerState extends State<_EventComposer> {
           'contact_name': _value('contact_name'),
           'contact_phone': _value('contact_phone'),
           'contact_email': _value('contact_email'),
-          'bayanihan_hours': double.parse(_value('bayanihan_hours')),
+          // The legacy save RPC requires this field. Keep historical draft values.
+          'bayanihan_hours': widget.original?['bayanihan_hours'] ?? 0,
           'instructions': instructions,
           'audience': _audience,
           'registration_mode': _registrationMode,
@@ -3383,13 +3290,6 @@ class _EventDetails extends StatelessWidget {
             _value('assembly_venue'),
             Icons.flag_outlined,
           ),
-        if (_value('bayanihan_hours').isNotEmpty)
-          _fact(
-            context,
-            'Bayanihan service hours',
-            '${_value('bayanihan_hours')} hours',
-            Icons.volunteer_activism_outlined,
-          ),
         if (_value('contact_name').isNotEmpty ||
             _value('contact_phone').isNotEmpty ||
             _value('contact_email').isNotEmpty)
@@ -3499,7 +3399,7 @@ class _EventDetails extends StatelessWidget {
                   _fact(
                     context,
                     'QR attendance',
-                    '${event['present'] ?? 0} checked in',
+                    '${event['present'] ?? 0} present',
                     Icons.qr_code_scanner,
                   ),
                 if (online && form.isNotEmpty)

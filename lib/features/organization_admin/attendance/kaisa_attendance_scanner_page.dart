@@ -609,7 +609,7 @@ class _LiveAttendanceScannerPageState
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
                 _search.isEmpty
-                    ? 'No confirmed check-ins yet.'
+                    ? 'No confirmed attendance yet.'
                     : 'No attendees match your search.',
               ),
             )
@@ -630,7 +630,7 @@ class _LiveAttendanceScannerPageState
                       ),
                     ),
                     Text(
-                      'Check-in time',
+                      'Attendance time',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     SizedBox(width: 24),
@@ -776,7 +776,7 @@ class _LiveAttendanceScannerPageState
           if (opens != null && closes != null) ...[
             const SizedBox(height: 10),
             Text(
-              'Check-in window  ${_timestamp(opens)} to ${_timestamp(closes)}',
+              'Attendance window  ${_timestamp(opens)} to ${_timestamp(closes)}',
               style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
             ),
           ],
@@ -788,7 +788,7 @@ class _LiveAttendanceScannerPageState
   Widget _metrics() {
     final metrics = [
       (
-        'Confirmed check-ins',
+        'Confirmed attendance',
         _eventId == null || _attendeesLoading || _attendeeError != null
             ? '\u2014'
             : '${_attendees.length}',
@@ -904,7 +904,7 @@ class _LiveAttendanceScannerPageState
           ),
           const SizedBox(height: 8),
           Text(
-            'Offline check-ins are provisional. Download the event roster and have residents save their event passes before going offline. Sync scans within 72 hours.',
+            'Offline attendance scans are provisional. Download the event roster and have residents save their event passes before going offline. Sync scans within 72 hours.',
             style: TextStyle(
               color: colors.onSurfaceVariant,
               fontSize: 12,
@@ -947,7 +947,7 @@ class _LiveAttendanceScannerPageState
                           section: 'Community Operations',
                           title: 'Attendance',
                           subtitle:
-                              'Scan resident QR passes and review confirmed check-ins.',
+                              'Scan resident QR passes and review confirmed attendance.',
                           trailing: OutlinedButton.icon(
                             onPressed: _controlsLocked ? null : _loadEvents,
                             icon: const Icon(Icons.refresh),
@@ -961,20 +961,11 @@ class _LiveAttendanceScannerPageState
                           const SizedBox(height: 10),
                           const LinearProgressIndicator(),
                         ],
-                        if (_message != null || _legacyPending.isNotEmpty) ...[
+                        if (_message case final message?) ...[
                           const SizedBox(height: 12),
                           KaisaOrgAdminPageSurface(
                             padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (_message != null) SelectableText(_message!),
-                                if (_legacyPending.isNotEmpty)
-                                  Text(
-                                    '${_legacyPending.length} earlier non-check-in actions are retained on this device for review.',
-                                  ),
-                              ],
-                            ),
+                            child: SelectableText(message),
                           ),
                         ],
                         const SizedBox(height: 16),

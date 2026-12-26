@@ -60,7 +60,7 @@ void main() {
   tearDownAll(() async => Supabase.instance.dispose());
 
   testWidgets(
-    'event link scopes check-ins, search, details and offline roster',
+    'event link scopes attendance, search, details and offline roster',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1250, 900);
@@ -87,6 +87,7 @@ void main() {
         ].join(' | '),
       );
       expect(find.text('Test Resident'), findsOneWidget);
+      expect(find.text('Attendance time'), findsOneWidget);
       expect(requests, contains(('kaisa_scanner_attendance', 'second')));
 
       await tester.enterText(find.byType(TextField), 'fixture@');
