@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kaisa_application/core/widgets/chart_details_dialog.dart';
+import 'package:kaisa_application/features/lgu_admin/operations/operations_report_widgets.dart';
 import 'package:kaisa_application/features/lgu_admin/operations/operations_moderation_model.dart';
 import 'package:kaisa_application/features/lgu_admin/operations/operations_moderation_service.dart';
 import 'package:kaisa_application/features/lgu_admin/operations/operations_participation_model.dart';
@@ -21,9 +23,11 @@ OperationsReportData _data(OperationsReportFilters filters) {
       'generated_at': '2026-12-16T01:00:00Z',
       'metrics': {
         ...counts,
+        'registrations': 14,
+        'check_ins': 7,
         'unique_registrants': 2,
         'repeat_attendees': 0,
-        'events_with_check_ins': 1,
+        'events_with_check_ins': 7,
       },
       'events': [
         for (var i = 0; i < 7; i++)
@@ -38,7 +42,7 @@ OperationsReportData _data(OperationsReportFilters filters) {
           },
       ],
       'monthly_trends': [
-        {...counts, 'month': '2026-12'},
+        {...counts, 'month': '2026-12', 'registrations': 14, 'check_ins': 7},
       ],
       'organizations': [],
       'categories': [],
@@ -93,6 +97,87 @@ class _Moderation implements OperationsModerationService {
 }
 
 void main() {
+  testWidgets('both report tabs open chart details with matching totals', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1240, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LguReportsPage(
+            reportLoader: (filters) async => _data(filters),
+            moderationService: _Moderation(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final charts = find.byType(ReportCharts);
+    Finder chartText(String value) =>
+        find.descendant(of: charts, matching: find.text(value));
+    Future<void> check(
+      Finder target,
+      String title,
+      String value, {
+      Offset? offset,
+    }) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getCenter(target) + (offset ?? Offset.zero));
+      await tester.pumpAndSettle();
+      final dialog = tester.widget<ChartDetailsDialog>(
+        find.byType(ChartDetailsDialog),
+      );
+      expect(dialog.title, title);
+      expect(dialog.rows.first.value, value);
+      await tester.tap(find.byTooltip('Close chart details'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> checkRing(String title, String count, Offset offset) async {
+      final ring = find.descendant(
+        of: charts,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.painter?.runtimeType.toString() == '_Donut',
+        ),
+      );
+      await check(ring, title, count, offset: offset);
+      await check(chartText('$title \u00b7 $count'), title, count);
+    }
+
+    await check(find.text('Total Registrations'), 'Total Registrations', '14');
+    await check(chartText('Workshop'), 'Workshop', '7');
+    await checkRing('Published', '6', const Offset(36, 0));
+    await checkRing('Completed', '1', const Offset(-18, -31));
+    for (final (label, count) in [
+      ('Registrations', '14'),
+      ('Attendance', '7'),
+    ]) {
+      await check(
+        find.byTooltip('$label: $count'),
+        'Dec 2026 \u00b7 $label',
+        count,
+      );
+      await check(chartText(label), label, count);
+    }
+    await tester.ensureVisible(find.text('Private Event Reports'));
+    await tester.tap(find.text('Private Event Reports'));
+    await tester.pumpAndSettle();
+    await check(find.text('Total Reports'), 'Total Reports', '1');
+    await check(chartText('Safety'), 'Safety', '1');
+    await checkRing('Under Review', '1', const Offset(36, 0));
+    await check(
+      find.byTooltip('Submissions: 1'),
+      'Dec 2026 \u00b7 Submissions',
+      '1',
+    );
+    await check(chartText('Submissions'), 'Submissions', '1');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'invalid history data shows a retry instead of a rendering error',
     (tester) async {

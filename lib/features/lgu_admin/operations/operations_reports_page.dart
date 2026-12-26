@@ -1,41 +1,21 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/search/search_query.dart';
 import '../../../core/services/database_reconciler.dart';
 import 'operations_moderation_model.dart';
 import 'operations_moderation_service.dart';
 import 'operations_participation_model.dart';
 import 'operations_report_data.dart';
 
-part 'operations_report_widgets.dart';
-part 'operations_report_dialogs.dart';
-
-const _green = Color(0xff00492c);
-const _gold = Color(0xfffdbc19);
-const _border = Color(0xffd4ded6);
-const _blue = Color(0xff536782);
-const _series = [
-  _green,
-  Color(0xff3b8160),
-  _gold,
-  _blue,
-  Color(0xff806098),
-  Color(0xff9b5638),
-];
-const _gap = SizedBox(height: 16);
-const _statuses = {
-  'pending': 'Pending Review',
-  'investigating': 'Under Review',
-  'resolved': 'Resolved',
-  'dismissed': 'Dismissed',
-};
+import 'operations_report_widgets.dart';
+import 'operations_report_dialogs.dart';
 
 class LguReportsPage extends StatefulWidget {
   const LguReportsPage({
     super.key,
     this.reportLoader,
+    this.historyLoader,
     this.reportExporter,
     this.moderationService,
   });
@@ -44,6 +24,7 @@ class LguReportsPage extends StatefulWidget {
   final Future<void> Function(OperationsReportData, String, bool)?
   reportExporter;
   final OperationsModerationService? moderationService;
+  final Future<List<dynamic>> Function()? historyLoader;
 
   @override
   State<LguReportsPage> createState() => _LguReportsPageState();
@@ -58,7 +39,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
   OperationsReportFilters _caseFilters = const OperationsReportFilters();
   List<String> _hosts = [], _categories = [];
   String? _caseStatus, _previewTitle;
-  int _tab = 0, _revision = 0;
+  int _tab = 0, _revision = 0, _historyRevision = 0;
   bool _exporting = false, _reading = false, _reviewing = false;
   String? _sessionId;
 
@@ -136,7 +117,10 @@ class _LguReportsPageState extends State<LguReportsPage> {
   }
 
   Future<void> _refresh() async {
-    if (_tab == 2) return;
+    if (_tab == 2) {
+      setState(() => _historyRevision++);
+      return;
+    }
     if (_tab == 0) {
       final pending = _read(_filters);
       setState(() {
@@ -192,6 +176,18 @@ class _LguReportsPageState extends State<LguReportsPage> {
       throw StateError('Session changed.');
     }
     await saveOperationalReport(bytes, asPdf, now);
+    if (!mounted || Supabase.instance.client.auth.currentUser?.id != user.id) {
+      throw StateError('Session changed.');
+    }
+    await Supabase.instance.client.rpc(
+      'kaisa_operations_record_export',
+      params: {
+        'p_title': title,
+        'p_type': data.filters.type.label,
+        'p_period': data.filters.period,
+        'p_format': asPdf ? 'PDF' : 'CSV',
+      },
+    );
   }
 
   Future<void> _exportPreview(OperationsReportData data, bool asPdf) async {
@@ -201,7 +197,9 @@ class _LguReportsPageState extends State<LguReportsPage> {
       await _export(data, _previewTitle ?? data.filters.type.label, asPdf);
       _message('Report export completed.');
     } catch (_) {
-      _message('Could not export the report.');
+      _message(
+        'Could not confirm export or history. Check your downloads before retrying.',
+      );
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -216,10 +214,10 @@ class _LguReportsPageState extends State<LguReportsPage> {
   }
 
   Future<void> _generate() async {
-    final result = await showDialog<_PreviewResult>(
+    final result = await showDialog<ReportPreviewResult>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _GenerateReportDialog(
+      builder: (_) => GenerateReportDialog(
         filters: _filters,
         hosts: _hosts,
         categories: _categories,
@@ -249,7 +247,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
       final changed = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => _PrivateReportDialog(id: id, service: _moderation),
+        builder: (_) => PrivateReportDialog(id: id, service: _moderation),
       );
       if (mounted && changed == true) {
         _message('Review decision recorded.');
@@ -277,7 +275,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Across(
+            ReportAcross(
               heading: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -299,14 +297,14 @@ class _LguReportsPageState extends State<LguReportsPage> {
               ),
               actions: [
                 OutlinedButton.icon(
-                  onPressed: _tab == 2 || _exporting ? null : _refresh,
+                  onPressed: _exporting ? null : _refresh,
                   icon: const Icon(Icons.refresh, size: 17),
                   label: const Text('Refresh'),
                 ),
                 FilledButton.icon(
                   onPressed: _exporting || _reading ? null : _generate,
                   style: FilledButton.styleFrom(
-                    backgroundColor: _green,
+                    backgroundColor: reportGreen,
                     foregroundColor: Colors.white,
                   ),
                   icon: const Icon(Icons.description_outlined, size: 17),
@@ -314,7 +312,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
                 ),
               ],
             ),
-            _gap,
+            reportGap,
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -328,7 +326,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
                       decoration: BoxDecoration(
                         border: Border(
                           bottom: BorderSide(
-                            color: _tab == i ? _green : Colors.transparent,
+                            color: _tab == i ? reportGreen : Colors.transparent,
                             width: 2,
                           ),
                         ),
@@ -348,7 +346,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
               ),
             ),
             const Divider(height: 1),
-            _gap,
+            reportGap,
             if (_tab == 0) _operationTab(),
             if (_tab == 1) _privateTab(),
             if (_tab == 2) _historyTab(),
@@ -361,8 +359,8 @@ class _LguReportsPageState extends State<LguReportsPage> {
   Widget _operationTab() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _Panel(
-        child: _FilterForm(
+      ReportPanel(
+        child: ReportFilterForm(
           filters: _filters,
           hosts: _hosts,
           categories: _categories,
@@ -370,7 +368,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
           onClear: () => _change(const OperationsReportFilters()),
         ),
       ),
-      _gap,
+      reportGap,
       FutureBuilder<OperationsReportData>(
         future: _operational,
         builder: (context, snapshot) {
@@ -379,7 +377,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
           }
           final data = snapshot.data;
           if (data == null || snapshot.hasError) {
-            return _LoadError(
+            return ReportLoadError(
               message: 'Could not load the operational report.',
               retry: _refresh,
             );
@@ -396,7 +394,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Metrics(
+        ReportMetrics(
           values: metrics,
           icons: const [
             Icons.apartment,
@@ -406,15 +404,15 @@ class _LguReportsPageState extends State<LguReportsPage> {
           ],
         ),
         if (!data.filters.isAnnouncement) ...[
-          _gap,
-          _Charts(
+          reportGap,
+          ReportCharts(
             categoryTitle: 'Events by Category',
             breakdownTitle: 'Event Status Breakdown',
             monthTitle: 'Monthly Registrations & Attendance',
-            categories: _tally(
+            categories: reportTally(
               data.events.map((r) => OperationsReportData.label(r['category'])),
             ),
-            statuses: _tally(data.events.map(data.eventStatus)),
+            statuses: reportTally(data.events.map(data.eventStatus)),
             months: [
               for (final r in data.months)
                 (
@@ -427,12 +425,12 @@ class _LguReportsPageState extends State<LguReportsPage> {
             secondLabel: 'Attendance',
           ),
         ],
-        _gap,
-        _Panel(
+        reportGap,
+        ReportPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SectionTitle('Report Generator Configuration'),
+              const ReportSectionTitle('Report Generator Configuration'),
               const SizedBox(height: 5),
               Text(
                 data.filters.scope,
@@ -466,19 +464,19 @@ class _LguReportsPageState extends State<LguReportsPage> {
             ],
           ),
         ),
-        _gap,
-        _Panel(
+        reportGap,
+        ReportPanel(
           padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
                 padding: const EdgeInsets.all(14),
-                child: _Across(
+                child: ReportAcross(
                   heading: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const _SectionTitle('Report Preview'),
+                      const ReportSectionTitle('Report Preview'),
                       Text(
                         '${_previewTitle ?? data.filters.type.label} · ${rows.length} matching records',
                       ),
@@ -502,14 +500,14 @@ class _LguReportsPageState extends State<LguReportsPage> {
                   ],
                 ),
               ),
-              _ReportTable(
+              ReportTable(
                 key: ObjectKey(data),
                 headers: data.headings,
                 count: rows.length,
                 cells: (i) => [
                   for (var j = 0; j < rows[i].length; j++)
                     if (data.headings[j].endsWith('Status'))
-                      _StatusPill(rows[i][j])
+                      ReportStatusPill(rows[i][j])
                     else
                       Text(rows[i][j]),
                 ],
@@ -529,7 +527,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
       }
       final all = snapshot.data;
       if (all == null || snapshot.hasError) {
-        return _LoadError(
+        return ReportLoadError(
           message: 'Could not load confidential event reports.',
           retry: _refresh,
         );
@@ -543,11 +541,11 @@ class _LguReportsPageState extends State<LguReportsPage> {
                 (f.category == null || f.category == r.category) &&
                 (_caseStatus == null || _caseStatus == r.status) &&
                 f.contains(r.data['reported_at']) &&
-                '${r.id} ${r.title} ${r.host}'.toLowerCase().contains(query),
+                SearchQuery(query).matches([r.id, r.title, r.host]),
           )
           .toList();
       int n(String status) => rows.where((r) => r.status == status).length;
-      final byMonth = _tally(
+      final byMonth = reportTally(
         rows
             .map((r) {
               final date = DateTime.tryParse('${r.data['reported_at']}');
@@ -560,7 +558,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Metrics(
+          ReportMetrics(
             values: {
               'Total Reports': rows.length,
               'Pending Review': n('pending'),
@@ -574,21 +572,21 @@ class _LguReportsPageState extends State<LguReportsPage> {
               Icons.task_alt,
             ],
           ),
-          _gap,
-          _Charts(
+          reportGap,
+          ReportCharts(
             categoryTitle: 'Reports by Category',
             breakdownTitle: 'Resolution Status Breakdown',
             monthTitle: 'Monthly Report Submissions',
-            categories: _tally(rows.map((r) => r.category)),
-            statuses: _tally(rows.map((r) => _statuses[r.status]!)),
+            categories: reportTally(rows.map((r) => r.category)),
+            statuses: reportTally(rows.map((r) => reportStatuses[r.status]!)),
             months: [
               for (final m in byMonth.keys.toList()..sort())
                 (m, byMonth[m]!, 0),
             ],
             firstLabel: 'Submissions',
           ),
-          _gap,
-          _Panel(
+          reportGap,
+          ReportPanel(
             padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -613,7 +611,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
                           ),
                         ),
                       ),
-                      _DateControl(
+                      ReportDateControl(
                         range: f.range,
                         onChanged: (range) => setState(() {
                           _caseFilters = OperationsReportFilters(
@@ -623,10 +621,10 @@ class _LguReportsPageState extends State<LguReportsPage> {
                           );
                         }),
                       ),
-                      _SelectBox(
+                      ReportSelectBox(
                         label: 'All Organizations',
                         value: f.host,
-                        options: _options(all.map((r) => r.host)),
+                        options: reportOptions(all.map((r) => r.host)),
                         onChanged: (host) => setState(
                           () => _caseFilters = OperationsReportFilters(
                             range: f.range,
@@ -635,10 +633,10 @@ class _LguReportsPageState extends State<LguReportsPage> {
                           ),
                         ),
                       ),
-                      _SelectBox(
+                      ReportSelectBox(
                         label: 'All Categories',
                         value: f.category,
-                        options: _options(all.map((r) => r.category)),
+                        options: reportOptions(all.map((r) => r.category)),
                         onChanged: (category) => setState(
                           () => _caseFilters = OperationsReportFilters(
                             range: f.range,
@@ -647,11 +645,11 @@ class _LguReportsPageState extends State<LguReportsPage> {
                           ),
                         ),
                       ),
-                      _SelectBox(
+                      ReportSelectBox(
                         label: 'All Statuses',
                         value: _caseStatus,
-                        options: _statuses.keys.toList(),
-                        display: (s) => _statuses[s]!,
+                        options: reportStatuses.keys.toList(),
+                        display: (s) => reportStatuses[s]!,
                         onChanged: (value) =>
                             setState(() => _caseStatus = value),
                       ),
@@ -666,7 +664,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
                     ],
                   ),
                 ),
-                _ReportTable(
+                ReportTable(
                   key: ValueKey((query, f, _caseStatus)),
                   headers: const [
                     'Report Reference',
@@ -678,6 +676,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
                     'Actions',
                   ],
                   count: rows.length,
+                  empty: 'No private event reports match the selected filters.',
                   cells: (i) {
                     final r = rows[i];
                     return [
@@ -688,7 +687,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
                       Text(
                         OperationsReportData.timestamp(r.data['reported_at']),
                       ),
-                      _StatusPill(_statuses[r.status]!),
+                      ReportStatusPill(reportStatuses[r.status]!),
                       OutlinedButton(
                         onPressed: () => _details(r.id),
                         child: const Text('View Details'),
@@ -704,52 +703,165 @@ class _LguReportsPageState extends State<LguReportsPage> {
     },
   );
 
-  Widget _historyTab() => const _Panel(
-    padding: EdgeInsets.zero,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.all(16),
-          child: _SectionTitle('Report History'),
+  Widget _historyTab() => _ExportHistory(
+    key: ValueKey(_historyRevision),
+    load:
+        widget.historyLoader ??
+        () async => Supabase.instance.client.rpc<List<dynamic>>(
+          'kaisa_operations_export_history',
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              SizedBox(
-                width: 278,
-                child: TextField(
-                  enabled: false,
-                  decoration: InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Search report title or administrator',
-                    border: OutlineInputBorder(),
-                    isDense: true,
+  );
+}
+
+typedef _HistoryRow = ({Map<String, dynamic> row, DateTime day});
+
+class _ExportHistory extends StatefulWidget {
+  const _ExportHistory({super.key, required this.load});
+  final Future<List<dynamic>> Function() load;
+
+  @override
+  State<_ExportHistory> createState() => _ExportHistoryState();
+}
+
+class _ExportHistoryState extends State<_ExportHistory> {
+  String query = '';
+  OperationsReportType? type;
+  DateTimeRange? range;
+  late Future<List<_HistoryRow>> history = _readHistory();
+
+  Future<List<_HistoryRow>> _readHistory() async {
+    final entries = await widget.load();
+    return entries.map((entry) {
+      if (entry is! Map<String, dynamic>) {
+        throw const FormatException('Invalid report history record');
+      }
+      final timestamp = DateTime.tryParse(
+        entry['created_at']?.toString() ?? '',
+      );
+      if (timestamp == null) {
+        throw const FormatException('Invalid report history timestamp');
+      }
+      final date = timestamp.toUtc().add(const Duration(hours: 8));
+      return (row: entry, day: DateTime(date.year, date.month, date.day));
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<_HistoryRow>>(
+    future: history,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const LinearProgressIndicator();
+      }
+      if (snapshot.hasError) {
+        return ReportLoadError(
+          message:
+              'Could not load report history. Check your access and connection.',
+          retry: () {
+            final pending = _readHistory();
+            setState(() {
+              history = pending;
+            });
+          },
+        );
+      }
+      final records = snapshot.requireData
+          .where((entry) {
+            final row = entry.row;
+            return (type == null || row['type'] == type!.label) &&
+                (range == null ||
+                    !entry.day.isBefore(range!.start) &&
+                        !entry.day.isAfter(range!.end)) &&
+                [
+                  row['title'],
+                  row['administrator'],
+                ].join(' ').toLowerCase().contains(query);
+          })
+          .map((entry) => entry.row)
+          .toList();
+      return ReportPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const ReportSectionTitle('Report History'),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                SizedBox(
+                  width: 280,
+                  child: TextField(
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      hintText: 'Search title or administrator',
+                    ),
+                    onChanged: (v) =>
+                        setState(() => query = v.trim().toLowerCase()),
                   ),
                 ),
-              ),
-              OutlinedButton(onPressed: null, child: Text('All Report Types')),
-              OutlinedButton(onPressed: null, child: Text('Date Range')),
-            ],
-          ),
-        ),
-        _ReportTable(
-          headers: [
-            'Report Title',
-            'Report Type',
-            'Generated By',
-            'Reporting Period',
-            'Date and Time',
-            'Format',
+                DropdownButton<OperationsReportType>(
+                  value: type,
+                  hint: const Text('All Report Types'),
+                  items: [
+                    const DropdownMenuItem(child: Text('All Report Types')),
+                    for (final option in OperationsReportType.values)
+                      DropdownMenuItem(
+                        value: option,
+                        child: Text(option.label),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => type = v),
+                ),
+                OutlinedButton(
+                  onPressed: () async {
+                    final selected = await showDateRangePicker(
+                      context: context,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime.now().add(const Duration(days: 1)),
+                      initialDateRange: range,
+                    );
+                    if (mounted && selected != null) {
+                      setState(() => range = selected);
+                    }
+                  },
+                  child: Text(
+                    range == null
+                        ? 'Date Range'
+                        : [
+                            calendarDate(range!.start),
+                            calendarDate(range!.end),
+                          ].join(' \u2013 '),
+                  ),
+                ),
+                if (range != null)
+                  TextButton(
+                    onPressed: () => setState(() => range = null),
+                    child: const Text('Clear dates'),
+                  ),
+              ],
+            ),
+            ReportTable(
+              key: ValueKey((query, type, range)),
+              headers: const [
+                'Report Title',
+                'Report Type',
+                'Generated By',
+                'Reporting Period',
+                'Date and Time',
+                'Format',
+              ],
+              count: records.length,
+              empty: 'No report exports match the selected filters.',
+              cells: (i) => [
+                for (final key in ['title', 'type', 'administrator', 'period'])
+                  Text(records[i][key].toString()),
+                Text(OperationsReportData.timestamp(records[i]['created_at'])),
+                Text(records[i]['format'].toString()),
+              ],
+            ),
           ],
-          count: 0,
-          empty:
-              'Persistent export history is unavailable. Generated files are delivered to your device.',
         ),
-      ],
-    ),
+      );
+    },
   );
 }
