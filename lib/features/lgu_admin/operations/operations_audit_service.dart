@@ -14,6 +14,7 @@ class OperationsAuditRecord {
   OperationsAuditRecord.fromJson(Map<String, dynamic> row)
     : id = row['id'] as String,
       createdAt = DateTime.parse(row['created_at'] as String),
+      role = _text(row['actor_role']),
       administrator = _text(row['administrator_name']),
       email = _text(row['administrator_email']),
       module = row['module'] as String,
@@ -25,7 +26,7 @@ class OperationsAuditRecord {
       updated = _snapshot(row['updated_values']);
 
   final String id, module, action;
-  final String? administrator, email, subject, reference, description;
+  final String? role, administrator, email, subject, reference, description;
   final DateTime createdAt;
   final Map<String, String> previous, updated;
 

@@ -151,14 +151,17 @@ void main() {
       'Memo 2026-12',
     );
     await tap(tester, find.byType(DropdownButtonFormField<String>));
-    await tap(tester, find.text('Official LGU Endorsement').last);
+    await tap(
+      tester,
+      find.text('R08 \u2014 Requested by authorized party').last,
+    );
     await tap(tester, find.byType(CheckboxListTile));
     await tap(tester, find.text('Confirm appointment'));
     expect(data.changes.single, (
       'draft-org',
       null,
       'eligible-id',
-      'Official LGU Endorsement',
+      'R08 \u2014 Requested by authorized party',
       'Memo 2026-12',
     ));
   });
@@ -169,6 +172,8 @@ void main() {
     final data = _AssignmentFixture();
     await mount(tester, data, compact: true);
     await tap(tester, find.text('Revoke'));
+    await tap(tester, find.byType(DropdownButtonFormField<String>));
+    await tap(tester, find.textContaining('R08').last);
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Reason'),
       'End of term',
@@ -179,7 +184,7 @@ void main() {
       'published-org',
       'old-admin',
       null,
-      'End of term',
+      'R08 \u2014 Requested by authorized party: End of term',
       null,
     ));
     await tap(tester, find.byTooltip('Assignment history').last);

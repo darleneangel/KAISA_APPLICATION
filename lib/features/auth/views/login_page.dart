@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -134,6 +135,22 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _contactIt() async {
+    const contact = String.fromEnvironment('KAISA_IT_SUPPORT_EMAIL');
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(contact)) {
+      _showError(
+        'The IT support address is unavailable. Please contact your KAISA office.',
+      );
+      return;
+    }
+    try {
+      if (await launchUrl(Uri(scheme: 'mailto', path: contact))) return;
+    } catch (_) {
+      // Show the configured address if the device has no mail handler.
+    }
+    if (mounted) _showError('Email the IT administrator at $contact');
+  }
+
   Future<void> _signIn() async {
     if (_working) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -234,7 +251,15 @@ class _LoginPageState extends State<LoginPage> {
         message.contains('too many requests')) {
       return 'Too many attempts. Please try again later.';
     }
-    return error.message;
+    if (message.contains('banned') ||
+        message.contains('suspended') ||
+        message.contains('archived')) {
+      return 'Account access is restricted. Contact the IT administrator.';
+    }
+    if (message.contains('expired') || message.contains('session')) {
+      return 'Your session expired. Sign in again.';
+    }
+    return 'Unable to sign in. Check your connection and try again.';
   }
 
   void _showError(String message) {
@@ -486,6 +511,10 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                       ),
+                    ),
+                    TextButton(
+                      onPressed: _working ? null : _contactIt,
+                      child: const Text('Contact IT Administrator'),
                     ),
                     const SizedBox(height: 3),
                     SizedBox(

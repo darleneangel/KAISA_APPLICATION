@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -993,7 +994,7 @@ class _LiveReviewDialogState extends State<_LiveReviewDialog> {
   Future<void> _save() async {
     if (_approve == null ||
         _saving ||
-        (_approve == true && !_checked) ||
+        (_approve == true && (!_checked || _reason != 'R01')) ||
         (_approve == false &&
             (_reason == null ||
                 (_reason == 'other' && _other.text.trim().isEmpty)))) {
@@ -1113,8 +1114,24 @@ class _LiveReviewDialogState extends State<_LiveReviewDialog> {
               ],
               onChanged: _saving
                   ? null
-                  : (value) => setState(() => _approve = value),
+                  : (value) => setState(() {
+                      _approve = value;
+                      _reason = null;
+                    }),
             ),
+            if (_approve == true)
+              DropdownButtonFormField<String>(
+                hint: const Text('Select a reason'),
+                items: [
+                  DropdownMenuItem(
+                    value: 'R01',
+                    child: Text(reasonLabel('R01')),
+                  ),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() => _reason = value),
+              ),
             if (_approve == false) ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -1139,6 +1156,7 @@ class _LiveReviewDialogState extends State<_LiveReviewDialog> {
               if (_reason == 'other')
                 TextField(
                   controller: _other,
+                  onChanged: (_) => setState(() {}),
                   enabled: !_saving,
                   maxLength: 400,
                   decoration: const InputDecoration(
@@ -1166,7 +1184,15 @@ class _LiveReviewDialogState extends State<_LiveReviewDialog> {
         ),
         if (widget.canReview)
           FilledButton(
-            onPressed: _saving || _loadingDocument ? null : _save,
+            onPressed:
+                _saving ||
+                    _loadingDocument ||
+                    _approve == null ||
+                    _reason == null ||
+                    (_approve == true && !_checked) ||
+                    (_reason == 'other' && _other.text.trim().isEmpty)
+                ? null
+                : _save,
             child: Text(_saving ? 'Saving…' : 'Save decision'),
           ),
         if (widget.onArchive case final open?)

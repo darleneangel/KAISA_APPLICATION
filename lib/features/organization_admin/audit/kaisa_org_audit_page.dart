@@ -1,3 +1,4 @@
+import '../../../core/widgets/audit_details.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -776,57 +777,18 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
   void _details(OrgAuditRecord record) {
     showDialog<void>(
       context: context,
-      builder: (ctx) => Theme(
-        data: KaisaTypography.homeTheme(ctx),
-        child: AlertDialog(
-          title: const Text('Audit Record Details'),
-          scrollable: true,
-          content: SizedBox(
-            width: 490,
-            child: Builder(
-              builder: (context) {
-                final theme = Theme.of(context);
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final (label, value) in [
-                      ('User', record.actor),
-                      ('Actor user ID', record.actorUserId ?? 'Not recorded'),
-                      ('Role', record.role ?? 'Not recorded'),
-                      (
-                        'Permissions at time of action',
-                        record.permissionsLabel,
-                      ),
-                      ('Action', _attendanceActionLabel(record.action)),
-                      ('Date & time (PHT)', _dateLabel(context, record)),
-                      ('Subject', record.subject),
-                      ('Module', record.module),
-                      ('Browser', record.browser ?? 'Not recorded'),
-                      ('Device', record.device ?? 'Not recorded'),
-                    ]) ...[
-                      Text(
-                        label,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      SelectableText(value),
-                      const Divider(height: 14),
-                    ],
-                  ],
-                );
-              },
-            ),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => AuditDetails([
+        ('Administrator', record.actor),
+        ('Assigned role', record.role),
+        ('Module', record.module),
+        ('Action', _attendanceActionLabel(record.action)),
+        ('Subject', record.subject),
+        ('Date and time', _dateLabel(context, record)),
+        ('Actor user ID', record.actorUserId),
+        ('Permissions at time of action', record.permissionsLabel),
+        ('Browser', record.browser),
+        ('Device', record.device),
+      ]),
     );
   }
 }

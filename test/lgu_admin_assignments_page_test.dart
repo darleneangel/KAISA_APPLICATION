@@ -54,13 +54,13 @@ void main() {
           expect(params['p_version'], row['version']);
           if (status == 'eligible') {
             expect(params['p_role'], role);
-            expect(params['p_reason'], 'Assignment fixture');
+            expect(params['p_reason'], endsWith('Assignment fixture'));
             row['role'] = role;
             row['version'] = 'assignment-version';
             status = 'active';
           } else {
             expect(params['p_role'], isNull);
-            expect(params['p_reason'], 'Revocation fixture');
+            expect(params['p_reason'], endsWith('Revocation fixture'));
             row['role'] = null;
             status = 'revoked';
           }
@@ -85,8 +85,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Community Affairs Administrator'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byType(DropdownButtonFormField<String>).last,
+    );
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('R01').last);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byType(TextFormField));
     await tester.enterText(find.byType(TextFormField), 'Assignment fixture');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm Assignment'));
     await tester.pumpAndSettle();
     expect(find.text('Active'), findsOneWidget);
@@ -96,10 +104,15 @@ void main() {
     expect(find.text('Assignment History'), findsOneWidget);
     await tester.tap(find.text('Revoke Assignment').last);
     await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm Revocation'));
     await tester.pumpAndSettle();
-    expect(find.text('Enter a reason.'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('R08').last);
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Revocation fixture');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm Revocation'));
     await tester.pumpAndSettle();
     expect(find.text('Revoked'), findsOneWidget);

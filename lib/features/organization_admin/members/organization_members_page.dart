@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -543,26 +544,58 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
         return;
       }
       final approve = decision == _Decision.approve;
+      String? code;
+      String remarks = '';
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(approve ? 'Approve membership?' : 'Reject application?'),
-          content: Text(
-            approve
-                ? 'Approve ${m.residentName} as a member of this organization? Staff permissions are managed separately.'
-                : 'Reject the membership request of ${m.residentName}? The record will remain in application history. This page does not collect a rejection reason.',
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, update) => AlertDialog(
+            title: Text(
+              approve ? 'Approve membership?' : 'Reject application?',
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    approve
+                        ? 'Approve ${m.residentName} as a member of this organization? Staff permissions are managed separately.'
+                        : 'Reject the membership request of ${m.residentName}? The record will remain in application history.',
+                  ),
+                  ActionReason(
+                    codes: approve
+                        ? const ['R01']
+                        : const ['R02', 'R03', 'R04', 'R06'],
+                    value: code,
+                    onChanged: (v) => update(() => code = v),
+                  ),
+                  TextField(
+                    maxLength: 400,
+                    decoration: InputDecoration(
+                      labelText: code == 'R10'
+                          ? 'Explanation required'
+                          : 'Supporting remarks',
+                    ),
+                    onChanged: (v) => update(() => remarks = v),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Back'),
+              ),
+              FilledButton(
+                style: _primary(color: approve ? forest : red),
+                onPressed:
+                    code == null || (code == 'R10' && remarks.trim().isEmpty)
+                    ? null
+                    : () => Navigator.pop(dialogContext, true),
+                child: Text(approve ? 'Confirm approval' : 'Confirm rejection'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Back'),
-            ),
-            FilledButton(
-              style: _primary(color: approve ? forest : red),
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(approve ? 'Confirm approval' : 'Confirm rejection'),
-            ),
-          ],
         ),
       );
       if (!mounted ||
@@ -571,6 +604,7 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
         return;
       }
       await repository.reviewMembership(
+        reason: decisionReason(code!, remarks),
         membershipId: m.id,
         organizationId: organization,
         intakeId: m.intake?.id,

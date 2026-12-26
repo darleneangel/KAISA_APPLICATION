@@ -16,6 +16,7 @@ void main() {
   final date = DateTime(now.year, now.month, now.day + 3, 9);
   final end = date.add(const Duration(hours: 2));
   const organization = 'test-organization';
+  var venueAvailable = true;
   var isAdmin = true;
   var extraEvents = false;
   Map<String, dynamic>? savedDraft;
@@ -38,6 +39,8 @@ void main() {
         expect(params['p_organization_id'], organization);
         final Object? response;
         switch (rpc) {
+          case 'kaisa_admin_venue_available':
+            response = venueAvailable;
           case 'kaisa_admin_is_allowed':
             response = isAdmin;
           case 'kaisa_admin_event_schedule_v2':
@@ -278,13 +281,37 @@ void main() {
       find.widgetWithText(TextFormField, 'Organizer contact number'),
       '09171234567',
     );
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Community Service');
     await tapText(tester, 'Continue');
     expect(find.text('Bayanihan hours'), findsNothing);
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Venue / meeting location'),
       'City Hall',
     );
+    venueAvailable = false;
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('already reserved'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'))
+          .onPressed,
+      isNull,
+    );
+    expect(savedDraft, isNull);
+    venueAvailable = true;
+    await tapText(tester, 'Retry availability check');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
     await tapText(tester, 'Continue');
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Open to the public');
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Online registration');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Registration capacity'),
       '30',

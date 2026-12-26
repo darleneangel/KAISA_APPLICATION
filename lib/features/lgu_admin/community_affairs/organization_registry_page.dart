@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/search/search_query.dart';
@@ -1545,6 +1546,7 @@ class _StatusDialog extends StatefulWidget {
 }
 
 class _StatusDialogState extends State<_StatusDialog> {
+  String? _code;
   final _reason = TextEditingController();
   bool _confirmed = false;
   bool _saving = false;
@@ -1562,7 +1564,7 @@ class _StatusDialogState extends State<_StatusDialog> {
       _error = null;
     });
     try {
-      await widget.save(_reason.text.trim());
+      await widget.save(decisionReason(_code!, _reason.text));
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;
@@ -1604,6 +1606,13 @@ class _StatusDialogState extends State<_StatusDialog> {
           children: [
             VerificationNotice(explanation),
             const SizedBox(height: 16),
+            ActionReason(
+              codes: widget.action == 'Publish'
+                  ? const ['R01']
+                  : const ['R05', 'R08'],
+              value: _code,
+              onChanged: (v) => setState(() => _code = v),
+            ),
             TextField(
               controller: _reason,
               readOnly: _saving,
@@ -1630,7 +1639,11 @@ class _StatusDialogState extends State<_StatusDialog> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: _saving || !_confirmed || _reason.text.trim().length < 3
+            onPressed:
+                _code == null ||
+                    _saving ||
+                    !_confirmed ||
+                    _reason.text.trim().length < 3
                 ? null
                 : _submit,
             child: Text(_saving ? 'Saving…' : widget.action),

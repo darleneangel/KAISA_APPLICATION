@@ -1,3 +1,4 @@
+import '../../../core/widgets/audit_details.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -556,84 +557,30 @@ class _AuditDetails extends StatelessWidget {
   const _AuditDetails({required this.record});
   final OperationsAuditRecord record;
   @override
-  Widget build(BuildContext context) {
-    Widget field(String label, String? value) => Padding(
-      padding: const EdgeInsets.only(bottom: 11),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.labelMedium),
-          const SizedBox(height: 4),
-          SelectableText(value ?? 'Unavailable'),
-        ],
+  Widget build(BuildContext context) => AuditDetails([
+    ('Administrator', record.administrator),
+    ('Assigned role', record.role),
+    ('Email', record.email),
+    ('Module', record.module),
+    ('Action', record.action),
+    ('Subject', record.subject),
+    ('Date and time', record.formattedTime),
+    ('Audit reference', record.id),
+    ('Subject reference', record.reference),
+    ...auditReasonFields(record.description),
+    if (record.previous.isNotEmpty)
+      (
+        'Previous values',
+        record.previous.entries
+            .map((entry) => [entry.key, entry.value].join(': '))
+            .join('\n'),
       ),
-    );
-    return AlertDialog(
-      title: Row(
-        children: [
-          const Expanded(child: Text('Audit Record Details')),
-          IconButton(
-            tooltip: 'Close details',
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.close),
-          ),
-        ],
+    if (record.updated.isNotEmpty)
+      (
+        'Updated values',
+        record.updated.entries
+            .map((entry) => [entry.key, entry.value].join(': '))
+            .join('\n'),
       ),
-      content: SizedBox(
-        width: 580,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              field('Audit reference', record.id),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: field('Administrator', record.administrator)),
-                  const SizedBox(width: 12),
-                  Expanded(child: field('Email', record.email)),
-                ],
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: field('Module', record.module)),
-                  const SizedBox(width: 12),
-                  Expanded(child: field('Action', record.action)),
-                ],
-              ),
-              field('Subject', record.subject),
-              if (record.reference != null)
-                field('Subject reference', record.reference),
-              field('Date and time', record.formattedTime),
-              if (record.description != null)
-                field('Description', record.description),
-              if (record.previous.isNotEmpty || record.updated.isNotEmpty)
-                const Divider(),
-              if (record.previous.isNotEmpty)
-                field(
-                  'Previous values',
-                  record.previous.entries
-                      .map((e) => '${e.key}: ${e.value}')
-                      .join('\n'),
-                ),
-              if (record.updated.isNotEmpty)
-                field(
-                  'Updated values',
-                  record.updated.entries
-                      .map((e) => '${e.key}: ${e.value}')
-                      .join('\n'),
-                ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
-        ),
-      ],
-    );
-  }
+  ]);
 }

@@ -1,9 +1,34 @@
-part of 'operations_reports_page.dart';
+import 'dart:math' as math;
 
-List<String> _options(Iterable<String> values) =>
+import 'package:flutter/material.dart';
+
+import '../../../core/widgets/chart_details_dialog.dart';
+import 'operations_report_data.dart';
+
+const reportGreen = Color(0xff00492c);
+const _gold = Color(0xfffdbc19);
+const reportBorder = Color(0xffd4ded6);
+const _blue = Color(0xff536782);
+const _series = [
+  reportGreen,
+  Color(0xff3b8160),
+  _gold,
+  _blue,
+  Color(0xff806098),
+  Color(0xff9b5638),
+];
+const reportGap = SizedBox(height: 16);
+const reportStatuses = {
+  'pending': 'Pending Review',
+  'investigating': 'Under Review',
+  'resolved': 'Resolved',
+  'dismissed': 'Dismissed',
+};
+
+List<String> reportOptions(Iterable<String> values) =>
     values.toSet().toList()..sort();
 
-Map<String, int> _tally(Iterable<String> values) {
+Map<String, int> reportTally(Iterable<String> values) {
   final totals = <String, int>{};
   for (final value in values) {
     totals.update(value, (n) => n + 1, ifAbsent: () => 1);
@@ -17,8 +42,12 @@ Map<String, int> _tally(Iterable<String> values) {
   );
 }
 
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child, this.padding = const EdgeInsets.all(14)});
+class ReportPanel extends StatelessWidget {
+  const ReportPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+  });
   final Widget child;
   final EdgeInsets padding;
 
@@ -30,14 +59,15 @@ class _Panel extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(8),
-      side: const BorderSide(color: _border),
+      side: const BorderSide(color: reportBorder),
     ),
     child: Padding(padding: padding, child: child),
   );
 }
 
-class _Across extends StatelessWidget {
-  const _Across({
+class ReportAcross extends StatelessWidget {
+  const ReportAcross({
+    super.key,
     required this.heading,
     required this.actions,
     this.breakpoint = 640,
@@ -67,8 +97,8 @@ class _Across extends StatelessWidget {
   );
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+class ReportSectionTitle extends StatelessWidget {
+  const ReportSectionTitle(this.text, {super.key});
   final String text;
   @override
   Widget build(BuildContext context) => Text(
@@ -79,21 +109,26 @@ class _SectionTitle extends StatelessWidget {
   );
 }
 
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message, required this.retry});
+class ReportLoadError extends StatelessWidget {
+  const ReportLoadError({
+    super.key,
+    required this.message,
+    required this.retry,
+  });
   final String message;
   final VoidCallback retry;
   @override
-  Widget build(BuildContext context) => _Panel(
-    child: _Across(
+  Widget build(BuildContext context) => ReportPanel(
+    child: ReportAcross(
       heading: Text(message),
       actions: [OutlinedButton(onPressed: retry, child: const Text('Retry'))],
     ),
   );
 }
 
-class _SelectBox extends StatelessWidget {
-  const _SelectBox({
+class ReportSelectBox extends StatelessWidget {
+  const ReportSelectBox({
+    super.key,
     required this.label,
     required this.value,
     required this.options,
@@ -141,8 +176,12 @@ class _SelectBox extends StatelessWidget {
   );
 }
 
-class _DateControl extends StatelessWidget {
-  const _DateControl({required this.range, required this.onChanged});
+class ReportDateControl extends StatelessWidget {
+  const ReportDateControl({
+    super.key,
+    required this.range,
+    required this.onChanged,
+  });
   final DateTimeRange? range;
   final ValueChanged<DateTimeRange?> onChanged;
 
@@ -166,8 +205,8 @@ class _DateControl extends StatelessWidget {
   );
 }
 
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.label, this.child);
+class ReportFieldLabel extends StatelessWidget {
+  const ReportFieldLabel(this.label, this.child, {super.key});
   final String label;
   final Widget child;
   @override
@@ -182,8 +221,9 @@ class _FieldLabel extends StatelessWidget {
   );
 }
 
-class _FilterForm extends StatelessWidget {
-  const _FilterForm({
+class ReportFilterForm extends StatelessWidget {
+  const ReportFilterForm({
+    super.key,
     required this.filters,
     required this.hosts,
     required this.categories,
@@ -205,9 +245,9 @@ class _FilterForm extends StatelessWidget {
       runSpacing: 10,
       crossAxisAlignment: WrapCrossAlignment.end,
       children: [
-        _FieldLabel(
+        ReportFieldLabel(
           'Date Range',
-          _DateControl(
+          ReportDateControl(
             range: f.range,
             onChanged: (value) => onChanged(
               OperationsReportFilters(
@@ -220,9 +260,9 @@ class _FilterForm extends StatelessWidget {
           ),
         ),
         if (showType)
-          _FieldLabel(
+          ReportFieldLabel(
             'Report Type',
-            _ReportTypeSelect(
+            ReportTypeSelect(
               type: f.type,
               onChanged: (type) => onChanged(
                 OperationsReportFilters(
@@ -239,9 +279,9 @@ class _FilterForm extends StatelessWidget {
             ),
           ),
         if (!f.isAnnouncement) ...[
-          _FieldLabel(
+          ReportFieldLabel(
             'Organization',
-            _SelectBox(
+            ReportSelectBox(
               label: 'All Organizations',
               value: f.host,
               options: hosts,
@@ -255,9 +295,9 @@ class _FilterForm extends StatelessWidget {
               ),
             ),
           ),
-          _FieldLabel(
+          ReportFieldLabel(
             'Event Category',
-            _SelectBox(
+            ReportSelectBox(
               label: 'All Categories',
               value: f.category,
               options: categories,
@@ -282,8 +322,9 @@ class _FilterForm extends StatelessWidget {
   }
 }
 
-class _ReportTypeSelect extends StatelessWidget {
-  const _ReportTypeSelect({
+class ReportTypeSelect extends StatelessWidget {
+  const ReportTypeSelect({
+    super.key,
     required this.type,
     required this.onChanged,
     this.width = 200,
@@ -292,7 +333,7 @@ class _ReportTypeSelect extends StatelessWidget {
   final ValueChanged<OperationsReportType> onChanged;
   final double width;
   @override
-  Widget build(BuildContext context) => _SelectBox(
+  Widget build(BuildContext context) => ReportSelectBox(
     label: 'Report Type',
     value: type.name,
     width: width,
@@ -305,17 +346,17 @@ class _ReportTypeSelect extends StatelessWidget {
   );
 }
 
-class _Metrics extends StatelessWidget {
-  const _Metrics({required this.values, required this.icons});
+class ReportMetrics extends StatelessWidget {
+  const ReportMetrics({super.key, required this.values, required this.icons});
   final Map<String, int> values;
   final List<IconData> icons;
   @override
-  Widget build(BuildContext context) => _Grid(
+  Widget build(BuildContext context) => ReportGrid(
     columns: 4,
     minWidth: 174,
     children: [
       for (final (index, metric) in values.entries.indexed)
-        _Panel(
+        ReportPanel(
           padding: EdgeInsets.zero,
           child: chartDrilldown(
             onTap: () => showChartBreakdown(context, metric.key, metric.value),
@@ -324,7 +365,7 @@ class _Metrics extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ColoredBox(
-                    color: index == 3 ? _gold : _green,
+                    color: index == 3 ? _gold : reportGreen,
                     child: const SizedBox(width: 3),
                   ),
                   Expanded(
@@ -357,9 +398,8 @@ class _Metrics extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: (index == 3 ? _gold : _green).withValues(
-                                alpha: .14,
-                              ),
+                              color: (index == 3 ? _gold : reportGreen)
+                                  .withValues(alpha: .14),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: Icon(
@@ -381,8 +421,9 @@ class _Metrics extends StatelessWidget {
   );
 }
 
-class _Grid extends StatelessWidget {
-  const _Grid({
+class ReportGrid extends StatelessWidget {
+  const ReportGrid({
+    super.key,
     required this.columns,
     required this.minWidth,
     required this.children,
@@ -410,15 +451,15 @@ class _Grid extends StatelessWidget {
   );
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill(this.label);
+class ReportStatusPill extends StatelessWidget {
+  const ReportStatusPill(this.label, {super.key});
   final String label;
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch (label.toLowerCase()) {
       'resolved' ||
       'published' ||
-      'upcoming' => (const Color(0xffdff3e8), _green),
+      'upcoming' => (const Color(0xffdff3e8), reportGreen),
       'pending review' ||
       'ongoing' ||
       'draft' => (const Color(0xffffedc3), const Color(0xff634600)),
@@ -447,23 +488,24 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
-class _ReportTable extends StatefulWidget {
-  const _ReportTable({
+class ReportTable extends StatefulWidget {
+  const ReportTable({
     super.key,
     required this.headers,
     required this.count,
-    this.cells,
+    required this.cells,
     this.empty = 'No records match the selected filters.',
   });
   final List<String> headers;
   final int count;
-  final List<Widget> Function(int)? cells;
+  final List<Widget> Function(int) cells;
   final String empty;
+
   @override
-  State<_ReportTable> createState() => _ReportTableState();
+  State<ReportTable> createState() => _ReportTableState();
 }
 
-class _ReportTableState extends State<_ReportTable> {
+class _ReportTableState extends State<ReportTable> {
   static const _pageSize = 6;
   int _page = 0;
 
@@ -514,7 +556,7 @@ class _ReportTableState extends State<_ReportTable> {
                   for (var i = start; i < end; i++)
                     TableRow(
                       children: [
-                        for (final cell in widget.cells!(i))
+                        for (final cell in widget.cells(i))
                           Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -541,7 +583,7 @@ class _ReportTableState extends State<_ReportTable> {
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: _Across(
+            child: ReportAcross(
               heading: Text('Showing ${start + 1}–$end of $total records'),
               actions: [
                 OutlinedButton(
@@ -566,8 +608,9 @@ class _ReportTableState extends State<_ReportTable> {
   }
 }
 
-class _Charts extends StatelessWidget {
-  const _Charts({
+class ReportCharts extends StatelessWidget {
+  const ReportCharts({
+    super.key,
     required this.categoryTitle,
     required this.breakdownTitle,
     required this.monthTitle,
@@ -590,7 +633,7 @@ class _Charts extends StatelessWidget {
       (n, m) => math.max(n, math.max(m.$2, m.$3)),
     );
     final total = statuses.values.fold(0, (a, b) => a + b);
-    return _Grid(
+    return ReportGrid(
       columns: 3,
       minWidth: 230,
       children: [
@@ -704,7 +747,7 @@ class _Charts extends StatelessWidget {
                         chartDrilldown(
                           onTap: () =>
                               _showMonths(context, firstLabel, second: false),
-                          child: _legend(_green, firstLabel),
+                          child: _legend(reportGreen, firstLabel),
                         ),
                         if (secondLabel != null)
                           chartDrilldown(
@@ -751,7 +794,7 @@ class _Charts extends StatelessWidget {
                                         child: _bar(
                                           month.$2,
                                           monthPeak,
-                                          _green,
+                                          reportGreen,
                                           firstLabel,
                                           plotHeight,
                                         ),
@@ -815,13 +858,13 @@ class _Charts extends StatelessWidget {
     ],
   );
 
-  Widget _chart(String title, Widget? child) => _Panel(
+  Widget _chart(String title, Widget? child) => ReportPanel(
     child: SizedBox(
       height: 185,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle(title),
+          ReportSectionTitle(title),
           const SizedBox(height: 10),
           Expanded(
             child: child ?? const Center(child: Text('No matching data.')),

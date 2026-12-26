@@ -84,12 +84,27 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Enter at least 5 characters.'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).at(0), 'Test incident');
+    expect(calls, isNot(contains('kaisa_systems_incident_create')));
+    for (final (hint, option) in [
+      ('Select incident type', 'System Malfunction'),
+      ('Select category', 'Other'),
+      ('Select severity', 'Medium'),
+    ]) {
+      await tester.tap(
+        find.ancestor(
+          of: find.text(hint),
+          matching: find.byType(DropdownButtonFormField<String>),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
     await tester.enterText(
-      find.byType(TextFormField).at(1),
+      find.byType(TextFormField).last,
       'Test incident description only.',
     );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
         of: find.byType(Dialog),
@@ -98,7 +113,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(calls, contains('kaisa_systems_incident_create'));
-    expect(find.text('Test incident'), findsOneWidget);
+    expect(find.text('System Malfunction'), findsOneWidget);
     await tester.tap(find.text('Details'));
     await tester.pumpAndSettle();
     expect(find.text('Incident created'), findsOneWidget);
@@ -109,26 +124,33 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(transition, isNull);
-    expect(find.text('Select a status.'), findsOneWidget);
+
     await tester.tap(
-      find.descendant(
-        of: find.byType(Dialog).last,
-        matching: find.byType(DropdownButtonFormField<String>),
-      ),
+      find
+          .descendant(
+            of: find.byType(Dialog).last,
+            matching: find.byType(DropdownButtonFormField<String>),
+          )
+          .first,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Investigating').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('R03').last);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextFormField).last,
       'Reviewing recorded evidence.',
     );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Confirm'));
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(transition?['p_status'], 'investigating');
     expect(transition?['p_expected_version'], 1);
-    expect(transition?['p_reason'], 'Reviewing recorded evidence.');
+    expect(transition?['p_reason'], endsWith('Reviewing recorded evidence.'));
   });
 
   testWidgets('denied read disables incident creation', (tester) async {

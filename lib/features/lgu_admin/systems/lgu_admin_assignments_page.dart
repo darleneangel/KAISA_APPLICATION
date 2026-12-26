@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -801,6 +802,7 @@ class _AssignmentForm extends StatefulWidget {
 
 class _AssignmentFormState extends State<_AssignmentForm> {
   final _search = TextEditingController();
+  String? _code;
   final _reason = TextEditingController();
   final _form = GlobalKey<FormState>();
   Timer? _timer;
@@ -877,7 +879,7 @@ class _AssignmentFormState extends State<_AssignmentForm> {
         'p_role': widget.revoke ? null : _selectedRole,
         'p_expected_role': target['role'],
         'p_version': target['version'],
-        'p_reason': _reason.text.trim(),
+        'p_reason': decisionReason(_code!, _reason.text),
       });
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
@@ -1054,8 +1056,16 @@ class _AssignmentFormState extends State<_AssignmentForm> {
                             ? 'Revocation Reason'
                             : 'Assignment Reason',
                       ),
+                      ActionReason(
+                        codes: widget.revoke
+                            ? const ['R05', 'R08']
+                            : const ['R01', 'R08'],
+                        value: _code,
+                        onChanged: (v) => setState(() => _code = v),
+                      ),
                       TextFormField(
                         controller: _reason,
+                        onChanged: (_) => setState(() {}),
                         enabled: !_saving,
                         minLines: 3,
                         maxLines: 4,
@@ -1099,7 +1109,14 @@ class _AssignmentFormState extends State<_AssignmentForm> {
                           foregroundColor: theme.colorScheme.onError,
                         )
                       : null,
-                  onPressed: _saving ? null : _save,
+                  onPressed:
+                      _code == null ||
+                          _saving ||
+                          _target == null ||
+                          (!widget.revoke && _selectedRole == null) ||
+                          _reason.text.trim().isEmpty
+                      ? null
+                      : _save,
                   child: Text(
                     widget.revoke ? 'Confirm Revocation' : 'Confirm Assignment',
                   ),

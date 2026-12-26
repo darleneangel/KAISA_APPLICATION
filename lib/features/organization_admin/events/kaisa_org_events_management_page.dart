@@ -1,3 +1,5 @@
+import '../../../core/widgets/action_reason.dart';
+import 'dart:async';
 import '../../../core/widgets/chart_details_dialog.dart';
 import '../../../core/search/search_query.dart';
 import 'dart:convert';
@@ -1361,6 +1363,7 @@ class _KaisaOrgEventsManagementPageState
       context: context,
       barrierDismissible: false,
       builder: (_) => _EventComposer(
+        organizationId: organizationId,
         original: original,
         onDay: onDay,
         serverNow: serverNow,
@@ -1454,7 +1457,11 @@ class _KaisaOrgEventsManagementPageState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            saved
+            error is PostgrestException &&
+                    (error.code == '23P01' ||
+                        error.message == 'KAISA_VENUE_RESERVED')
+                ? _EventComposerState._venueConflict
+                : saved
                 ? 'Event saved as a draft, but publishing failed: $error'
                 : 'Could not save event: $error',
           ),
@@ -1918,7 +1925,13 @@ class _RegistrationFieldDraft {
 }
 
 class _EventComposer extends StatefulWidget {
-  const _EventComposer({this.original, this.onDay, this.serverNow});
+  const _EventComposer({
+    required this.organizationId,
+    this.original,
+    this.onDay,
+    this.serverNow,
+  });
+  final String organizationId;
   final Map<String, dynamic>? original;
   final DateTime? onDay;
   final DateTime? serverNow;
@@ -2001,7 +2014,56 @@ class _EventComposerState extends State<_EventComposer> {
   Uint8List? _imageBytes;
   String? _imageExtension;
   String? _imageMimeType;
-  String? _warning;
+  String? _warning, _venueError;
+  int _venueRequest = 0;
+  bool _checkingVenue = false, _available = false;
+  Timer? _venueTimer;
+
+  void _checkVenue() {
+    _venueTimer?.cancel();
+    final request = ++_venueRequest;
+    final venue = _value('location');
+    setState(() {
+      _venueError = null;
+      _available = false;
+      _checkingVenue = venue.isNotEmpty && _endsAt.isAfter(_startsAt);
+    });
+    if (!_checkingVenue) return;
+    _venueTimer = Timer(const Duration(milliseconds: 350), () async {
+      String? error;
+      try {
+        final free = await Supabase.instance.client
+            .rpc<bool>(
+              'kaisa_admin_venue_available',
+              params: {
+                'p_organization_id': widget.organizationId,
+                'p_event_id': widget.original?['event_id'],
+                'p_location': venue,
+                'p_starts': EventScheduleRules.toInstant(
+                  _startsAt,
+                ).toIso8601String(),
+                'p_ends': EventScheduleRules.toInstant(
+                  _endsAt,
+                ).toIso8601String(),
+              },
+            )
+            .timeout(const Duration(seconds: 12));
+        if (!free) error = _venueConflict;
+      } catch (_) {
+        error =
+            'Venue availability could not be verified. Check your connection and retry.';
+      }
+      if (!mounted || request != _venueRequest) return;
+      setState(() {
+        _checkingVenue = false;
+        _venueError = error;
+        _available = error == null;
+      });
+    });
+  }
+
+  static const _venueConflict =
+      'The selected venue is already reserved during this schedule. Please select another venue or time.';
 
   String get _existingImagePath =>
       widget.original?['cover_image_path']?.toString() ?? '';
@@ -2056,10 +2118,11 @@ class _EventComposerState extends State<_EventComposer> {
             : _startsAt.subtract(const Duration(days: 1)));
     _registrationClosesAt =
         _asWall(event['registration_closes_at']) ?? _startsAt;
-    _category = event['category']?.toString() ?? 'Community Service';
-    _audience = event['audience']?.toString() ?? 'Public';
-    _registrationMode = event['registration_mode']?.toString() ?? 'instant';
+    _category = event['category']?.toString() ?? '';
+    _audience = event['audience']?.toString() ?? '';
+    _registrationMode = event['registration_mode']?.toString() ?? '';
     _originalStart = _startsAt;
+    if (widget.original != null) _checkVenue();
     _originalEnd = _endsAt;
     _originalOpens = _registrationOpensAt;
     _originalCloses = _registrationClosesAt;
@@ -2077,6 +2140,7 @@ class _EventComposerState extends State<_EventComposer> {
 
   @override
   void dispose() {
+    _venueTimer?.cancel();
     for (final controller in _fields.values) {
       controller.dispose();
     }
@@ -2104,6 +2168,7 @@ class _EventComposerState extends State<_EventComposer> {
     padding: const EdgeInsets.only(bottom: 13),
     child: TextFormField(
       controller: _fields[key],
+      onChanged: key == 'location' ? (_) => _checkVenue() : null,
       maxLines: lines,
       keyboardType: keyboardType,
       maxLength: key == 'contact_phone' ? 11 : null,
@@ -2167,9 +2232,9 @@ class _EventComposerState extends State<_EventComposer> {
   ) => Padding(
     padding: const EdgeInsets.only(bottom: 13),
     child: DropdownButtonFormField<String>(
-      initialValue: options.containsKey(selected)
-          ? selected
-          : options.keys.first,
+      initialValue: options.containsKey(selected) ? selected : null,
+      hint: const Text('Select an option'),
+      validator: (v) => v == null ? 'Select an option.' : null,
       isExpanded: true,
       decoration: InputDecoration(
         labelText: label,
@@ -2441,13 +2506,26 @@ class _EventComposerState extends State<_EventComposer> {
           _twoColumns(
             _dateField('Event starts', _startsAt, (value) {
               _startsAt = value;
+              _checkVenue();
             }),
             _dateField('Event ends', _endsAt, (value) {
               _endsAt = value;
+              _checkVenue();
             }),
           ),
           Text('Event duration: $_durationLabel'),
           _input('location', 'Venue / meeting location'),
+          if (_checkingVenue) const LinearProgressIndicator(),
+          if (_venueError case final error?) ...[
+            Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            TextButton(
+              onPressed: _checkVenue,
+              child: const Text('Retry availability check'),
+            ),
+          ],
           _input(
             'assembly_venue',
             'Assembly point (optional)',
@@ -2716,6 +2794,7 @@ class _EventComposerState extends State<_EventComposer> {
   );
 
   void _save(bool publish) {
+    if (!_available) return;
     if (!(_formKey.currentState?.validate() ?? true)) return;
     final validation = _validateAll();
     if (validation != null) {
@@ -2929,14 +3008,23 @@ class _EventComposerState extends State<_EventComposer> {
             child: const Text('Back'),
           ),
         if (_step < _steps.length - 1)
-          FilledButton(onPressed: _continueStep, child: const Text('Continue'))
+          FilledButton(
+            onPressed:
+                (_step == 0 && _category.isEmpty) ||
+                    (_step == 1 && !_available) ||
+                    (_step == 2 &&
+                        (_audience.isEmpty || _registrationMode.isEmpty))
+                ? null
+                : _continueStep,
+            child: const Text('Continue'),
+          )
         else ...[
           OutlinedButton(
-            onPressed: () => _save(false),
+            onPressed: !_available ? null : () => _save(false),
             child: const Text('Save draft'),
           ),
           FilledButton.icon(
-            onPressed: () => _save(true),
+            onPressed: !_available ? null : () => _save(true),
             icon: const Icon(Icons.publish_outlined),
             label: const Text('Publish event'),
           ),
@@ -3565,6 +3653,7 @@ class _CancelEventDialog extends StatefulWidget {
 }
 
 class _CancelEventDialogState extends State<_CancelEventDialog> {
+  String? _code;
   final _reasonController = TextEditingController();
 
   @override
@@ -3583,6 +3672,11 @@ class _CancelEventDialogState extends State<_CancelEventDialog> {
           'The event will remain in the organization’s history. Add a reason for residents and staff.',
         ),
         const SizedBox(height: 12),
+        ActionReason(
+          codes: const ['R05', 'R08'],
+          value: _code,
+          onChanged: (v) => setState(() => _code = v),
+        ),
         TextField(
           controller: _reasonController,
           maxLength: 1000,
@@ -3601,9 +3695,12 @@ class _CancelEventDialogState extends State<_CancelEventDialog> {
         child: const Text('Back'),
       ),
       FilledButton(
-        onPressed: _reasonController.text.trim().isEmpty
+        onPressed: _code == null || _reasonController.text.trim().isEmpty
             ? null
-            : () => Navigator.pop(context, _reasonController.text.trim()),
+            : () => Navigator.pop(
+                context,
+                decisionReason(_code!, _reasonController.text),
+              ),
         child: const Text('Confirm cancellation'),
       ),
     ],

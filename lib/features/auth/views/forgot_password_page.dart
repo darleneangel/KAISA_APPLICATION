@@ -27,6 +27,7 @@ class _CivicColors {
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final _formKey = GlobalKey<FormState>();
+  bool _confirmed = false;
   final _email = TextEditingController();
   bool _busy = false;
 
@@ -103,9 +104,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       await Supabase.instance.client.auth.resetPasswordForEmail(email);
       if (!mounted) return;
       context.go('/reset-password?email=${Uri.encodeComponent(email)}');
-    } on AuthException catch (error) {
+    } on AuthException {
       if (!mounted) return;
-      _showMessage(error.message);
+      _showMessage(
+        'Unable to request a recovery code right now. Please try again later.',
+      );
     } catch (_) {
       if (!mounted) return;
       _showMessage('Unable to send your recovery code. Please try again.');
@@ -347,133 +350,152 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       ),
                     ),
                     const SizedBox(height: 7),
-                    Text(
-                      'Enter your registered email to receive a recovery code.',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        color: _CivicColors.muted,
-                        fontSize: 13,
-                        height: 1.45,
+                    if (!_confirmed) ...[
+                      const Text('Security question'),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Do you have access to the email registered to your KAISA account?',
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Email address',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        color: _CivicColors.ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: () => setState(() => _confirmed = true),
+                        child: const Text('Yes, continue'),
                       ),
-                    ),
-                    const SizedBox(height: 5),
-                    TextFormField(
-                      controller: _email,
-                      enabled: !_busy,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.email],
-                      autocorrect: false,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 14,
-                        color: _CivicColors.ink,
+                      TextButton(
+                        onPressed: () => context.go('/login'),
+                        child: const Text(
+                          'No, return to login for IT assistance',
+                        ),
                       ),
-                      onFieldSubmitted: (_) => _sendRecoveryCode(),
-                      decoration: InputDecoration(
-                        hintText: 'you@example.com',
-                        hintStyle: TextStyle(
+                    ] else ...[
+                      Text(
+                        'Enter your registered email to receive a recovery code.',
+                        style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 13,
                           color: _CivicColors.muted,
+                          fontSize: 13,
+                          height: 1.45,
                         ),
-                        prefixIcon: const Icon(
-                          Icons.alternate_email_rounded,
-                          color: _CivicColors.green,
-                          size: 20,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Email address',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          color: _CivicColors.ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                         ),
-                        filled: true,
-                        fillColor: _CivicColors.input,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 11,
+                      ),
+                      const SizedBox(height: 5),
+                      TextFormField(
+                        controller: _email,
+                        enabled: !_busy,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.email],
+                        autocorrect: false,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          color: _CivicColors.ink,
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: _CivicColors.border,
+                        onFieldSubmitted: (_) => _sendRecoveryCode(),
+                        decoration: InputDecoration(
+                          hintText: 'you@example.com',
+                          hintStyle: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            color: _CivicColors.muted,
                           ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
+                          prefixIcon: const Icon(
+                            Icons.alternate_email_rounded,
                             color: _CivicColors.green,
-                            width: 1.8,
+                            size: 20,
+                          ),
+                          filled: true,
+                          fillColor: _CivicColors.input,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 11,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                              color: _CivicColors.border,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: const BorderSide(
+                              color: _CivicColors.green,
+                              width: 1.8,
+                            ),
+                          ),
+                          errorMaxLines: 3,
+                        ),
+                        validator: (value) {
+                          final email = (value ?? '').trim();
+                          if (!RegExp(
+                            r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                          ).hasMatch(email)) {
+                            return 'Please enter a valid email address';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton(
+                        onPressed: _busy ? null : _sendRecoveryCode,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _CivicColors.forest,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 44),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        errorMaxLines: 3,
-                      ),
-                      validator: (value) {
-                        final email = (value ?? '').trim();
-                        if (!RegExp(
-                          r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                        ).hasMatch(email)) {
-                          return 'Please enter a valid email address';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton(
-                      onPressed: _busy ? null : _sendRecoveryCode,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _CivicColors.forest,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 44),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: _busy
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    'Send recovery code',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
+                        child: _busy
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Send recovery code',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                const CircleAvatar(
-                                  radius: 12,
-                                  backgroundColor: _CivicColors.gold,
-                                  child: Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 16,
-                                    color: _CivicColors.forest,
+                                  const SizedBox(width: 8),
+                                  const CircleAvatar(
+                                    radius: 12,
+                                    backgroundColor: _CivicColors.gold,
+                                    child: Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 16,
+                                      color: _CivicColors.forest,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                    ),
-                    const SizedBox(height: 5),
+                                ],
+                              ),
+                      ),
+                      const SizedBox(height: 5),
+                    ],
                     TextButton(
                       onPressed: _busy ? null : () => context.go('/login'),
                       child: Text(

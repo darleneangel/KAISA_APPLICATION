@@ -1,5 +1,3 @@
-import '../../../core/widgets/chart_details_dialog.dart';
-import '../../../core/search/search_query.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -545,7 +543,7 @@ class _LguReportsPageState extends State<LguReportsPage> {
                 (f.category == null || f.category == r.category) &&
                 (_caseStatus == null || _caseStatus == r.status) &&
                 f.contains(r.data['reported_at']) &&
-                SearchQuery(query).matches(['${r.id} ${r.title} ${r.host}']),
+                '${r.id} ${r.title} ${r.host}'.toLowerCase().contains(query),
           )
           .toList();
       int n(String status) => rows.where((r) => r.status == status).length;

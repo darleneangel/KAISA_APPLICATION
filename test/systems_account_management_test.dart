@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/services.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -27,6 +29,11 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
+      SharedPreferences.setMockInitialValues({});
+      const links = MethodChannel('com.llfbandit.app_links/events');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(links, (_) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(links, null));
       final requests = <Map<String, dynamic>>[];
       await tester.pumpWidget(
         MaterialApp(
@@ -217,17 +224,28 @@ void main() {
       expect(requests.single['p_id'], 'resident-fixture');
       await tester.tap(find.text('Confirm Reactivation'));
       await tester.pumpAndSettle();
-      expect(find.text('Enter at least five characters.'), findsOneWidget);
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('R09').last);
+      await tester.pumpAndSettle();
       expect(requests, hasLength(1));
       await tester.enterText(
         find.byType(TextFormField),
         'Reviewed and cleared.',
       );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Confirm Reactivation'));
       await tester.tap(find.text('Confirm Reactivation'));
       await tester.pumpAndSettle();
       expect(result, true);
       expect(requests.last, containsPair('p_expected_status', 'suspended'));
-      expect(requests.last, containsPair('p_reason', 'Reviewed and cleared.'));
+      expect(
+        requests.last,
+        containsPair(
+          'p_reason',
+          'R09 \u2014 Corrective action completed: Reviewed and cleared.',
+        ),
+      );
       expect(requests.last, containsPair('p_action', 'reactivate'));
     },
   );

@@ -1,14 +1,21 @@
-part of 'operations_reports_page.dart';
+import 'package:flutter/material.dart';
 
-class _PreviewResult {
-  const _PreviewResult(this.data, this.title, {required this.generated});
+import '../../../core/widgets/action_reason.dart';
+import 'operations_moderation_model.dart';
+import 'operations_moderation_service.dart';
+import 'operations_report_data.dart';
+import 'operations_report_widgets.dart';
+
+class ReportPreviewResult {
+  const ReportPreviewResult(this.data, this.title, {required this.generated});
   final OperationsReportData data;
   final String title;
   final bool generated;
 }
 
-class _GenerateReportDialog extends StatefulWidget {
-  const _GenerateReportDialog({
+class GenerateReportDialog extends StatefulWidget {
+  const GenerateReportDialog({
+    super.key,
     required this.filters,
     required this.hosts,
     required this.categories,
@@ -21,10 +28,10 @@ class _GenerateReportDialog extends StatefulWidget {
   final Future<void> Function(OperationsReportData, String, bool) export;
 
   @override
-  State<_GenerateReportDialog> createState() => _GenerateReportDialogState();
+  State<GenerateReportDialog> createState() => _GenerateReportDialogState();
 }
 
-class _GenerateReportDialogState extends State<_GenerateReportDialog> {
+class _GenerateReportDialogState extends State<GenerateReportDialog> {
   final _form = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.filters.type.label);
   late var _filters = widget.filters;
@@ -59,7 +66,7 @@ class _GenerateReportDialogState extends State<_GenerateReportDialog> {
       if (mounted) {
         Navigator.of(
           context,
-        ).pop(_PreviewResult(data, title, generated: generate));
+        ).pop(ReportPreviewResult(data, title, generated: generate));
       }
     } catch (_) {
       if (mounted) {
@@ -93,9 +100,9 @@ class _GenerateReportDialogState extends State<_GenerateReportDialog> {
                 children: [
                   const Text('Configure report parameters and export format.'),
                   const Divider(height: 24),
-                  _FieldLabel(
+                  ReportFieldLabel(
                     'Report Type',
-                    _ReportTypeSelect(
+                    ReportTypeSelect(
                       type: _filters.type,
                       width: double.infinity,
                       onChanged: (type) => _change(
@@ -112,8 +119,8 @@ class _GenerateReportDialogState extends State<_GenerateReportDialog> {
                       ),
                     ),
                   ),
-                  _gap,
-                  _FieldLabel(
+                  reportGap,
+                  ReportFieldLabel(
                     'Report Title',
                     TextFormField(
                       controller: _title,
@@ -128,17 +135,17 @@ class _GenerateReportDialogState extends State<_GenerateReportDialog> {
                           : null,
                     ),
                   ),
-                  _FilterForm(
+                  ReportFilterForm(
                     filters: _filters,
                     hosts: widget.hosts,
                     categories: widget.categories,
                     showType: false,
                     onChanged: _change,
                   ),
-                  _gap,
-                  const _SectionTitle('Export Format'),
+                  reportGap,
+                  const ReportSectionTitle('Export Format'),
                   const SizedBox(height: 8),
-                  _Grid(
+                  ReportGrid(
                     columns: 2,
                     minWidth: 210,
                     children: [
@@ -156,12 +163,12 @@ class _GenerateReportDialogState extends State<_GenerateReportDialog> {
                       ),
                     ],
                   ),
-                  _gap,
-                  _Panel(
+                  reportGap,
+                  ReportPanel(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const _SectionTitle('Reporting Scope Summary'),
+                        const ReportSectionTitle('Reporting Scope Summary'),
                         Text('${_filters.type.label}\n${_filters.scope}'),
                       ],
                     ),
@@ -186,7 +193,7 @@ class _GenerateReportDialogState extends State<_GenerateReportDialog> {
       actions: [
         SizedBox(
           width: 620,
-          child: _Across(
+          child: ReportAcross(
             breakpoint: 460,
             heading: Align(
               alignment: Alignment.centerLeft,
@@ -220,10 +227,10 @@ class _GenerateReportDialogState extends State<_GenerateReportDialog> {
         style: OutlinedButton.styleFrom(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           side: BorderSide(
-            color: selected ? _green : _border,
+            color: selected ? reportGreen : reportBorder,
             width: selected ? 2 : 1,
           ),
-          backgroundColor: selected ? _green.withValues(alpha: .07) : null,
+          backgroundColor: selected ? reportGreen.withValues(alpha: .07) : null,
           padding: const EdgeInsets.all(12),
         ),
         child: Row(
@@ -292,7 +299,7 @@ class _ReportsDialog extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: _border),
+        side: const BorderSide(color: reportBorder),
       ),
       child: SizedBox(
         width: width,
@@ -332,16 +339,21 @@ class _ReportsDialog extends StatelessWidget {
   }
 }
 
-class _PrivateReportDialog extends StatefulWidget {
-  const _PrivateReportDialog({required this.id, required this.service});
+class PrivateReportDialog extends StatefulWidget {
+  const PrivateReportDialog({
+    super.key,
+    required this.id,
+    required this.service,
+  });
   final String id;
   final OperationsModerationService service;
   @override
-  State<_PrivateReportDialog> createState() => _PrivateReportDialogState();
+  State<PrivateReportDialog> createState() => _PrivateReportDialogState();
 }
 
-class _PrivateReportDialogState extends State<_PrivateReportDialog> {
+class _PrivateReportDialogState extends State<PrivateReportDialog> {
   OperationsModerationService get _service => widget.service;
+  String? _code;
   final _remarks = TextEditingController();
   late Future<(ModerationReport, List<ModerationAction>)> _details = _read();
   bool _saving = false, _changed = false;
@@ -366,6 +378,16 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
 
   Future<void> _review(ModerationReport report, String next) async {
     if (_saving) return;
+    if (_code == null ||
+        (_code != 'R10' &&
+            !(switch (next) {
+              'resolved' => const ['R09'],
+              'dismissed' => const ['R06'],
+              _ => const ['R05', 'R06'],
+            }).contains(_code))) {
+      setState(() => _error = 'Select a reason.');
+      return;
+    }
     final remarks = _remarks.text.trim();
     if (remarks.length < 5) {
       setState(
@@ -377,7 +399,7 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Confirm ${_statuses[next]!.toLowerCase()}'),
+        title: Text('Confirm ${reportStatuses[next]!.toLowerCase()}'),
         content: const Text(
           'This records a confidential administrative decision.',
         ),
@@ -399,7 +421,7 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
       _error = null;
     });
     try {
-      await _service.review(report, next, remarks);
+      await _service.review(report, next, decisionReason(_code!, remarks));
       if (!mounted) return;
       setState(() {
         _changed = true;
@@ -442,7 +464,7 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
               child: snapshot.connectionState != ConnectionState.done
                   ? const LinearProgressIndicator()
                   : data == null
-                  ? _LoadError(
+                  ? ReportLoadError(
                       message:
                           'This report is unavailable or access has changed.',
                       retry: () => setState(() {
@@ -455,27 +477,36 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
           actions: [
             SizedBox(
               width: 690,
-              child: _Across(
+              child: ReportAcross(
                 breakpoint: 460,
                 heading: Wrap(
                   spacing: 8,
                   children: [
                     if (report?.status == 'pending')
                       OutlinedButton(
-                        onPressed: _saving
+                        onPressed:
+                            _saving ||
+                                _code == null ||
+                                _remarks.text.trim().length < 5
                             ? null
                             : () => _review(report!, 'investigating'),
                         child: const Text('Start Review'),
                       ),
                     if (report?.status == 'investigating') ...[
                       OutlinedButton(
-                        onPressed: _saving
+                        onPressed:
+                            _saving ||
+                                _code == null ||
+                                _remarks.text.trim().length < 5
                             ? null
                             : () => _review(report!, 'resolved'),
                         child: const Text('Mark Resolved'),
                       ),
                       TextButton(
-                        onPressed: _saving
+                        onPressed:
+                            _saving ||
+                                _code == null ||
+                                _remarks.text.trim().length < 5
                             ? null
                             : () => _review(report!, 'dismissed'),
                         child: const Text('Dismiss Report'),
@@ -506,40 +537,43 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
         spacing: 10,
         runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
-        children: [SelectableText(r.id), _StatusPill(_statuses[r.status]!)],
+        children: [
+          SelectableText(r.id),
+          ReportStatusPill(reportStatuses[r.status]!),
+        ],
       ),
       const Text(
         'Authorized Operations Administrator view · Reporter identity protected',
       ),
-      _gap,
-      _Panel(
-        child: _Grid(
+      reportGap,
+      ReportPanel(
+        child: ReportGrid(
           columns: 2,
           minWidth: 225,
           children: [
-            _FieldLabel('Related event', Text(r.title)),
-            _FieldLabel('Host organization', Text(r.host)),
-            _FieldLabel(
+            ReportFieldLabel('Related event', Text(r.title)),
+            ReportFieldLabel('Host organization', Text(r.host)),
+            ReportFieldLabel(
               'Event date',
               Text(OperationsReportData.timestamp(r.data['starts_at'])),
             ),
-            _FieldLabel('Report category', Text(r.category)),
-            _FieldLabel(
+            ReportFieldLabel('Report category', Text(r.category)),
+            ReportFieldLabel(
               'Date submitted',
               Text(OperationsReportData.timestamp(r.data['reported_at'])),
             ),
           ],
         ),
       ),
-      _gap,
-      const _SectionTitle('Submitted Report Description'),
+      reportGap,
+      const ReportSectionTitle('Submitted Report Description'),
       const SizedBox(height: 7),
-      _Panel(child: SelectableText(r.explanation)),
-      _gap,
-      const _SectionTitle('Supporting Evidence'),
+      ReportPanel(child: SelectableText(r.explanation)),
+      reportGap,
+      const ReportSectionTitle('Supporting Evidence'),
       const Text('No attachments are available for this report.'),
-      _gap,
-      const _SectionTitle('Administrative Review History'),
+      reportGap,
+      const ReportSectionTitle('Administrative Review History'),
       if (history.isEmpty) const Text('No reviews are recorded.'),
       for (final action in history)
         ListTile(
@@ -551,22 +585,34 @@ class _PrivateReportDialogState extends State<_PrivateReportDialog> {
             '${OperationsReportData.timestamp(action.data['created_at'])}\n${action.reason}',
           ),
         ),
-      _gap,
+      reportGap,
       if (r.data['latest_reason'] case final String reason)
-        _FieldLabel('Recorded remarks', SelectableText(reason)),
+        ReportFieldLabel('Recorded remarks', SelectableText(reason)),
       if (!r.closed)
-        _FieldLabel(
+        ReportFieldLabel(
           'Review or Resolution Remarks',
-          TextField(
-            controller: _remarks,
-            enabled: !_saving,
-            minLines: 2,
-            maxLines: 4,
-            maxLength: 2000,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
+          Column(
+            children: [
+              ActionReason(
+                codes: r.status == 'investigating'
+                    ? const ['R06', 'R09']
+                    : const ['R05', 'R06'],
+                value: _code,
+                onChanged: (v) => setState(() => _code = v),
+              ),
+              TextField(
+                controller: _remarks,
+                onChanged: (_) => setState(() {}),
+                enabled: !_saving,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 2000,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ],
           ),
         ),
       if (_saving) const LinearProgressIndicator(),

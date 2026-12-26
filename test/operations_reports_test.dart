@@ -85,11 +85,51 @@ class _Moderation implements OperationsModerationService {
   ) async {
     expect(report.id, 'case-123');
     expect(next, 'resolved');
-    expect(reason, 'Reviewed and completed.');
+    expect(
+      reason,
+      'R09 \u2014 Corrective action completed: Reviewed and completed.',
+    );
   }
 }
 
 void main() {
+  testWidgets(
+    'invalid history data shows a retry instead of a rendering error',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1240, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var reads = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LguReportsPage(
+              reportLoader: (filters) async => _data(filters),
+              historyLoader: () async => [
+                if (++reads == 1) {'created_at': 'invalid timestamp'},
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Report History'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Could not load report history'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(reads, 2);
+      expect(
+        find.text('No report exports match the selected filters.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('reports, generator, private details and history render', (
     tester,
   ) async {
@@ -101,6 +141,16 @@ void main() {
         home: Scaffold(
           body: LguReportsPage(
             reportLoader: (filters) async => _data(filters),
+            historyLoader: () async => [
+              {
+                'title': 'December activity',
+                'type': OperationsReportType.events.label,
+                'administrator': 'Report author',
+                'period': 'December 2026',
+                'created_at': '2026-12-16T01:00:00Z',
+                'format': 'PDF',
+              },
+            ],
             reportExporter: (data, title, asPdf) async {
               exports.add((data, title, asPdf));
             },
@@ -113,6 +163,12 @@ void main() {
     expect(find.text('Total Registrations'), findsOneWidget);
     expect(find.text('Dec 2026'), findsOneWidget);
     expect(find.textContaining('7 matching records'), findsOneWidget);
+    expect(find.text('Workshop 0'), findsOneWidget);
+    await tester.ensureVisible(find.text('Next'));
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('=unsafe, "title"'), findsOneWidget);
+    await tester.ensureVisible(find.text('Generate Report'));
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Generate Report'));
@@ -144,6 +200,7 @@ void main() {
     await tester.tap(find.text('Private Event Reports'));
     await tester.pumpAndSettle();
     expect(find.text('Confidential description'), findsNothing);
+    expect(find.text('case-123'), findsOneWidget);
     final details = find.text('View Details');
     await tester.ensureVisible(details);
     await tester.tap(details);
@@ -156,7 +213,12 @@ void main() {
       matching: find.byType(TextField),
     );
     await tester.ensureVisible(dialogField);
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('R09').last);
+    await tester.pumpAndSettle();
     await tester.enterText(dialogField, 'Reviewed and completed.');
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Mark Resolved'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm'));
@@ -168,10 +230,16 @@ void main() {
     await tester.ensureVisible(history);
     await tester.tap(history);
     await tester.pumpAndSettle();
+    expect(find.text('December activity'), findsOneWidget);
+    expect(find.text('Report author'), findsOneWidget);
+    expect(find.text('December 16, 2026 9:00 AM'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'unmatched');
+    await tester.pumpAndSettle();
     expect(
-      find.textContaining('Persistent export history is unavailable'),
+      find.text('No report exports match the selected filters.'),
       findsOneWidget,
     );
+    expect(find.text('December activity'), findsNothing);
     await tester.binding.setSurfaceSize(const Size(620, 900));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Operational Reports'));

@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -335,16 +336,24 @@ class _IncidentForm extends StatefulWidget {
 
 class _IncidentFormState extends State<_IncidentForm> {
   final _form = GlobalKey<FormState>();
-  final _title = TextEditingController();
+  static const _types = [
+    'Unauthorized Access Attempt',
+    'Suspicious Account Activity',
+    'Account Compromise',
+    'Violation of Terms and Conditions',
+    'Misuse of Administrative Privileges',
+    'Data Privacy Incident',
+    'System Malfunction',
+    'Other',
+  ];
+  String? _type;
   final _notes = TextEditingController();
-  String _category = 'account_access';
-  String _severity = 'medium';
-  String? _status, _error;
+  String? _category, _severity;
+  String? _status, _error, _code;
   bool _saving = false, _requiresRefresh = false;
 
   @override
   void dispose() {
-    _title.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -359,7 +368,7 @@ class _IncidentFormState extends State<_IncidentForm> {
     try {
       if (row == null) {
         await widget.rpc('kaisa_systems_incident_create', {
-          'p_title': _title.text.trim(),
+          'p_title': _type!,
           'p_category': _category,
           'p_severity': _severity,
           'p_description': _notes.text.trim(),
@@ -369,7 +378,7 @@ class _IncidentFormState extends State<_IncidentForm> {
           'p_id': row['id'],
           'p_expected_version': row['version'],
           'p_status': _status,
-          'p_reason': _notes.text.trim(),
+          'p_reason': decisionReason(_code!, _notes.text),
         });
       }
       if (mounted) {
@@ -397,16 +406,15 @@ class _IncidentFormState extends State<_IncidentForm> {
     String label,
     String? value,
     Map<String, String> choices,
-    ValueChanged<String> change, {
-    bool requiredSelection = false,
-  }) => Column(
+    ValueChanged<String> change,
+  ) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _FieldLabel(label),
       const SizedBox(height: 4),
       DropdownButtonFormField<String>(
         initialValue: value,
-        hint: const Text('Select next status'),
+        hint: Text('Select ${label.toLowerCase()}'),
         decoration: const InputDecoration(),
         isExpanded: true,
         items: [
@@ -421,9 +429,8 @@ class _IncidentFormState extends State<_IncidentForm> {
             : (value) {
                 if (value != null) setState(() => change(value));
               },
-        validator: requiredSelection
-            ? (value) => value == null ? 'Select a status.' : null
-            : null,
+        validator: (value) =>
+            value == null ? 'Select ${label.toLowerCase()}.' : null,
       ),
     ],
   );
@@ -446,19 +453,9 @@ class _IncidentFormState extends State<_IncidentForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (row == null) ...[
-              const _FieldLabel('Incident title *'),
-              const SizedBox(height: 4),
-              TextFormField(
-                controller: _title,
-                enabled: !_saving,
-                maxLength: 120,
-                decoration: const InputDecoration(
-                  hintText: 'Enter a concise incident title',
-                ),
-                validator: (value) => (value?.trim().length ?? 0) < 5
-                    ? 'Enter at least 5 characters.'
-                    : null,
-              ),
+              _select('Incident type', _type, {
+                for (final type in _types) type: type,
+              }, (v) => _type = v),
               const SizedBox(height: 12),
               LayoutBuilder(
                 builder: (context, box) {
@@ -517,11 +514,24 @@ class _IncidentFormState extends State<_IncidentForm> {
                   for (final status in _nextStatuses(row['status']))
                     status: incidentLabel(status),
                 },
-                (value) => _status = value,
-                requiredSelection: true,
+                (value) {
+                  _status = value;
+                  _code = null;
+                },
               ),
             ],
             const SizedBox(height: 16),
+            if (updating)
+              ActionReason(
+                codes: switch (_status) {
+                  'resolved' => const ['R09'],
+                  'dismissed' => const ['R04', 'R06'],
+                  _ => const ['R03', 'R07'],
+                },
+                value: _code,
+                enabled: !_saving,
+                onChanged: (v) => setState(() => _code = v),
+              ),
             _FieldLabel(
               updating
                   ? switch (_status) {
@@ -535,6 +545,7 @@ class _IncidentFormState extends State<_IncidentForm> {
             const SizedBox(height: 4),
             TextFormField(
               controller: _notes,
+              onChanged: (_) => setState(() {}),
               enabled: !_saving,
               minLines: 3,
               maxLines: 6,
@@ -582,7 +593,17 @@ class _IncidentFormState extends State<_IncidentForm> {
           child: Text(_requiresRefresh ? 'Close and refresh' : 'Cancel'),
         ),
         FilledButton(
-          onPressed: _saving || _requiresRefresh ? null : _submit,
+          onPressed:
+              _saving ||
+                  _requiresRefresh ||
+                  (updating
+                      ? _status == null || _code == null
+                      : _type == null ||
+                            _severity == null ||
+                            _category == null) ||
+                  _notes.text.trim().length < (updating ? 5 : 10)
+              ? null
+              : _submit,
           child: Text(updating ? 'Confirm' : 'Create Incident'),
         ),
       ],

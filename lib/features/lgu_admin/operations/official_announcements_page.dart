@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -1399,6 +1400,7 @@ class _ReasonDialog extends StatefulWidget {
 }
 
 class _ReasonDialogState extends State<_ReasonDialog> {
+  String? _code;
   final controller = TextEditingController();
   final form = GlobalKey<FormState>();
   @override
@@ -1422,8 +1424,16 @@ class _ReasonDialogState extends State<_ReasonDialog> {
                 ? 'This makes the notice available to eligible residents. No mass notification is sent.'
                 : 'This removes the notice from active circulation.',
           ),
+          ActionReason(
+            codes: widget.action == 'publish'
+                ? const ['R01', 'R08']
+                : const ['R05', 'R08'],
+            value: _code,
+            onChanged: (v) => setState(() => _code = v),
+          ),
           TextFormField(
             controller: controller,
+            onChanged: (_) => setState(() {}),
             maxLength: 2000,
             maxLines: 3,
             decoration: InputDecoration(
@@ -1444,11 +1454,16 @@ class _ReasonDialogState extends State<_ReasonDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: () {
-          if (form.currentState!.validate()) {
-            Navigator.pop(context, controller.text.trim());
-          }
-        },
+        onPressed: _code == null || controller.text.trim().length < 5
+            ? null
+            : () {
+                if (form.currentState!.validate() && _code != null) {
+                  Navigator.pop(
+                    context,
+                    decisionReason(_code!, controller.text),
+                  );
+                }
+              },
         child: Text('Confirm ${widget.action}'),
       ),
     ],

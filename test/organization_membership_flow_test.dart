@@ -368,6 +368,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Approve membership'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('R01').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Confirm approval'));
       await tester.pumpAndSettle();
       expect(find.text('Requests (0)'), findsOneWidget);

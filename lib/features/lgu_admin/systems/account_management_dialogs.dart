@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -635,7 +636,7 @@ class _Decision extends StatefulWidget {
 class _DecisionState extends State<_Decision> {
   final _form = GlobalKey<FormState>();
   final _reason = TextEditingController();
-  String _category = 'Account Misuse', _duration = '7';
+  String? _category, _duration;
   bool _confirmed = false, _saving = false;
   String? _error;
   bool get _suspend => widget.action == 'suspend';
@@ -651,7 +652,7 @@ class _DecisionState extends State<_Decision> {
   Future<void> _submit() async {
     if (_saving ||
         !_form.currentState!.validate() ||
-        (_archive && !_confirmed)) {
+        ((_archive || _suspend) && !_confirmed)) {
       return;
     }
     setState(() {
@@ -667,10 +668,8 @@ class _DecisionState extends State<_Decision> {
               'p_id': widget.row['id'],
               'p_action': widget.action,
               'p_expected_status': widget.row['status'],
-              'p_reason': _suspend
-                  ? [_category, if (note.isNotEmpty) note].join(': ')
-                  : note,
-              'p_days': _suspend ? int.tryParse(_duration) : null,
+              'p_reason': decisionReason(_category!, note),
+              'p_days': _suspend ? int.tryParse(_duration!) : null,
             },
           )
           .timeout(const Duration(seconds: 25));
@@ -699,7 +698,7 @@ class _DecisionState extends State<_Decision> {
 
   Widget _dropdown({
     required String label,
-    required String initial,
+    required String? initial,
     required Map<String, String> options,
     required ValueChanged<String> onChanged,
   }) => Column(
@@ -709,6 +708,10 @@ class _DecisionState extends State<_Decision> {
       const SizedBox(height: 4),
       DropdownButtonFormField<String>(
         initialValue: initial,
+        hint: Text(
+          label.contains('duration') ? 'Select duration' : 'Select a reason',
+        ),
+        validator: (value) => value == null ? 'Select an option.' : null,
         isExpanded: true,
         decoration: const InputDecoration(),
         items: [
@@ -781,20 +784,30 @@ class _DecisionState extends State<_Decision> {
               ),
             ),
             const SizedBox(height: 16),
-            if (_suspend) ...[
-              _dropdown(
-                label: 'Suspension reason',
-                initial: _category,
-                options: const {
-                  'Account Misuse': 'Account Misuse',
-                  'Unauthorized Access': 'Unauthorized Access',
-                  'Security Concern': 'Security Concern',
-                  'Policy Violation': 'Policy Violation',
-                  'Other': 'Other',
+            _dropdown(
+              label: _suspend
+                  ? 'Suspension reason'
+                  : _archive
+                  ? 'Archive reason'
+                  : 'Reactivation reason',
+              initial: _category,
+              options: {
+                if (_suspend) ...{
+                  'R07': reasonLabel('R07'),
+                  'R05': reasonLabel('R05'),
                 },
-                onChanged: (value) => _category = value,
-              ),
-              const SizedBox(height: 16),
+                if (_archive) 'R08': reasonLabel('R08'),
+                if (!_archive && !_suspend) 'R09': reasonLabel('R09'),
+                'R10': reasonLabel('R10'),
+              },
+              onChanged: (value) => _category = value,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Events, Organizations & Account Access - KAISA may restrict access to protect residents and platform integrity, subject to its adopted operating procedures.',
+            ),
+            const SizedBox(height: 16),
+            if (_suspend) ...[
               _dropdown(
                 label: 'Suspension duration',
                 initial: _duration,
@@ -853,7 +866,7 @@ class _DecisionState extends State<_Decision> {
               _suspend
                   ? 'Additional explanation'
                   : _archive
-                  ? 'Archive reason *'
+                  ? 'Archive remarks *'
                   : 'Reactivation remarks *',
             ),
             if (_suspend)
@@ -864,6 +877,7 @@ class _DecisionState extends State<_Decision> {
             const SizedBox(height: 4),
             TextFormField(
               controller: _reason,
+              onChanged: (_) => setState(() {}),
               enabled: !_saving,
               minLines: 3,
               maxLines: 5,
@@ -877,12 +891,12 @@ class _DecisionState extends State<_Decision> {
                     : 'Document the clearance or verification for reactivating access…',
               ),
               validator: (value) =>
-                  (!_suspend || _category == 'Other') &&
+                  (!_suspend || _category?.startsWith('R10') == true) &&
                       (value ?? '').trim().length < 5
                   ? 'Enter at least five characters.'
                   : null,
             ),
-            if (_archive)
+            if (_archive || _suspend)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _confirmed,
@@ -919,7 +933,15 @@ class _DecisionState extends State<_Decision> {
                       foregroundColor: colors.onError,
                     )
                   : null,
-              onPressed: _saving || (_archive && !_confirmed) ? null : _submit,
+              onPressed:
+                  _saving ||
+                      _category == null ||
+                      (_suspend && _duration == null) ||
+                      ((_archive || _suspend) && !_confirmed) ||
+                      ((!_suspend || _category == 'R10') &&
+                          _reason.text.trim().length < 5)
+                  ? null
+                  : _submit,
               child: Text(confirm),
             );
           },

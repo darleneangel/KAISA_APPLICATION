@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -260,6 +261,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
   late final _body = TextEditingController(
     text: widget.row?['body'] as String?,
   );
+  String? _code;
   final _reason = TextEditingController();
   late String _category = _categories.contains(widget.row?['category'])
       ? widget.row!['category'] as String
@@ -286,6 +288,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
     final title = _title.text.trim(),
         body = _body.text.trim(),
         reason = _reason.text.trim();
+    if (_needsReason && _code == null) return;
     if (_editsContent && (title.length < 5 || body.length < 10)) {
       setState(
         () => _error =
@@ -315,7 +318,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
           if (_editsContent) 'p_body': body,
           if (_editsContent) 'p_category': _category,
           if (_editsContent) 'p_priority': _priority,
-          if (_needsReason) 'p_reason': reason,
+          if (_needsReason) 'p_reason': decisionReason(_code!, reason),
         },
       );
       if (mounted) Navigator.pop(context, true);
@@ -387,8 +390,17 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
               ] else
                 Text('${widget.row?['title']}'),
               if (_needsReason)
+                ActionReason(
+                  codes: widget.action == 'publish'
+                      ? const ['R01', 'R08']
+                      : const ['R05', 'R08'],
+                  value: _code,
+                  onChanged: (v) => setState(() => _code = v),
+                ),
+              if (_needsReason)
                 TextField(
                   controller: _reason,
+                  onChanged: (_) => setState(() {}),
                   enabled: !_saving,
                   maxLength: 500,
                   decoration: InputDecoration(
@@ -412,7 +424,12 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _saving ? null : _save,
+          onPressed:
+              _saving ||
+                  (_needsReason &&
+                      (_code == null || _reason.text.trim().length < 5))
+              ? null
+              : _save,
           child: Text(_saving ? 'Saving…' : 'Confirm'),
         ),
       ],

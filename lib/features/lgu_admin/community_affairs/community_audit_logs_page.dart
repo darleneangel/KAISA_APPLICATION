@@ -1,3 +1,4 @@
+import '../../../core/widgets/audit_details.dart';
 import '../../../core/search/search_query.dart';
 import 'dart:async';
 
@@ -310,22 +311,21 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
   }
 
   void _details(Map<String, dynamic> r) {
-    final detailItems = <(String, String)>[
+    final detailItems = <(String, String?)>[
       ('Administrator', _value(r, 'actor')),
       if (_optionalValue(r, 'actor_role') != null)
         ('Administrator role', _optionalValue(r, 'actor_role')!),
       ('Action performed', _value(r, 'action')),
       ('Subject', _value(r, 'subject')),
       ('Date & time (Asia/Manila)', _date(r)),
-      ('Action description', _value(r, 'details')),
+      ('Module', _value(r, 'category')),
       if (_optionalValue(r, 'previous_value') != null)
         ('Previous state', _optionalValue(r, 'previous_value')!),
       if (_optionalValue(r, 'new_value') != null)
         ('Resulting state', _optionalValue(r, 'new_value')!),
       if (_optionalValue(r, 'affected_user') != null)
         ('Affected resident', _optionalValue(r, 'affected_user')!),
-      if (_optionalValue(r, 'category') != null)
-        ('Activity type', _optionalValue(r, 'category')!),
+
       if (_optionalValue(r, 'reference') != null)
         ('Reference ID', _optionalValue(r, 'reference')!),
       if (_optionalValue(r, 'id') != null)
@@ -334,63 +334,10 @@ class _VerificationAuditLogsPageState extends State<VerificationAuditLogsPage> {
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(
-                _value(r, 'action'),
-                style: const TextStyle(
-                  fontFamily: 'Outfit',
-                  fontWeight: FontWeight.w700,
-                  color: _ink,
-                ),
-              ),
-            ),
-            _actionPill(_value(r, 'action')),
-          ],
-        ),
-        content: SizedBox(
-          width: 560,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (label, val) in detailItems)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          label,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: _forest,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        SelectableText(
-                          val,
-                          style: const TextStyle(fontSize: 13, color: _ink),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+      builder: (_) => AuditDetails([
+        ...detailItems,
+        ...auditReasonFields(_optionalValue(r, 'details')),
+      ]),
     );
   }
 

@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import '../../../core/search/search_query.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -341,6 +342,7 @@ class _ReasonDialog extends StatefulWidget {
 }
 
 class _ReasonDialogState extends State<_ReasonDialog> {
+  String? _code;
   final _controller = TextEditingController();
   @override
   void dispose() {
@@ -358,6 +360,15 @@ class _ReasonDialogState extends State<_ReasonDialog> {
         children: [
           const Text(
             'This decision and its reason will be recorded in the administrative history.',
+          ),
+          ActionReason(
+            codes: switch (widget.next) {
+              'resolved' => const ['R09'],
+              'dismissed' => const ['R06'],
+              _ => const ['R05', 'R06'],
+            },
+            value: _code,
+            onChanged: (v) => setState(() => _code = v),
           ),
           TextField(
             controller: _controller,
@@ -378,9 +389,12 @@ class _ReasonDialogState extends State<_ReasonDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: _controller.text.trim().length < 5
+        onPressed: _code == null || _controller.text.trim().length < 5
             ? null
-            : () => Navigator.pop(context, _controller.text.trim()),
+            : () => Navigator.pop(
+                context,
+                decisionReason(_code!, _controller.text),
+              ),
         child: const Text('Confirm decision'),
       ),
     ],

@@ -1,3 +1,4 @@
+import '../../../core/widgets/action_reason.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -779,13 +780,8 @@ class _AssignmentDialog extends StatefulWidget {
 }
 
 class _AssignmentDialogState extends State<_AssignmentDialog> {
-  static const _other = 'Other reason';
-  static const _reasons = [
-    'Official LGU Endorsement',
-    'Board Resolution / Election',
-    'Interim OIC Appointment',
-    _other,
-  ];
+  static const _other = 'R10';
+  static const _reasons = ['R01', 'R08', _other];
   final _form = GlobalKey<FormState>();
   final _query = TextEditingController();
   final _reason = TextEditingController();
@@ -904,9 +900,7 @@ class _AssignmentDialogState extends State<_AssignmentDialog> {
         organizationId: _str(widget.org, 'id'),
         oldUserId: widget.old?['id'] as String?,
         newUserId: widget.revoke ? null : _str(_selected!, 'id'),
-        reason: widget.revoke || _preset == _other
-            ? _reason.text.trim()
-            : _preset!,
+        reason: decisionReason(_preset!, _reason.text),
         reference: widget.revoke ? null : _reference.text.trim(),
       );
       if (mounted) Navigator.pop(context, true);
@@ -1066,22 +1060,34 @@ class _AssignmentDialogState extends State<_AssignmentDialog> {
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: _preset,
+                  hint: const Text('Select a reason'),
                   decoration: _input('Appointment reason'),
                   onChanged: _busy
                       ? null
                       : (value) => setState(() => _preset = value),
                   items: [
                     for (final reason in _reasons)
-                      DropdownMenuItem(value: reason, child: Text(reason)),
+                      DropdownMenuItem(
+                        value: reason,
+                        child: Text(reasonLabel(reason)),
+                      ),
                   ],
                   validator: (value) =>
                       value == null ? 'Select an appointment reason.' : null,
                 ),
               ],
+              if (revoking)
+                ActionReason(
+                  codes: const ['R05', 'R08'],
+                  value: _preset,
+                  enabled: !_busy,
+                  onChanged: (v) => setState(() => _preset = v),
+                ),
               if (revoking || _preset == _other) ...[
                 if (!revoking) const SizedBox(height: 12),
                 TextFormField(
                   controller: _reason,
+                  onChanged: (_) => setState(() {}),
                   readOnly: _busy,
                   maxLength: 1000,
                   maxLines: 3,
@@ -1121,7 +1127,15 @@ class _AssignmentDialogState extends State<_AssignmentDialog> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: _busy || _searching ? null : _save,
+            onPressed:
+                _busy ||
+                    _searching ||
+                    !_confirmed ||
+                    _preset == null ||
+                    ((revoking || _preset == _other) &&
+                        _reason.text.trim().length < 3)
+                ? null
+                : _save,
             child: Text(
               _busy
                   ? 'Saving…'
