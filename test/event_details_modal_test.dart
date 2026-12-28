@@ -11,6 +11,30 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
+  test(
+    'held and cancelled registrations retain history but cannot register',
+    () {
+      KaisaEvent event(String status) => KaisaEvent.fromJson({
+        'id': 'cleanup',
+        'starts_at': '2099-01-01T01:00:00Z',
+        'ends_at': '2099-01-01T03:00:00Z',
+        'capacity': 10,
+        'registered_count': 1,
+        'my_status': 'registered',
+        'event_status': status,
+      });
+      for (final status in ['on_hold', 'cancelled']) {
+        expect(event(status).isRegistered, isTrue);
+        expect(event(status).isRegistrationOpen, isFalse);
+        expect(
+          event(status).statusLabel,
+          status == 'on_hold' ? 'On Hold' : 'Cancelled',
+        );
+      }
+      expect(event('published').isRegistrationOpen, isTrue);
+    },
+  );
+
   test('extra registration requirements are explicit and single line', () {
     expect(eventRegistrationRequirement('Bring water and a valid ID.'), isNull);
     expect(

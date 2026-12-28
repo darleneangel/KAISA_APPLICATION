@@ -17,10 +17,10 @@ class KaisaOrgAdminShell extends StatefulWidget {
   final Future<bool> Function()? onBeforeNavigate;
 
   @override
-  State<KaisaOrgAdminShell> createState() => _KaisaOrgAdminShellState();
+  State<KaisaOrgAdminShell> createState() => KaisaOrgAdminShellState();
 }
 
-class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
+class KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
   static const _forest = KaisaResidentDesign.forest;
   static const _selected = Color(0xFF176044);
   static const _gold = KaisaResidentDesign.yellow;
@@ -32,6 +32,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
   String? _organizationId;
   bool _organizationInitialized = false;
   String? _lastActivePath;
+  int _eventAttentionCount = 0;
 
   static const _groups = <(String, List<(String, IconData, String)>)>[
     (
@@ -101,6 +102,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
     if (!_organizationInitialized || organizationId != _organizationId) {
       _organizationInitialized = true;
       _organizationId = organizationId;
+      _eventAttentionCount = 0;
       _expandedGroups = _expandedGroupsByOrganization.putIfAbsent(
         organizationId ?? '',
         () => {'OVERVIEW'},
@@ -116,6 +118,15 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
         break;
       }
     }
+  }
+
+  void reportEventAttention(String organizationId, int count) {
+    if (_organizationId != organizationId || _eventAttentionCount == count) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _organizationId == organizationId && _eventAttentionCount != count) {
+        setState(() => _eventAttentionCount = count);
+      }
+    });
   }
 
   String _activePath(String path) {
@@ -254,6 +265,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
     (String, IconData, String) item, {
     required bool compact,
     required bool drawer,
+    int attentionCount = 0,
   }) {
     final active = _activePath(uri.pathSegments.last) == item.$3;
     final icon = Icon(item.$2, size: 21, color: active ? _gold : _muted);
@@ -296,6 +308,26 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                         ),
                       ),
                     ),
+                    if (item.$3 == 'events' && attentionCount > 0)
+                      Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFDBC19),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '$attentionCount',
+                          style: const TextStyle(
+                            color: Color(0xFF362600),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
                     if (active)
                       const Icon(
                         Icons.chevron_right_rounded,
@@ -417,6 +449,7 @@ class _KaisaOrgAdminShellState extends State<KaisaOrgAdminShell> {
                                       item,
                                       compact: dense,
                                       drawer: drawer,
+                                      attentionCount: item.$3 == 'events' ? _eventAttentionCount : 0,
                                     ),
                                 ],
                               )

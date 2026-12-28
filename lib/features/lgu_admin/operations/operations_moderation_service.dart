@@ -5,6 +5,18 @@ class OperationsModerationService {
   OperationsModerationService._();
   static final instance = OperationsModerationService._();
   SupabaseClient get _client => Supabase.instance.client;
+
+  Future<List<Map<String, dynamic>>> eventDecisions() =>
+      _read('kaisa_operations_event_decisions');
+
+  Future<List<Map<String, dynamic>>> eventOrganizations() =>
+      _read('kaisa_operations_event_organizations');
+
+  Future<void> decideEvent(Map<String, dynamic> params) async {
+    _check();
+    await _client.rpc('kaisa_event_decision', params: params);
+  }
+
   void _check() {
     final user = _client.auth.currentUser;
     if (user == null ||

@@ -71,12 +71,24 @@ class OperationsAuditRecord {
   static Map<String, String> _snapshot(Object? source) {
     if (source is! Map) return const {};
     // Never render the underlying auth or content payload as a raw JSON dump.
-    const allowed = ['title', 'category', 'priority', 'status', 'version'];
+    const allowed = [
+      'title',
+      'category',
+      'priority',
+      'status',
+      'version',
+      'deadline',
+      'corrective_action',
+    ];
     return {
       for (final key in allowed)
         if (source[key] case final String value)
           if (value.trim().isNotEmpty) reportLabel(key): value,
       if (source['version'] is num) 'Version': '${source['version']}',
+      if (source['deadline'] case final String deadline)
+        'Deadline': deadline,
+      if (source['corrective_action'] case final String action)
+        'Corrective Action': action,
       for (final (key, label) in const [
         ('general', 'Administrative Updates'),
         ('events', 'Event Activity'),

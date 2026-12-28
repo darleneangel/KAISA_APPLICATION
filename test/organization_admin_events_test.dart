@@ -19,6 +19,10 @@ void main() {
   var venueAvailable = true;
   var isAdmin = true;
   var extraEvents = false;
+  var held = false;
+  var cancelled = false;
+  Map<String, dynamic>? cancellation;
+  final responses = <String>[];
   Map<String, dynamic>? savedDraft;
   final published = <String>[];
   final rosterRequests = <String>[];
@@ -36,7 +40,9 @@ void main() {
       httpClient: MockClient((request) async {
         final rpc = request.url.pathSegments.last;
         final params = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(params['p_organization_id'], organization);
+        if (rpc != 'kaisa_event_decision') {
+          expect(params['p_organization_id'], organization);
+        }
         final Object? response;
         switch (rpc) {
           case 'kaisa_admin_venue_available':
@@ -55,7 +61,17 @@ void main() {
                 'capacity': 25,
                 'registered': 12,
                 'present': 0,
-                'status': 'published',
+                'status': cancelled ? 'cancelled' : held ? 'on_hold' : 'published',
+                if (cancelled) 'cancellation_reason': 'Policy non-compliance',
+                if (cancelled) 'cancellation': cancellation,
+                if (held)
+                  'warning': {
+                    'reason': 'Incomplete requirements',
+                    'corrective_action': 'Submit the permit.',
+                    'deadline': '2099-01-01',
+                    'acknowledged': responses.contains('acknowledge'),
+                    'requested': responses.contains('request_review'),
+                  },
                 'registration_mode': 'instant',
                 'attendance_tracking': true,
                 'contact_phone': '09171234567',
@@ -80,6 +96,11 @@ void main() {
                     'status': 'published',
                   },
             ];
+          case 'kaisa_event_decision':
+            expect(params['p_event'], 'cleanup');
+            expect(params['p_organization'], organization);
+            responses.add(params['p_action'] as String);
+            response = null;
           case 'kaisa_admin_event_registrations':
             expect(isAdmin, isTrue);
             rosterRequests.add(params['p_event_id'] as String);
@@ -111,6 +132,10 @@ void main() {
   setUp(() {
     isAdmin = true;
     extraEvents = false;
+    held = false;
+    cancelled = false;
+    cancellation = null;
+    responses.clear();
     savedDraft = null;
     rosterRequests.clear();
     published.clear();
@@ -186,6 +211,65 @@ void main() {
     await tester.tap(visible);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'held event details acknowledge and request review without release',
+    (tester) async {
+      held = true;
+      await mountPage(tester, const Size(1280, 920));
+      Future<void> openDetails() async {
+        await tapDate(tester);
+        await tapText(tester, 'View day schedule');
+        await tapText(tester, 'Details', inDialog: true);
+      }
+
+      await openDetails();
+      final details = find.byType(Dialog).last;
+      Finder inDetails(String text) =>
+          find.descendant(of: details, matching: find.textContaining(text));
+      expect(inDetails('Submit the permit.'), findsOneWidget);
+      expect(inDetails('2099-01-01'), findsOneWidget);
+      expect(inDetails('Edit Event'), findsOneWidget);
+      expect(find.text('Release Hold'), findsNothing);
+      await tester.tap(inDetails('Acknowledge'));
+      await tester.pumpAndSettle();
+      await openDetails();
+      expect(inDetails('Warning acknowledged'), findsOneWidget);
+      await tester.tap(inDetails('Request Review'));
+      await tester.pumpAndSettle();
+      expect(responses, ['acknowledge', 'request_review']);
+      expect(published, isEmpty);
+    },
+  );
+
+  testWidgets('cancellation notice uses recorded LGU decision', (
+    tester,
+  ) async {
+    cancelled = true;
+    cancellation = {
+      'source': 'lgu_operations',
+      'reason': 'Policy non-compliance',
+      'decided_at': '2026-12-28T10:02:00Z',
+    };
+    await mountPage(tester, const Size(1280, 920));
+    await tapDate(tester);
+    await tapText(tester, 'View day schedule');
+    expect(find.text('Cancelled by LGU Operations'), findsWidgets);
+    expect(find.textContaining('Reason: Policy non-compliance'), findsWidgets);
+    await tapText(tester, 'Details', inDialog: true);
+    expect(find.text('Cancelled by LGU Operations'), findsWidgets);
+  });
+
+  testWidgets('legacy cancellation does not infer an administrator', (
+    tester,
+  ) async {
+    cancelled = true;
+    await mountPage(tester, const Size(1280, 920));
+    await tapDate(tester);
+    await tapText(tester, 'View day schedule');
+    expect(find.text('Cancellation source not recorded'), findsWidgets);
+    expect(find.text('Cancelled by LGU Operations'), findsNothing);
+  });
 
   testWidgets('calendar opens the day schedule and scoped roster', (
     tester,

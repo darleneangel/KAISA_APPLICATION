@@ -22,8 +22,18 @@ import '../../resident/widgets/kaisa_resident_design.dart';
 import '../../../shared/organization/kaisa_organization_access.dart';
 import '../invitations/kaisa_org_admin_gate.dart';
 import '../widgets/kaisa_org_admin_page_style.dart';
+import '../widgets/kaisa_org_admin_shell.dart';
 
-enum _EventAction { details, roster, scan, edit, publish, cancel }
+enum _EventAction {
+  details,
+  roster,
+  scan,
+  edit,
+  publish,
+  cancel,
+  acknowledge,
+  requestReview,
+}
 
 enum _DayAction { schedule, create }
 
@@ -52,6 +62,7 @@ class _KaisaOrgEventsManagementPageState
   String _status = 'All';
   String _sort = 'date';
   bool _exporting = false;
+  bool _prioritizeAttention = false;
   DateTime? _popoverDay;
 
   KaisaOrgAdminAccessScope? get _access =>
@@ -82,8 +93,28 @@ class _KaisaOrgEventsManagementPageState
     return instant == null ? null : EventScheduleRules.manilaWallTime(instant);
   }
 
+  bool _needsAttention(Map<String, dynamic> event) {
+    final warning = event['warning'];
+    return _phase(event) == 'On Hold' &&
+        warning is Map &&
+        warning['acknowledged'] != true;
+  }
+
+  List<Map<String, dynamic>> get _attentionEvents {
+    final events = _events.where(_needsAttention).toList();
+    events.sort((a, b) {
+      final da = DateTime.tryParse('${a['warning']?['deadline'] ?? ''}');
+      final db = DateTime.tryParse('${b['warning']?['deadline'] ?? ''}');
+      if (da == null && db != null) return 1;
+      if (da != null && db == null) return -1;
+      return (da ?? DateTime(9999)).compareTo(db ?? DateTime(9999));
+    });
+    return events;
+  }
+
   String _phase(Map<String, dynamic> event) {
     final status = '${event['status'] ?? ''}'.toLowerCase();
+    if (status == 'on_hold') return 'On Hold';
     if (status == 'draft') return 'Draft';
     if (status == 'cancelled' || status == 'canceled') return 'Cancelled';
     final start = _date(event['starts_at']);
@@ -165,6 +196,7 @@ class _KaisaOrgEventsManagementPageState
         _error = null;
         _loading = false;
       });
+      _setSidebarAttention(_attentionEvents.length);
     } catch (error) {
       if (!mounted || token != _request) return;
       setState(() {
@@ -174,6 +206,11 @@ class _KaisaOrgEventsManagementPageState
         _loading = false;
       });
     }
+  }
+
+  void _setSidebarAttention(int count) {
+    final shell = context.findAncestorStateOfType<KaisaOrgAdminShellState>();
+    shell?.reportEventAttention(_organizationId ?? '', count);
   }
 
   bool _onDay(Map<String, dynamic> event, DateTime day) {
@@ -239,6 +276,11 @@ class _KaisaOrgEventsManagementPageState
     }).toList();
 
     results.sort((a, b) {
+      final attentionOrder =
+          (_prioritizeAttention && _needsAttention(a) ? 0 : 1).compareTo(
+            _prioritizeAttention && _needsAttention(b) ? 0 : 1,
+          );
+      if (attentionOrder != 0) return attentionOrder;
       if (_sort == 'registrations') {
         final countA = int.tryParse('${a['registered'] ?? 0}') ?? 0;
         final countB = int.tryParse('${b['registered'] ?? 0}') ?? 0;
@@ -391,6 +433,78 @@ class _KaisaOrgEventsManagementPageState
     );
   }
 
+  Widget _administrativeBanner() {
+    final colors = Theme.of(context).colorScheme;
+    final affected = _attentionEvents;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    String deadlineLabel(Object? value) {
+      final deadline = _date(value);
+      return deadline == null
+          ? 'No deadline'
+          : MaterialLocalizations.of(context).formatMediumDate(deadline);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Card(
+        color: dark
+            ? Color.alphaBlend(const Color(0xFF5A3B00).withValues(alpha: .28), colors.surface)
+            : const Color(0xFFFFF1CC),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 780),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(padding: EdgeInsets.only(right: 10, top: 2), child: Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309))),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${affected.length} ${affected.length == 1 ? 'event requires' : 'events require'} administrative attention', style: TextStyle(color: dark ? colors.onSurface : const Color(0xFF5A3B00), fontWeight: FontWeight.w700)),
+                        for (final event in affected)
+                          Text(
+                            '${event['title'] ?? 'Event'} · ${event['warning']?['corrective_action'] ?? 'Corrective action required'} · Due ${deadlineLabel(event['warning']?['deadline'])}',
+                            style: TextStyle(
+                              color: event['warning']?['overdue'] == true
+                                  ? colors.error
+                                  : dark
+                                  ? colors.onSurface
+                                  : const Color(0xFF5A3B00),
+                            ),
+                          ),
+                      ],
+                    )),
+                  ],
+                ),
+              ),
+              FilledButton.tonal(onPressed: _showAffectedEvents, child: const Text('View Affected Events')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showAffectedEvents() {
+    final organizationId = _organizationId;
+    if (organizationId == null) return;
+    setState(() {
+      _status = 'All';
+      _prioritizeAttention = true;
+      _searchController.clear();
+      _search = '';
+      _filterDate = null;
+      _eventId = null;
+    });
+    context.go(Uri(path: '/organization-admin/events', queryParameters: {'organizationId': organizationId}).toString());
+  }
+
   Widget _registrationBreakdown() {
     final colors = Theme.of(context).colorScheme;
     final phases = [
@@ -398,6 +512,7 @@ class _KaisaOrgEventsManagementPageState
       ('Upcoming', const Color(0xFFFDBC19)),
       ('Ongoing', colors.tertiary),
       ('Draft', colors.outlineVariant),
+      ('On Hold', colors.error),
       ('Cancelled', colors.error),
       ('Unscheduled', colors.secondary),
       ('Schedule incomplete', colors.secondary),
@@ -720,7 +835,15 @@ class _KaisaOrgEventsManagementPageState
     final selected = day == _popoverDay;
     final isOngoing =
         hasEvents && matches.any((event) => _phase(event) == 'Ongoing');
-    final accent = isOngoing ? const Color(0xFFFDBC19) : colors.primary;
+    final held = matches.any((event) => _phase(event) == 'On Hold');
+    final cancelled = matches.any((event) => _phase(event) == 'Cancelled');
+    final accent = cancelled
+        ? colors.error
+        : held
+        ? const Color(0xFFF59E0B)
+        : isOngoing
+        ? const Color(0xFFFDBC19)
+        : colors.primary;
     final badgeTextColor = isOngoing
         ? const Color(0xFF362600)
         : colors.onPrimary;
@@ -730,7 +853,12 @@ class _KaisaOrgEventsManagementPageState
       padding: margin,
       child: Builder(
         builder: (cellContext) => Tooltip(
-          message: '$label, ${matches.length} scheduled',
+          message: [
+            label,
+            '${matches.length} scheduled',
+            if (held) 'On Hold',
+            if (cancelled) 'Cancelled',
+          ].join(' · '),
           child: Material(
             key: ValueKey(day),
             shape: RoundedRectangleBorder(
@@ -813,6 +941,17 @@ class _KaisaOrgEventsManagementPageState
                               ),
                             ),
                           ),
+                      if (held || cancelled)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (held)
+                              const Icon(Icons.circle, size: 6, color: Color(0xFFF59E0B)),
+                            if (held && cancelled) const SizedBox(width: 3),
+                            if (cancelled)
+                              Icon(Icons.circle, size: 6, color: colors.error),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -1114,6 +1253,10 @@ class _KaisaOrgEventsManagementPageState
         await _confirmPublish(event);
       case _EventAction.cancel:
         await _cancelEvent(event);
+      case _EventAction.acknowledge:
+        await _respondToHold(event, 'acknowledge');
+      case _EventAction.requestReview:
+        await _respondToHold(event, 'request_review');
     }
   }
 
@@ -1230,6 +1373,12 @@ class _KaisaOrgEventsManagementPageState
             ),
             const SizedBox(height: 8),
           ],
+          if (phase == 'On Hold') ...[
+            _HoldWarning(event: event),
+            if (_canManage)
+              Wrap(children: _holdActions(event, _busy ? null : act)),
+          ],
+          if (phase == 'Cancelled') _CancellationNotice(event: event),
           Text(
             '${event['title'] ?? 'Event'}',
             maxLines: 2,
@@ -1301,10 +1450,10 @@ class _KaisaOrgEventsManagementPageState
                   icon: const Icon(Icons.qr_code_scanner, size: 16),
                   label: const Text('QR scanner'),
                 ),
-              if (_canManage && draft)
+              if (_canManage && (draft || phase == 'On Hold'))
                 TextButton(
                   onPressed: _busy ? null : () => act(_EventAction.edit),
-                  child: const Text('Edit draft'),
+                  child: Text(draft ? 'Edit draft' : 'Edit Event'),
                 ),
               if (_canPublish(event))
                 FilledButton.tonal(
@@ -1316,6 +1465,32 @@ class _KaisaOrgEventsManagementPageState
         ],
       ),
     );
+  }
+
+  Future<void> _respondToHold(Map<String, dynamic> event, String action) async {
+    if (_busy || !_canManage) return;
+    setState(() => _busy = true);
+    try {
+      await _client.rpc(
+        'kaisa_event_decision',
+        params: {
+          'p_event': event['event_id'],
+          'p_organization': _organizationId,
+          'p_action': action,
+        },
+      );
+      if (mounted) await _load();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not confirm the response. Refresh the event.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Widget _eventMetadata(IconData icon, String text) => Row(
@@ -1438,7 +1613,11 @@ class _KaisaOrgEventsManagementPageState
         SnackBar(
           content: Text(
             cleanupWarning ??
-                (draft.publish ? 'Event published.' : 'Event draft saved.'),
+                (original?['status'] == 'on_hold'
+                    ? 'Changes saved. Event remains on hold.'
+                    : draft.publish
+                    ? 'Event published.'
+                    : 'Event draft saved.'),
           ),
         ),
       );
@@ -1612,6 +1791,7 @@ class _KaisaOrgEventsManagementPageState
       'Ongoing',
       'Completed',
       'Draft',
+      'On Hold',
       'Cancelled',
     ];
     return _surface(
@@ -1862,6 +2042,7 @@ class _KaisaOrgEventsManagementPageState
                           ),
                         ),
                         _fixedFilters(),
+                        if (_attentionEvents.isNotEmpty) _administrativeBanner(),
                         const SizedBox(height: 8),
                         Expanded(child: _content()),
                       ],
@@ -2872,7 +3053,11 @@ class _EventComposerState extends State<_EventComposer> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return _EventDialog(
-      title: widget.original == null ? 'Create event' : 'Edit event draft',
+      title: widget.original?['status'] == 'on_hold'
+          ? 'Edit Event'
+          : widget.original == null
+          ? 'Create event'
+          : 'Edit event draft',
       subtitle: 'Build a clear, complete event listing for your community.',
       width: 760,
       scrollKey: ValueKey(_step),
@@ -3021,13 +3206,18 @@ class _EventComposerState extends State<_EventComposer> {
         else ...[
           OutlinedButton(
             onPressed: !_available ? null : () => _save(false),
-            child: const Text('Save draft'),
+            child: Text(
+              widget.original?['status'] == 'on_hold'
+                  ? 'Save changes'
+                  : 'Save draft',
+            ),
           ),
-          FilledButton.icon(
-            onPressed: !_available ? null : () => _save(true),
-            icon: const Icon(Icons.publish_outlined),
-            label: const Text('Publish event'),
-          ),
+          if (widget.original?['status'] != 'on_hold')
+            FilledButton.icon(
+              onPressed: !_available ? null : () => _save(true),
+              icon: const Icon(Icons.publish_outlined),
+              label: const Text('Publish event'),
+            ),
         ],
       ],
     );
@@ -3280,6 +3470,117 @@ class _EventCover extends StatelessWidget {
   }
 }
 
+List<Widget> _holdActions(
+  Map<String, dynamic> event,
+  ValueChanged<_EventAction>? onAction,
+) {
+  final warning = event['warning'];
+  final acknowledged = warning?['acknowledged'] == true;
+  final requested = warning?['requested'] == true;
+  return [
+    TextButton(
+      onPressed: acknowledged || onAction == null
+          ? null
+          : () => onAction(_EventAction.acknowledge),
+      child: Text(acknowledged ? 'Warning acknowledged' : 'Acknowledge'),
+    ),
+    TextButton(
+      onPressed: requested || onAction == null
+          ? null
+          : () => onAction(_EventAction.requestReview),
+      child: Text(requested ? 'Review requested' : 'Request Review'),
+    ),
+  ];
+}
+
+class _HoldWarning extends StatelessWidget {
+  const _HoldWarning({required this.event});
+  final Map<String, dynamic> event;
+
+  @override
+  Widget build(BuildContext context) {
+    final warning = event['warning'];
+    final colors = Theme.of(context).colorScheme;
+    final deadline = DateTime.tryParse('${warning?['deadline'] ?? ''}');
+    final deadlineText = deadline == null
+        ? 'No deadline'
+        : MaterialLocalizations.of(context).formatMediumDate(
+            DateTime.utc(deadline.year, deadline.month, deadline.day),
+          );
+    final overdue = warning?['overdue'] == true;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      color: overdue ? colors.errorContainer : const Color(0xFFFFF1CC),
+      child: Text(
+        'On Hold \u2022 Only Operations can release this hold.\n'
+        '${warning?['reason'] ?? ''}\n'
+        'Compliance deadline $deadlineText PHT\n'
+        '${overdue ? 'Overdue \u2022 ' : ''}'
+        '${warning?['requested'] == true
+            ? 'Review requested'
+            : warning?['acknowledged'] == true
+            ? 'Acknowledged'
+            : 'Awaiting acknowledgment'}\n'
+        '${warning?['corrective_action'] ?? ''}',
+        style: TextStyle(color: overdue ? colors.onErrorContainer : const Color(0xFF5A3B00)),
+      ),
+    );
+  }
+}
+
+class _CancellationNotice extends StatelessWidget {
+  const _CancellationNotice({required this.event});
+  final Map<String, dynamic> event;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final decision = event['cancellation'];
+    final details = decision is Map ? decision : const <String, dynamic>{};
+    final source = switch (details['source']) {
+      'lgu_operations' => 'Cancelled by LGU Operations',
+      'organization_admin' => 'Cancelled by Organization Administrator',
+      _ => 'Cancellation source not recorded',
+    };
+    final reason = '${details['reason'] ?? event['cancellation_reason'] ?? ''}'.trim();
+    final remarks = '${details['remarks'] ?? ''}'.trim();
+    final decided = DateTime.tryParse('${details['decided_at'] ?? ''}');
+    final wall = decided?.toUtc().add(const Duration(hours: 8));
+    final timestamp = wall == null
+        ? 'Decision time not recorded'
+        : '${MaterialLocalizations.of(context).formatMediumDate(wall)} · ${TimeOfDay.fromDateTime(wall).format(context)} PHT';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.errorContainer,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colors.error),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.cancel_outlined, color: colors.error),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(source, style: TextStyle(color: colors.error, fontWeight: FontWeight.w700)),
+                Text(timestamp, style: TextStyle(color: colors.onErrorContainer)),
+                if (reason.isNotEmpty)
+                  Text('Reason: $reason', style: TextStyle(color: colors.onErrorContainer)),
+                if (remarks.isNotEmpty && remarks != reason)
+                  Text('Remarks: $remarks', style: TextStyle(color: colors.onErrorContainer)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _EventStatusBadge extends StatelessWidget {
   const _EventStatusBadge({required this.phase, this.category});
 
@@ -3293,6 +3594,7 @@ class _EventStatusBadge extends StatelessWidget {
       'Upcoming' => (colors.primaryContainer, colors.onPrimaryContainer),
       'Ongoing' => (const Color(0xFFFFEDB3), const Color(0xFF664600)),
       'Cancelled' => (colors.errorContainer, colors.onErrorContainer),
+      'On Hold' => (const Color(0xFFFFF1CC), const Color(0xFF5A3B00)),
       _ => (colors.surfaceContainerHighest, colors.onSurfaceVariant),
     };
     return DecoratedBox(
@@ -3367,6 +3669,8 @@ class _EventDetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _EventStatusBadge(phase: phase, category: _value('category')),
+        if (phase == 'On Hold') _HoldWarning(event: event),
+        if (phase == 'Cancelled') _CancellationNotice(event: event),
         _fact(context, 'Schedule', '$starts\n$ends', Icons.schedule_outlined),
         if (_value('location').isNotEmpty)
           _fact(context, 'Venue', _value('location'), Icons.place_outlined),
@@ -3440,13 +3744,6 @@ class _EventDetails extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(_value('instructions')),
                 ],
-                if (_value('cancellation_reason').isNotEmpty)
-                  _fact(
-                    context,
-                    'Cancellation reason',
-                    _value('cancellation_reason'),
-                    Icons.cancel_outlined,
-                  ),
               ],
             ),
           ),
@@ -3526,10 +3823,12 @@ class _EventDetails extends StatelessWidget {
               ),
             ),
           ),
-        if (canManage && isDraft)
+        if (canManage && phase == 'On Hold')
+          ..._holdActions(event, (action) => Navigator.pop(context, action)),
+        if (canManage && (isDraft || phase == 'On Hold'))
           OutlinedButton(
             onPressed: () => Navigator.pop(context, _EventAction.edit),
-            child: const Text('Edit draft'),
+            child: Text(isDraft ? 'Edit draft' : 'Edit Event'),
           ),
         if (canManage && !isDraft && online)
           OutlinedButton(

@@ -43,7 +43,9 @@ class ResidentEventCard extends StatelessWidget {
     final time = localizations.formatTimeOfDay(TimeOfDay.fromDateTime(start));
     final date = localizations.formatMediumDate(start);
     final monitoring = onOpenMonitoring != null;
-    final status = monitoring
+    final status = event.eventStatus != 'published'
+        ? event.statusLabel
+        : monitoring
         ? (event.isPast
               ? 'Completed'
               : event.startsAt.isAfter(DateTime.now())
@@ -63,7 +65,8 @@ class ResidentEventCard extends StatelessWidget {
         ? 'Fully booked'
         : '${event.capacity - event.registeredCount} slots remaining';
     final colors = Theme.of(context).colorScheme;
-    final unavailable = status == 'Fully booked' || status == 'Cancelled';
+    final unavailable =
+        status == 'Fully booked' || status == 'Cancelled' || event.isHeld;
     final badgeColor = unavailable
         ? colors.errorContainer
         : KaisaResidentDesign.forest;

@@ -316,6 +316,7 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
         register:
             event == null ||
                 _busy ||
+                event.eventStatus != 'published' ||
                 event.isPast ||
                 event.registrationStatus == 'attended' ||
                 (!event.isRegistered &&
@@ -572,7 +573,10 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                       ),
                                     ),
                                 ],
-                                if (event.isRegistered) ...[
+                                if (event.eventStatus != 'published')
+                                  Text(event.statusLabel),
+                                if (event.isRegistered &&
+                                    event.eventStatus == 'published') ...[
                                   const SizedBox(height: 15),
                                   Row(
                                     children: [
@@ -622,6 +626,7 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                               ),
                               onPressed:
                                   _busy ||
+                                      event.eventStatus != 'published' ||
                                       (!event.isRegistered &&
                                           (event.registrationMode == 'none' ||
                                               event.isPast ||
@@ -637,6 +642,8 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                               label: Text(
                                 _busy
                                     ? 'Saving...'
+                                    : event.eventStatus != 'published'
+                                    ? event.statusLabel
                                     : event.isRegistered
                                     ? 'Cancel registration'
                                     : event.isPast
@@ -670,6 +677,8 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
     if (_busy) return 'Saving…';
     if (event == null) return 'Register for event';
     if (event.registrationStatus == 'attended') return 'Attended';
+    if (event.eventStatus == 'cancelled') return 'Event cancelled';
+    if (event.isHeld) return 'On Hold';
     if (event.isPast) return 'Event finished';
     if (event.isRegistered) return 'Cancel registration';
     if (event.registrationMode == 'none') return 'Registration not required';

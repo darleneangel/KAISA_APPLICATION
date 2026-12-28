@@ -59,7 +59,9 @@ class _MyEventsPageState extends State<MyEventsPage> {
       _error = null;
     });
     try {
-      final all = await KaisaEventsRepository.instance.listEvents();
+      final all = await KaisaEventsRepository.instance.listEvents(
+        registrationsOnly: true,
+      );
       if (mounted) {
         setState(() {
           _events = all
@@ -112,7 +114,12 @@ class _MyEventsPageState extends State<MyEventsPage> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final option in const ['Upcoming', 'Completed', 'Cancelled'])
+            for (final option in const [
+              'Upcoming',
+              'On Hold',
+              'Completed',
+              'Cancelled',
+            ])
               ChoiceChip(
                 selected: option == _filter,
                 label: Text('$option (${_filtered(option).length})'),

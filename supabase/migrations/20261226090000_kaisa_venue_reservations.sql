@@ -2,26 +2,25 @@ begin;
 create extension if not exists btree_gist with schema extensions;
 set local search_path = pg_catalog, public, extensions;
 
--- Drafts are proposals. Only a confirmed publication reserves the venue.
--- Inspect this query separately before deployment. No event is auto-cancelled.
-do $$
-declare conflicts bigint;
-begin
-  select count(*) into conflicts from public.kaisa_events a
-  join public.kaisa_events b on a.id < b.id
+-- Preserve pre-existing overlaps without modifying either booking. Only the
+-- affected rows need a marker. The validation trigger checks ALL published
+-- bookings, including marked ones, before the exclusion constraint runs.
+lock table public.kaisa_events in access exclusive mode;
+alter table public.kaisa_events add column legacy_venue_overlap boolean not null default false;
+update public.kaisa_events a set legacy_venue_overlap = true
+where a.status = 'published' and exists (
+  select 1 from public.kaisa_events b
+  where b.id <> a.id and b.status = 'published'
     and lower(btrim(a.location)) = lower(btrim(b.location))
     and a.starts_at < b.ends_at and b.starts_at < a.ends_at
-  where a.status = 'published' and b.status = 'published';
-  if conflicts > 0 then
-    raise exception 'Existing venue conflicts require manual review: %', conflicts;
-  end if;
-end $$;
+);
 
+-- Concurrent new or changed bookings remain subject to the exclusion constraint.
 alter table public.kaisa_events add constraint kaisa_venue_reservation
   exclude using gist (
     (lower(btrim(location))) with =,
     tstzrange(starts_at, ends_at, '[)') with &&
-  ) where (status = 'published');
+  ) where (status = 'published' and not legacy_venue_overlap);
 
 create function public.kaisa_admin_venue_available(
   p_organization_id uuid, p_event_id uuid, p_location text,
@@ -52,9 +51,19 @@ grant execute on function public.kaisa_admin_venue_available(uuid,uuid,text,time
 create function public.kaisa_validate_event_reservation() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new.status not in ('draft','published') then return new; end if;
-  if tg_op = 'UPDATE' and new.starts_at = old.starts_at and new.ends_at = old.ends_at
-     and new.location = old.location and new.status = old.status then return new; end if;
+  if tg_op = 'UPDATE' then
+    -- A hold or cancellation releases the reservation without changing the schedule.
+    -- Recheck the slot on activation and on any actual venue or time change.
+    if new.starts_at is not distinct from old.starts_at
+       and new.ends_at is not distinct from old.ends_at
+       and new.location is not distinct from old.location
+       and not (new.status = 'published' and old.status <> 'published') then
+      new.legacy_venue_overlap := old.legacy_venue_overlap;
+      return new;
+    end if;
+  end if;
+  -- New bookings, rescheduling and activation cannot inherit the marker.
+  new.legacy_venue_overlap := false;
   if new.ends_at <= new.starts_at or nullif(btrim(new.location),'') is null
      or (new.starts_at at time zone 'Asia/Manila')::date <= (now() at time zone 'Asia/Manila')::date then
     raise exception 'KAISA_INVALID_EVENT_SCHEDULE' using errcode = '22023';
@@ -67,6 +76,6 @@ begin
   return new;
 end $$;
 revoke all on function public.kaisa_validate_event_reservation() from public,anon,authenticated;
-create trigger kaisa_validate_event_reservation before insert or update of starts_at,ends_at,location,status
+create trigger kaisa_validate_event_reservation before insert or update of starts_at,ends_at,location,status,legacy_venue_overlap
 on public.kaisa_events for each row execute function public.kaisa_validate_event_reservation();
 commit;

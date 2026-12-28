@@ -58,6 +58,17 @@ OperationsReportData _data(OperationsReportFilters filters) {
 
 class _Moderation implements OperationsModerationService {
   @override
+  Future<List<Map<String, dynamic>>> eventDecisions() async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> eventOrganizations() async => [];
+
+  @override
+  Future<void> decideEvent(Map<String, dynamic> params) async {
+    fail('Unexpected event decision in a reports test');
+  }
+
+  @override
   Future<List<ModerationReport>> fetchReports() async => [
     ModerationReport.fromJson({
       'report_id': 'case-123',

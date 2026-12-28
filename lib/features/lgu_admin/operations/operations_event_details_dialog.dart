@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/database_reconciler.dart';
 import '../../resident/events/kaisa_events_repository.dart';
 import '../community_affairs/verification_review_design.dart';
+import 'event_decisions_page.dart';
+import 'operations_moderation_service.dart';
 import 'operations_data_service.dart';
 import 'operations_event_model.dart';
 
@@ -18,7 +20,12 @@ Future<OperationsEventDetail?> _fetchDetails(
   required bool allowUnpublished,
 }) async {
   final event = await OperationsDataService.instance.fetchEvent(id);
-  if (event == null || (!event.isPublished && !allowUnpublished)) return null;
+  if (event == null ||
+      (!event.isPublished &&
+          !allowUnpublished &&
+          event.publicationStatus != 'on_hold')) {
+    return null;
+  }
   if (!event.isPublished) return (event: event, objectives: null);
   String? objectives;
   try {
@@ -46,9 +53,13 @@ class OperationsEventDetailsDialog extends StatefulWidget {
     this.allowUnpublished = false,
     this.backLabel = 'Back to Organization',
     this.exportReport,
+    this.decideEvent,
+    this.onDecision,
   });
 
   final String eventId, title;
+  final Future<void> Function(Map<String, dynamic>)? decideEvent;
+  final Future<void> Function()? onDecision;
   final OperationsEventDetailLoader? loadDetails;
   final OperationsEventFeedbackLoader? loadFeedback;
   final bool allowUnpublished;
@@ -67,6 +78,52 @@ class _OperationsEventDetailsDialogState
 
   DatabaseReconciler? _reconciler;
   bool _exporting = false;
+  bool _deciding = false;
+
+  Future<void> _decide(OperationsEvent event, String action) async {
+    setState(() => _deciding = true);
+    try {
+      await showEventDecision(
+        context,
+        id: event.id,
+        title: event.title,
+        action: action,
+        save:
+            widget.decideEvent ??
+            OperationsModerationService.instance.decideEvent,
+        refresh: () async {
+          await _refresh();
+          if (mounted) await widget.onDecision?.call();
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _deciding = false);
+    }
+  }
+
+  List<String> _actionsFor(OperationsEvent event) {
+    final held = event.publicationStatus == 'on_hold';
+    final active =
+        event.endsAt?.isAfter(
+          DateTime.now().toUtc().add(const Duration(hours: 8)),
+        ) ??
+        (event.scheduleStatus == 'Upcoming' ||
+            event.scheduleStatus == 'Ongoing');
+    if (held) {
+      final now = DateTime.now().toUtc().add(const Duration(hours: 8));
+      final tomorrow = DateTime.utc(now.year, now.month, now.day + 1);
+      final starts = event.startsAt;
+      final closes = event.registrationClosesAt;
+      final releasable =
+          active &&
+          (starts == null || !starts.isBefore(tomorrow)) &&
+          (event.registrationMode != 'instant' ||
+              closes == null ||
+              closes.isAfter(now));
+      return [if (releasable) 'release'];
+    }
+    return event.isPublished && active ? ['hold'] : [];
+  }
 
   @override
   void initState() {
@@ -152,6 +209,12 @@ class _OperationsEventDetailsDialogState
               onPressed: () => Navigator.of(context).pop(false),
               child: Text(label),
             ),
+          if (event != null && state.connectionState == ConnectionState.done)
+            for (final action in _actionsFor(event))
+              OutlinedButton(
+                onPressed: _deciding ? null : () => _decide(event, action),
+                child: Text(eventDecisionLabels[action]!),
+              ),
           if (widget.exportReport != null)
             OutlinedButton.icon(
               onPressed:

@@ -94,7 +94,9 @@ class OperationsEvent {
       endsAt: _date(json['ends_at']),
       capacity: int.tryParse(json['capacity']?.toString() ?? ''),
       publicationStatus: _text(json['publication_status'], 'Unknown'),
-      scheduleStatus: _text(json['schedule_status'], 'Schedule unavailable'),
+      scheduleStatus: json['publication_status'] == 'on_hold'
+          ? 'On Hold'
+          : _text(json['schedule_status'], 'Schedule unavailable'),
       attendanceTracking: json['attendance_tracking'] as bool?,
       registrationMode: _text(json['registration_mode']),
       registrationCount: _requiredCount(json['registration_count']),

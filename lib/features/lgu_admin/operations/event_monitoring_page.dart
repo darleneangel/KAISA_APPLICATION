@@ -186,7 +186,8 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     'Upcoming' => const Color(0xFF2563A5),
     'Ongoing' => _green,
     'Completed' => const Color(0xFF65768B),
-    'Cancelled' => const Color(0xFFB45309),
+    'Cancelled' => const Color(0xFFB42318),
+    'On Hold' => const Color(0xFFB45309),
     'Unpublished' => const Color(0xFF896300),
     _ => _muted,
   };
@@ -597,6 +598,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
               'Ongoing',
               'Completed',
               'Cancelled',
+              'On Hold',
               'Unpublished',
               'Schedule unavailable',
             ])
@@ -626,6 +628,8 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
     final selected = _sameDay(day, _day);
     final onMonth = day.month == _month.month && day.year == _month.year;
     final matches = rows.where((e) => _sameDay(e.startsAt, day)).toList();
+    final held = matches.any((event) => event.scheduleStatus == 'On Hold');
+    final cancelled = matches.any((event) => event.scheduleStatus == 'Cancelled');
     return Padding(
       padding: const EdgeInsets.all(2),
       child: Material(
@@ -692,6 +696,15 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
                         ),
                       ),
                     ),
+                  if (held || cancelled)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (held) Icon(Icons.circle, size: 7, color: _statusColor('On Hold')),
+                        if (held && cancelled) const SizedBox(width: 4),
+                        if (cancelled) Icon(Icons.circle, size: 7, color: _statusColor('Cancelled')),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -704,10 +717,16 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
   Widget _eventTile(OperationsEvent e) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
-      color: Colors.white,
+      color: e.scheduleStatus == 'Cancelled' || e.scheduleStatus == 'On Hold'
+          ? Color.alphaBlend(_statusColor(e.scheduleStatus).withValues(alpha: .05), Colors.white)
+          : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: _stroke),
+        side: BorderSide(
+          color: e.scheduleStatus == 'Cancelled' || e.scheduleStatus == 'On Hold'
+              ? _statusColor(e.scheduleStatus)
+              : _stroke,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -821,6 +840,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
         loadDetails: widget.loadDetails,
         loadFeedback: widget.loadFeedback,
         allowUnpublished: true,
+        onDecision: () => _load(background: true),
         backLabel: fromDay ? 'Back to Day Schedule' : null,
         exportReport: (current) => _export(
           [current],

@@ -24,6 +24,7 @@ class KaisaEvent {
     required this.capacity,
     required this.registeredCount,
     required this.registrationStatus,
+    this.eventStatus = 'published',
     this.objectives = '',
     this.assemblyVenue = '',
     this.audience = 'Public',
@@ -42,11 +43,14 @@ class KaisaEvent {
   final List<Map<String, dynamic>> registrationForm;
   final String? coverImagePath;
 
+  final String eventStatus;
+  bool get isHeld => eventStatus == 'on_hold';
   bool get isFull => registrationMode != 'none' && registeredCount >= capacity;
   bool get isRegistered =>
       registrationStatus == 'registered' || registrationStatus == 'attended';
   bool get isPast => endsAt.isBefore(DateTime.now());
   bool get isRegistrationOpen =>
+      eventStatus == 'published' &&
       registrationMode != 'none' &&
       !isPast &&
       (registrationOpensAt == null ||
@@ -57,8 +61,11 @@ class KaisaEvent {
       '${_month(startsAt.month)} ${startsAt.day}, ${startsAt.year}';
   String get timeLabel => '${_clock(startsAt)} – ${_clock(endsAt)}';
   String get monthShort => _month(startsAt.month).substring(0, 3).toUpperCase();
-  String get statusLabel => registrationStatus == 'cancelled'
+  String get statusLabel =>
+      eventStatus == 'cancelled' || registrationStatus == 'cancelled'
       ? 'Cancelled'
+      : isHeld
+      ? 'On Hold'
       : registrationStatus == 'attended'
       ? 'Completed'
       : isPast
@@ -88,6 +95,7 @@ class KaisaEvent {
 
   static KaisaEvent fromJson(Map<String, dynamic> v) => KaisaEvent(
     id: '${v['id']}',
+    eventStatus: '${v['event_status'] ?? 'published'}',
     title: '${v['title'] ?? ''}',
     organization: '${v['organization_name'] ?? 'KAISA'}',
     category: '${v['category'] ?? 'Community'}',
@@ -175,8 +183,10 @@ class KaisaEventsRepository {
     }
   }
 
-  Future<List<KaisaEvent>> listEvents() async {
-    final data = await _client.rpc('kaisa_events_catalog');
+  Future<List<KaisaEvent>> listEvents({bool registrationsOnly = false}) async {
+    final data = await _client.rpc(
+      registrationsOnly ? 'kaisa_my_events' : 'kaisa_events_catalog',
+    );
     return (data as List)
         .map((e) => KaisaEvent.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
@@ -205,6 +215,10 @@ class KaisaEventsRepository {
     final events = await listEvents();
     for (final e in events) {
       if (e.id == id) return e;
+    }
+    final registrations = await listEvents(registrationsOnly: true);
+    for (final event in registrations) {
+      if (event.id == id) return event;
     }
     return null;
   }
