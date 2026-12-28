@@ -109,10 +109,6 @@ class _EventModerationPageState extends State<EventModerationPage> {
               children: [
                 Text('${r.host} • ${moderationLabel(r.status)}'),
                 const Divider(),
-                if (r.historicalDuplicate)
-                  const Text(
-                    'Historical duplicate. Excluded from report counts.',
-                  ),
                 _field('Case reference', r.id),
                 _field('Reported at', r.reportedAt),
                 _field('Report category (allegation)', r.category),
@@ -197,15 +193,11 @@ class _EventModerationPageState extends State<EventModerationPage> {
   Widget build(BuildContext context) {
     final rows = _rows;
     final primary = rows?.where((report) => !report.historicalDuplicate);
-    final duplicateCount =
-        rows?.where((report) => report.historicalDuplicate).length ?? 0;
-    final showingDuplicates = _status == 'duplicates';
     final query = _search.text.trim().toLowerCase();
-    final filtered = rows
+    final filtered = primary
         ?.where(
           (r) =>
-              r.historicalDuplicate == showingDuplicates &&
-              (showingDuplicates || _status == 'all' || r.status == _status) &&
+              (_status == 'all' || r.status == _status) &&
               SearchQuery(
                 query,
               ).matches(['${r.title} ${r.host} ${r.category} ${r.id}']),
@@ -246,7 +238,7 @@ class _EventModerationPageState extends State<EventModerationPage> {
             LayoutBuilder(
               builder: (context, bounds) {
                 final columns = bounds.maxWidth >= 850
-                    ? (duplicateCount > 0 ? 5 : 4)
+                    ? 4
                     : bounds.maxWidth >= 500
                     ? 2
                     : 1;
@@ -282,11 +274,6 @@ class _EventModerationPageState extends State<EventModerationPage> {
                         primary.where((r) => r.closed).length,
                       ),
                     ),
-                    if (duplicateCount > 0)
-                      SizedBox(
-                        width: width,
-                        child: _metric('Historical duplicates', duplicateCount),
-                      ),
                   ],
                 );
               },
@@ -317,12 +304,6 @@ class _EventModerationPageState extends State<EventModerationPage> {
                     label: Text(s == 'all' ? 'All cases' : moderationLabel(s)),
                     selected: _status == s,
                     onSelected: (_) => setState(() => _status = s),
-                  ),
-                if (duplicateCount > 0)
-                  ChoiceChip(
-                    label: const Text('Historical duplicates'),
-                    selected: showingDuplicates,
-                    onSelected: (_) => setState(() => _status = 'duplicates'),
                   ),
               ],
             ),
@@ -363,9 +344,7 @@ class _EventModerationPageState extends State<EventModerationPage> {
                                 DataCell(
                                   onTap: _saving ? null : () => _details(report),
                                   Text(
-                                    report.historicalDuplicate
-                                        ? '${report.title} (historical duplicate)'
-                                        : report.title,
+                                    report.title,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                     ),

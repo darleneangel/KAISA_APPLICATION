@@ -56,8 +56,7 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
   late final _store = widget.store ?? const OperationsSettingsStore();
   DatabaseReconciler? _sync;
   User? _profile;
-  Map<String, bool>? _preferences;
-  bool _loading = false, _saving = false;
+  bool _loading = false;
   String? _error;
 
   bool get _authorized =>
@@ -85,88 +84,26 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
   }
 
   Future<void> _load() async {
-    if (_loading || _saving) return;
+    if (_loading) return;
     setState(() => _loading = true);
     try {
       final profile = await _store.profile();
       if (!mounted) return;
       setState(() {
-        if (profile?.id != _profile?.id) _preferences = null;
         _profile = profile;
+        _error = _authorized
+            ? null
+            : 'Operations Administrator access is required.';
       });
-      if (!_authorized) {
-        setState(() {
-          _preferences = null;
-          _error = 'Operations Administrator access is required.';
-        });
-        return;
-      }
-      final values = await _store.preferences();
-      if (mounted)
-        setState(() {
-          _preferences = values;
-          _error = null;
-        });
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _preferences = null;
-          _error = error is PostgrestException && error.code == 'PGRST202'
-              ? 'Account preferences are unavailable until the database update is deployed.'
-              : 'Could not load account settings. Try refreshing.';
+          _profile = null;
+          _error = 'Could not load account settings. Try refreshing.';
         });
       }
     } finally {
       if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _save(Map<String, bool> changes) async {
-    if (_saving || _loading || !_authorized || _preferences == null) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final values = await _store.preferences(changes);
-      if (!mounted) return;
-      setState(() => _preferences = values);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Preferences saved.')));
-    } catch (_) {
-      if (mounted)
-        setState(
-          () => _error =
-              'Could not confirm the save. Refresh to check your saved preferences.',
-        );
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _restore() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Restore defaults?'),
-        content: const Text(
-          'All three preferences will be enabled for this account.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Restore'),
-          ),
-        ],
-      ),
-    );
-    if (mounted && confirmed == true) {
-      await _save({for (final key in _options.keys) key: true});
     }
   }
 
@@ -184,12 +121,11 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
       eyebrow: 'KAISA / OPERATIONS / GOVERNANCE',
       title: 'Operations Settings',
       description:
-          'Manage your administrator profile, account security, notification preferences, and operational responsibilities.',
+          'Manage your administrator profile, account security, and operational responsibilities.',
       sections: [
         if (_authorized) ...[
           _profileSection(),
           _securitySection(),
-          _notificationSection(),
           _responsibilitiesSection(),
           const AdminSettingsReferences(),
         ] else if (_loading)
@@ -286,60 +222,12 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
         style: TextStyle(color: lguSettingsColors(context).error),
       ),
       OutlinedButton(
-        onPressed: _loading || _saving ? null : _load,
+        onPressed: _loading ? null : _load,
         style: lguSettingsButtonStyle(context),
         child: const Text('Refresh'),
       ),
     ],
   );
-
-  Widget _notificationSection() {
-    final colors = lguSettingsColors(context);
-    final enabled =
-        _authorized && !_loading && !_saving && _preferences != null;
-    return LguSettingsSection(
-      title: 'Notification Preferences',
-      description: 'Account preferences for operational alerts.',
-      action: OutlinedButton(
-        onPressed: enabled ? _restore : null,
-        style: lguSettingsButtonStyle(context),
-        child: const Text('Restore Defaults'),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_loading || _saving) const LinearProgressIndicator(),
-          if (_saving) const Text('Saving preferences…'),
-          if (_error != null) ...[_errorRow(), const SizedBox(height: 8)],
-          LguSettingsInset(
-            filled: false,
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final (index, entry) in _options.entries.indexed) ...[
-                  if (index > 0) const LguSettingsDivider(),
-                  LguSettingsPreference(
-                    key: ValueKey('operations-pref-${entry.key}'),
-                    title: entry.value.$1,
-                    subtitle: entry.value.$2,
-                    value: _preferences?[entry.key],
-                    onChanged: enabled
-                        ? (value) => _save({entry.key: value})
-                        : null,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Operations notification delivery is not configured.',
-            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _responsibilitiesSection() => const LguSettingsSection(
     title: 'Administrator Responsibilities',
