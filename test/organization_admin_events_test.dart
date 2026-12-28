@@ -228,7 +228,9 @@ void main() {
       Finder inDetails(String text) =>
           find.descendant(of: details, matching: find.textContaining(text));
       expect(inDetails('Submit the permit.'), findsOneWidget);
-      expect(inDetails('2099-01-01'), findsOneWidget);
+      final dateLabel = MaterialLocalizations.of(tester.element(details))
+          .formatMediumDate(DateTime.utc(2099, 1, 1));
+      expect(inDetails('$dateLabel PHT'), findsOneWidget);
       expect(inDetails('Edit Event'), findsOneWidget);
       expect(find.text('Release Hold'), findsNothing);
       await tester.tap(inDetails('Acknowledge'));

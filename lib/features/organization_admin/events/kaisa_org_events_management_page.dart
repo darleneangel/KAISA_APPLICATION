@@ -3976,16 +3976,17 @@ class _CancelEventDialogState extends State<_CancelEventDialog> {
           value: _code,
           onChanged: (v) => setState(() => _code = v),
         ),
-        TextField(
-          controller: _reasonController,
-          maxLength: 1000,
-          maxLines: 3,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            labelText: 'Cancellation reason',
-            border: OutlineInputBorder(),
+        if (_code == 'R10')
+          TextField(
+            controller: _reasonController,
+            maxLength: 1000,
+            maxLines: 3,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              labelText: 'Cancellation reason',
+              border: OutlineInputBorder(),
+            ),
           ),
-        ),
       ],
     ),
     actions: [
@@ -3994,7 +3995,9 @@ class _CancelEventDialogState extends State<_CancelEventDialog> {
         child: const Text('Back'),
       ),
       FilledButton(
-        onPressed: _code == null || _reasonController.text.trim().isEmpty
+        onPressed:
+            _code == null ||
+                _code == 'R10' && _reasonController.text.trim().isEmpty
             ? null
             : () => Navigator.pop(
                 context,

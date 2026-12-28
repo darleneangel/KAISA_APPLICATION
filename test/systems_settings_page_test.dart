@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kaisa_application/features/lgu_admin/systems/systems_settings_page.dart';
+import 'package:kaisa_application/features/lgu_admin/systems/systems_settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -95,9 +96,9 @@ void main() {
               },
               'user_metadata': {'full_name': fullName},
             };
-          case 'recover':
+          case 'kaisa-systems-recovery':
             recoverCalls++;
-            data = {};
+            data = {'sent': true};
           case 'kaisa_systems_settings_overview':
             data = overviewPayload();
           case 'kaisa_systems_update_settings':
@@ -154,6 +155,11 @@ void main() {
     recoverCalls = 0;
   });
 
+  test('recovery uses the Systems endpoint', () async {
+    await requestSystemsRecovery(Supabase.instance.client, 'r.mendoza@kaisa.gov.ph');
+    expect(recoverCalls, 1);
+  });
+
   testWidgets(
     'renders Systems Settings Stitch layout, Edit Profile modal, password recovery, preference persistence, and Restore Defaults modal',
     (tester) async {
@@ -165,7 +171,7 @@ void main() {
         routes: [
           GoRoute(
             path: '/lgu-admin/it/system-settings',
-            builder: (_, _) => const Scaffold(body: SystemSettingsPage()),
+            builder: (_, _) => Scaffold(body: SystemSettingsPage(service: _TestSettingsService())),
           ),
           GoRoute(
             path: '/lgu-admin/it/security-logs',
@@ -201,7 +207,8 @@ void main() {
       await tester.ensureVisible(find.text('Send Password Reset Email'));
       await tester.tap(find.text('Send Password Reset Email'));
       await tester.pumpAndSettle();
-      expect(recoverCalls, 1);
+      expect(recoverCalls, 0);
+
       expect(
         find.text(
           'Password reset instructions have been queued for r.mendoza@kaisa.gov.ph.',
@@ -217,6 +224,8 @@ void main() {
       expect(secIncidents, isFalse);
 
       // Restore Default Preferences Confirmation Modal
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Restore Defaults'));
       await tester.pumpAndSettle();
       expect(find.text('Restore Default Preferences?'), findsOneWidget);
@@ -235,6 +244,14 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+class _TestSettingsService extends SystemsSettingsService {
+  @override
+  Future<SystemsAdminSettingsOverview> requestPasswordReset(String email) async {
+    expect(email, 'r.mendoza@kaisa.gov.ph');
+    return loadOverview();
+  }
 }
 
 class _TestPkceStorage extends GotrueAsyncStorage {

@@ -647,7 +647,7 @@ class _EventMonitoringPageState extends State<EventMonitoringPage> {
           key: ValueKey('operations-day-${day.year}-${day.month}-${day.day}'),
           onTap: () => _openDay(day),
           child: SizedBox(
-            height: 60,
+            height: 76,
             child: Padding(
               padding: const EdgeInsets.all(6),
               child: Column(

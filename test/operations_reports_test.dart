@@ -100,10 +100,7 @@ class _Moderation implements OperationsModerationService {
   ) async {
     expect(report.id, 'case-123');
     expect(next, 'resolved');
-    expect(
-      reason,
-      'R09 \u2014 Corrective action completed: Reviewed and completed.',
-    );
+    expect(reason, 'R09 \u2014 Corrective action completed');
   }
 }
 
@@ -308,13 +305,14 @@ void main() {
       of: find.byType(Dialog),
       matching: find.byType(TextField),
     );
-    await tester.ensureVisible(dialogField);
+
     await tester.tap(find.byType(DropdownButtonFormField<String>).last);
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('R09').last);
     await tester.pumpAndSettle();
-    await tester.enterText(dialogField, 'Reviewed and completed.');
+
     await tester.pumpAndSettle();
+    expect(dialogField, findsNothing);
     await tester.tap(find.text('Mark Resolved'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm'));

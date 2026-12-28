@@ -1132,6 +1132,8 @@ class _LiveReviewDialogState extends State<_LiveReviewDialog> {
                     ? null
                     : (value) => setState(() => _reason = value),
               ),
+            if (_approve == true && _reason == 'R01')
+              const ReasonDefinition(code: 'R01'),
             if (_approve == false) ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(

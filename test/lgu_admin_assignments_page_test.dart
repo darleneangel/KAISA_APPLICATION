@@ -54,13 +54,13 @@ void main() {
           expect(params['p_version'], row['version']);
           if (status == 'eligible') {
             expect(params['p_role'], role);
-            expect(params['p_reason'], endsWith('Assignment fixture'));
+            expect(params['p_reason'], startsWith('R01'));
             row['role'] = role;
             row['version'] = 'assignment-version';
             status = 'active';
           } else {
             expect(params['p_role'], isNull);
-            expect(params['p_reason'], endsWith('Revocation fixture'));
+            expect(params['p_reason'], startsWith('R08'));
             row['role'] = null;
             status = 'revoked';
           }
@@ -92,8 +92,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('R01').last);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byType(TextFormField));
-    await tester.enterText(find.byType(TextFormField), 'Assignment fixture');
+
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm Assignment'));
     await tester.pumpAndSettle();
@@ -111,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('R08').last);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'Revocation fixture');
+
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm Revocation'));
     await tester.pumpAndSettle();

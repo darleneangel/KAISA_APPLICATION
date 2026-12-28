@@ -20,6 +20,7 @@ void main() {
   var resubmissionUpdates = true;
   var activeSessionsCount = 2;
   String? passwordResetAt;
+  var passwordChanged = false;
   var failNextPreferenceUpdate = false;
   var recoverCalls = 0;
   var logoutOtherCalls = 0;
@@ -111,6 +112,11 @@ void main() {
             };
           case 'user':
             final body = jsonDecode(request.body) as Map<String, dynamic>;
+            if (body.containsKey('password')) {
+              expect(body['current_password'], 'mock-password');
+              expect(body['password'], 'MockReplacement123!');
+              passwordChanged = true;
+            }
             final meta = Map<String, dynamic>.from(
               (body['data'] as Map?) ?? const {},
             );
@@ -306,20 +312,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(newAppAlerts, isTrue);
 
-      // Send Reset Email -> confirmation dialog -> /recover + DB timestamp
-      await tester.ensureVisible(find.text('Send Reset Email'));
-      await tester.tap(find.text('Send Reset Email'));
+      expect(find.text('Send Reset Email'), findsNothing);
+      final references = find.text('View Administrative Reason Codes');
+      await tester.ensureVisible(references);
+      await tester.tap(references);
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.widgetWithText(FilledButton, 'Send Reset Email'),
-        ),
+      expect(find.textContaining('Audit reference: R01'), findsOneWidget);
+      expect(find.textContaining('Audit reference: R10'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Contact IT for account recovery assistance.'),
+        findsOneWidget,
       );
+      expect(recoverCalls, 0);
+      await tester.ensureVisible(find.text('Change Password'));
+      await tester.tap(find.text('Change Password'));
       await tester.pumpAndSettle();
-      expect(recoverCalls, 1);
-      expect(find.text('Reset Email Sent'), findsOneWidget);
-      expect(find.textContaining('Last requested'), findsOneWidget);
+      expect(find.text('Current password'), findsOneWidget);
+      final fields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(fields.at(0), 'mock-password');
+      await tester.enterText(fields.at(1), 'MockReplacement123!');
+      await tester.enterText(fields.at(2), 'MockReplacement123!');
+      await tester.tap(find.text('Save password'));
+      await tester.pumpAndSettle();
+      expect(passwordChanged, isTrue);
+      expect(recoverCalls, 0);
+      await tester.pumpAndSettle();
 
       final mfa = find.text('Two-Factor Authentication');
       await tester.ensureVisible(mfa);

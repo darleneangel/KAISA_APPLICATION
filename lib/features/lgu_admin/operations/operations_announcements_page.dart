@@ -296,7 +296,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
       );
       return;
     }
-    if (_needsReason && reason.length < 5) {
+    if (_needsReason && _code == 'R10' && reason.length < 5) {
       setState(
         () => _error =
             'Enter at least 5 characters for the required explanation.',
@@ -397,7 +397,7 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
                   value: _code,
                   onChanged: (v) => setState(() => _code = v),
                 ),
-              if (_needsReason)
+              if (_needsReason && _code == 'R10')
                 TextField(
                   controller: _reason,
                   onChanged: (_) => setState(() {}),
@@ -427,7 +427,8 @@ class _AnnouncementEditorState extends State<_AnnouncementEditor> {
           onPressed:
               _saving ||
                   (_needsReason &&
-                      (_code == null || _reason.text.trim().length < 5))
+                      (_code == null ||
+                          _code == 'R10' && _reason.text.trim().length < 5))
               ? null
               : _save,
           child: Text(_saving ? 'Saving…' : 'Confirm'),

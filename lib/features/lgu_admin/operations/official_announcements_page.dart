@@ -913,6 +913,7 @@ class _ComposerState extends State<_Composer> {
   final form = GlobalKey<FormState>();
   late final TextEditingController title, body, reason;
   late String category, priority;
+  String? editReason;
   bool preview = false;
   bool saving = false;
   String? saveError;
@@ -946,7 +947,7 @@ class _ComposerState extends State<_Composer> {
       'body': body.text.trim(),
       'category': category,
       'priority': priority,
-      'reason': reason.text.trim(),
+      'reason': editReason == null ? '' : decisionReason(editReason!, reason.text),
     });
     if (!mounted) return;
     setState(() {
@@ -1141,7 +1142,12 @@ class _ComposerState extends State<_Composer> {
                               ),
                               if (widget.existing?.status == 'published') ...[
                                 const SizedBox(height: 8),
-                                TextFormField(
+                                ActionReason(
+                                  codes: const ['R03', 'R05', 'R08', 'R09'],
+                                  value: editReason,
+                                  onChanged: (value) => setState(() => editReason = value),
+                                ),
+                                if (editReason == 'R10') TextFormField(
                                   controller: reason,
                                   maxLength: 2000,
                                   maxLines: 3,
@@ -1431,20 +1437,21 @@ class _ReasonDialogState extends State<_ReasonDialog> {
             value: _code,
             onChanged: (v) => setState(() => _code = v),
           ),
-          TextFormField(
-            controller: controller,
-            onChanged: (_) => setState(() {}),
-            maxLength: 2000,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: widget.action == 'publish'
-                  ? 'Publication authorization reference'
-                  : 'Archive reason',
+          if (_code == 'R10')
+            TextFormField(
+              controller: controller,
+              onChanged: (_) => setState(() {}),
+              maxLength: 2000,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: widget.action == 'publish'
+                    ? 'Publication authorization reference'
+                    : 'Archive reason',
+              ),
+              validator: (v) => (v ?? '').trim().length < 5
+                  ? 'Enter at least 5 characters'
+                  : null,
             ),
-            validator: (v) => (v ?? '').trim().length < 5
-                ? 'Enter at least 5 characters'
-                : null,
-          ),
         ],
       ),
     ),
@@ -1454,7 +1461,8 @@ class _ReasonDialogState extends State<_ReasonDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: _code == null || controller.text.trim().length < 5
+        onPressed:
+            _code == null || _code == 'R10' && controller.text.trim().length < 5
             ? null
             : () {
                 if (form.currentState!.validate() && _code != null) {

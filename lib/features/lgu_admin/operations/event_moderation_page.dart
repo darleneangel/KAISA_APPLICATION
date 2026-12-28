@@ -174,25 +174,22 @@ class _EventModerationPageState extends State<EventModerationPage> {
       ],
     ),
   );
-  Widget _metric(String label, int value) => SizedBox(
-    width: 180,
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$value',
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Color(0xff00492c),
-              ),
+  Widget _metric(String label, int value) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$value',
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: Color(0xff00492c),
             ),
-            Text(label),
-          ],
-        ),
+          ),
+          Text(label),
+        ],
       ),
     ),
   );
@@ -215,7 +212,7 @@ class _EventModerationPageState extends State<EventModerationPage> {
         )
         .toList();
     return Material(
-      color: const Color(0xfff6f8f5),
+      color: const Color(0xfff9f9ff),
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -246,23 +243,53 @@ class _EventModerationPageState extends State<EventModerationPage> {
               'Unable to load moderation reports. Check access and refresh.',
             )
           else if (rows != null) ...[
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _metric('Total reports', primary!.length),
-                _metric(
-                  'Pending review',
-                  primary.where((r) => r.status == 'pending').length,
-                ),
-                _metric(
-                  'Investigating',
-                  primary.where((r) => r.status == 'investigating').length,
-                ),
-                _metric('Closed cases', primary.where((r) => r.closed).length),
-                if (duplicateCount > 0)
-                  _metric('Historical duplicates', duplicateCount),
-              ],
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final columns = bounds.maxWidth >= 850
+                    ? (duplicateCount > 0 ? 5 : 4)
+                    : bounds.maxWidth >= 500
+                    ? 2
+                    : 1;
+                final width = (bounds.maxWidth - 8 * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    SizedBox(
+                      width: width,
+                      child: _metric('Total reports', primary!.length),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: _metric(
+                        'Pending review',
+                        primary.where((r) => r.status == 'pending').length,
+                      ),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: _metric(
+                        'Investigating',
+                        primary
+                            .where((r) => r.status == 'investigating')
+                            .length,
+                      ),
+                    ),
+                    SizedBox(
+                      width: width,
+                      child: _metric(
+                        'Closed cases',
+                        primary.where((r) => r.closed).length,
+                      ),
+                    ),
+                    if (duplicateCount > 0)
+                      SizedBox(
+                        width: width,
+                        child: _metric('Historical duplicates', duplicateCount),
+                      ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 16),
             TextField(
@@ -307,24 +334,76 @@ class _EventModerationPageState extends State<EventModerationPage> {
                   child: Text('No matching reports.'),
                 ),
               ),
-            for (final r in filtered)
-              Card(
-                child: ListTile(
-                  isThreeLine: true,
-                  leading: const Icon(
-                    Icons.flag_outlined,
-                    color: Color(0xffa16b20),
+            if (filtered.isNotEmpty)
+              LayoutBuilder(
+                builder: (context, bounds) => Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minWidth: (bounds.maxWidth - 8).clamp(0.0, double.infinity)),
+                      child: DataTable(
+                        columnSpacing: 16,
+                        horizontalMargin: 16,
+                        headingRowColor: const WidgetStatePropertyAll(
+                          Color(0xfff0f3ff),
+                        ),
+                        columns: const [
+                          DataColumn(label: Text('Event')),
+                          DataColumn(label: Text('Organization')),
+                          DataColumn(label: Text('Report Category')),
+                          DataColumn(label: Text('Date Reported (PHT)')),
+                          DataColumn(label: Text('Status')),
+                          DataColumn(label: Text('Action')),
+                        ],
+                        rows: [
+                          for (final report in filtered)
+                            DataRow(
+                              cells: [
+                                DataCell(
+                                  onTap: _saving ? null : () => _details(report),
+                                  Text(
+                                    report.historicalDuplicate
+                                        ? '${report.title} (historical duplicate)'
+                                        : report.title,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(Text(report.host)),
+                                DataCell(Text(report.category)),
+                                DataCell(Text(report.reportedAt)),
+                                DataCell(
+                                  Chip(
+                                    label: Text(moderationLabel(report.status)),
+                                    backgroundColor: switch (report.status) {
+                                      'pending' => const Color(0xfffff0c2),
+                                      'investigating' => const Color(
+                                        0xffdceafe,
+                                      ),
+                                      'resolved' => const Color(0xffd9f4e4),
+                                      _ => const Color(0xffe7e9ed),
+                                    },
+                                  ),
+                                ),
+                                DataCell(
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: _saving
+                                          ? null
+                                          : () => _details(report),
+                                      child: const Text('View Details'),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                  title: Text(
-                    r.historicalDuplicate
-                        ? '${r.title} (historical duplicate)'
-                        : r.title,
-                  ),
-                  subtitle: Text(
-                    '${r.category}\n${r.host} • ${r.reportedAt}\n${moderationLabel(r.status)}',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _saving ? null : () => _details(r),
                 ),
               ),
           ],
@@ -344,6 +423,16 @@ class _ReasonDialog extends StatefulWidget {
 class _ReasonDialogState extends State<_ReasonDialog> {
   String? _code;
   final _controller = TextEditingController();
+
+  List<String> get _codes => switch (widget.next) {
+    'resolved' => const ['R09', 'R10'],
+    'dismissed' => const ['R06', 'R10'],
+    _ => const ['R05', 'R06', 'R10'],
+  };
+
+  bool get _canConfirm =>
+      _code != null && (_code != 'R10' || _controller.text.trim().length >= 5);
+
   @override
   void dispose() {
     _controller.dispose();
@@ -351,52 +440,67 @@ class _ReasonDialogState extends State<_ReasonDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text('Confirm: ${moderationLabel(widget.next)}'),
-    content: SizedBox(
-      width: 450,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'This decision and its reason will be recorded in the administrative history.',
-          ),
-          ActionReason(
-            codes: switch (widget.next) {
-              'resolved' => const ['R09'],
-              'dismissed' => const ['R06'],
-              _ => const ['R05', 'R06'],
-            },
-            value: _code,
-            onChanged: (v) => setState(() => _code = v),
-          ),
-          TextField(
-            controller: _controller,
-            maxLength: 2000,
-            minLines: 3,
-            maxLines: 5,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Administrative reason (minimum 5 characters)',
-            ),
-          ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _code == null || _controller.text.trim().length < 5
-            ? null
-            : () => Navigator.pop(
-                context,
-                decisionReason(_code!, _controller.text),
+  Widget build(BuildContext context) {
+    final selected = _code;
+    return AlertDialog(
+      title: Text('Confirm: ${moderationLabel(widget.next)}'),
+      content: SizedBox(
+        width: 450,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'This decision and its reason will be recorded in the administrative history.',
               ),
-        child: const Text('Confirm decision'),
+              const SizedBox(height: 16),
+              ActionReason(
+                codes: _codes,
+                value: selected,
+                onChanged: (value) => setState(() {
+                  if (_code != value) _controller.clear();
+                  _code = value;
+                }),
+              ),
+              if (selected == 'R10') ...[
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _controller,
+                  maxLength: 2000,
+                  minLines: 3,
+                  maxLines: 5,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Specify other reason *',
+                    helperText: 'Minimum 5 characters',
+                    alignLabelWithHint: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: !_canConfirm
+              ? null
+              : () => Navigator.pop(
+                  context,
+                  decisionReason(
+                    _code!,
+                    _code == 'R10' ? _controller.text : '',
+                  ),
+                ),
+          child: const Text('Confirm decision'),
+        ),
+      ],
+    );
+  }
 }

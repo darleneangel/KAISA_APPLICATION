@@ -1076,6 +1076,8 @@ class _AssignmentDialogState extends State<_AssignmentDialog> {
                       value == null ? 'Select an appointment reason.' : null,
                 ),
               ],
+              if (!revoking && _preset != null)
+                ReasonDefinition(code: _preset!),
               if (revoking)
                 ActionReason(
                   codes: const ['R05', 'R08'],
@@ -1083,7 +1085,7 @@ class _AssignmentDialogState extends State<_AssignmentDialog> {
                   enabled: !_busy,
                   onChanged: (v) => setState(() => _preset = v),
                 ),
-              if (revoking || _preset == _other) ...[
+              if (_preset == _other) ...[
                 if (!revoking) const SizedBox(height: 12),
                 TextFormField(
                   controller: _reason,
@@ -1132,8 +1134,7 @@ class _AssignmentDialogState extends State<_AssignmentDialog> {
                     _searching ||
                     !_confirmed ||
                     _preset == null ||
-                    ((revoking || _preset == _other) &&
-                        _reason.text.trim().length < 3)
+                    ((_preset == _other) && _reason.text.trim().length < 3)
                 ? null
                 : _save,
             child: Text(

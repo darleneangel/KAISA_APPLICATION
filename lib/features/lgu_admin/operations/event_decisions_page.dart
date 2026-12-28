@@ -175,16 +175,22 @@ class _EventDecisionsPageState extends State<EventDecisionsPage> {
                   .toList() ??
               const <Map<String, dynamic>>[];
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(24),
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: IconButton(
-                  tooltip: 'Refresh',
-                  onPressed: _saving ? null : _refresh,
-                  icon: const Icon(Icons.refresh),
-                ),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text('Active Holds', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: 'Outfit')),
+                  OutlinedButton.icon(
+                    onPressed: _saving ? null : _refresh,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Refresh'),
+                  ),
+                ],
               ),
+              const Text('Review held events and organization responses.'),
+              const SizedBox(height: 16),
               if (_saving ||
                   snapshot.connectionState != ConnectionState.done)
                 const LinearProgressIndicator()
@@ -198,7 +204,47 @@ class _EventDecisionsPageState extends State<EventDecisionsPage> {
                   ),
                 )
               else
-                for (final event in rows) _eventCard(event),
+                LayoutBuilder(builder: (context, bounds) => Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: bounds.maxWidth < 1160 ? 1160 : bounds.maxWidth,
+                      child: DataTable(
+                        headingRowColor: const WidgetStatePropertyAll(Color(0xfff0f3ff)),
+                        columns: const [
+                          DataColumn(label: Text('Event')),
+                          DataColumn(label: Text('Organization')),
+                          DataColumn(label: Text('Hold Reason')),
+                          DataColumn(label: Text('Deadline')),
+                          DataColumn(label: Text('Organization Response')),
+                          DataColumn(label: Text('Status')),
+                          DataColumn(label: Text('Action')),
+                        ],
+                        rows: [for (final event in rows) DataRow(cells: [
+                          DataCell(Text('${event['title'] ?? 'Event'}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                          DataCell(Text('${event['organization'] ?? 'Not recorded'}')),
+                          DataCell(Text('${event['warning']?['reason'] ?? 'Not recorded'}')),
+                          DataCell(Text('${event['warning']?['deadline'] ?? 'No deadline'}')),
+                          DataCell(Chip(
+                            label: Text(event['warning']?['requested'] == true ? 'Review requested' : event['warning']?['acknowledged'] == true ? 'Acknowledged' : 'Awaiting acknowledgment'),
+                            backgroundColor: event['warning']?['requested'] == true
+                                ? const Color(0xffdceafe)
+                                : event['warning']?['acknowledged'] == true
+                                ? const Color(0xffd9f4e4)
+                                : const Color(0xfffff0c2),
+                          )),
+                          DataCell(Chip(label: Text(event['warning']?['overdue'] == true ? 'Overdue' : 'On Hold'), backgroundColor: event['warning']?['overdue'] == true ? const Color(0xffffdad6) : const Color(0xfffff0c2))),
+                          DataCell(TextButton(onPressed: _saving ? null : () => showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+                            title: Text('${event['title'] ?? 'Event'}'),
+                            content: SizedBox(width: 700, child: SingleChildScrollView(child: _eventCard(event))),
+                            actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close'))],
+                          )), child: const Text('View Details'))),
+                        ])],
+                      ),
+                    ),
+                  ),
+                )),
             ],
           );
         },
@@ -228,6 +274,7 @@ class _EventDecisionsPageState extends State<EventDecisionsPage> {
     if (!held) return const SizedBox.shrink();
     return Card(
       child: ExpansionTile(
+        initiallyExpanded: true,
         title: Text('${event['title']}'),
         subtitle: Text(
           [

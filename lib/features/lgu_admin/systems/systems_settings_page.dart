@@ -1,3 +1,4 @@
+import '../shared/admin_settings_references.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -811,6 +812,8 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                   style: TextStyle(fontSize: 12, color: _muted),
                 ),
                 const SizedBox(height: 16),
+                const AdminPasswordRow(showRecoveryNotice: false),
+                const SizedBox(height: 16),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -1121,6 +1124,11 @@ class _SystemSettingsPageState extends State<SystemSettingsPage> {
                 ),
               ],
             ),
+          ),
+          const Divider(height: 1, color: _border),
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: AdminSettingsReferences(),
           ),
         ],
       ),

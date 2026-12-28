@@ -1,5 +1,5 @@
+import '../shared/admin_settings_references.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/database_reconciler.dart';
@@ -191,6 +191,7 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
           _securitySection(),
           _notificationSection(),
           _responsibilitiesSection(),
+          const AdminSettingsReferences(),
         ] else if (_loading)
           const Center(child: CircularProgressIndicator())
         else
@@ -198,8 +199,6 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
       ],
     );
   }
-
-  void _passwordRecovery() => context.push('/forgot-password');
 
   Widget _profileSection() {
     final account = _profile!;
@@ -273,16 +272,7 @@ class _LguSettingsPageState extends State<LguSettingsPage> {
   Widget _securitySection() => LguSettingsSection(
     title: 'Account Security',
     description: 'Password and account recovery',
-    child: LguSettingsActionRow(
-      title: 'Password & Recovery',
-      subtitle: 'Manage your password and recovery options.',
-      action: OutlinedButton.icon(
-        onPressed: _authorized ? _passwordRecovery : null,
-        style: lguSettingsButtonStyle(context),
-        icon: const Icon(Icons.mail_outline_rounded, size: 16),
-        label: const Text('Password Recovery'),
-      ),
-    ),
+    child: const AdminPasswordRow(),
   );
 
   Widget _errorRow() => Wrap(

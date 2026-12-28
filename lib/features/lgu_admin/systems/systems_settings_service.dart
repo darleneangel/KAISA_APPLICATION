@@ -1,5 +1,14 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+Future<void> requestSystemsRecovery(SupabaseClient client, String email) async {
+  final response = await client.functions
+      .invoke('kaisa-systems-recovery', body: {'email': email})
+      .timeout(const Duration(seconds: 20));
+  if (response.data is! Map || response.data['sent'] != true) {
+    throw StateError('Recovery request failed.');
+  }
+}
+
 String formatSystemsManilaDate(DateTime? dt, {bool includeTime = true}) {
   if (dt == null) return 'Not available';
   final pht = dt.toUtc().add(const Duration(hours: 8));
@@ -196,9 +205,7 @@ class SystemsSettingsService {
   Future<SystemsAdminSettingsOverview> requestPasswordReset(
     String email,
   ) async {
-    await _client.auth
-        .resetPasswordForEmail(email)
-        .timeout(const Duration(seconds: 15));
+    await requestSystemsRecovery(_client, email);
     final raw = await _client
         .rpc(
           'kaisa_systems_update_settings',

@@ -1613,14 +1613,15 @@ class _StatusDialogState extends State<_StatusDialog> {
               value: _code,
               onChanged: (v) => setState(() => _code = v),
             ),
-            TextField(
-              controller: _reason,
-              readOnly: _saving,
-              maxLength: 1000,
-              maxLines: 3,
-              onChanged: (_) => setState(() {}),
-              decoration: _input(context, label: 'Reason (required)'),
-            ),
+            if (_code == 'R10')
+              TextField(
+                controller: _reason,
+                readOnly: _saving,
+                maxLength: 1000,
+                maxLines: 3,
+                onChanged: (_) => setState(() {}),
+                decoration: _input(context, label: 'Reason (required)'),
+              ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: _confirmed,
@@ -1643,7 +1644,7 @@ class _StatusDialogState extends State<_StatusDialog> {
                 _code == null ||
                     _saving ||
                     !_confirmed ||
-                    _reason.text.trim().length < 3
+                    _code == 'R10' && _reason.text.trim().length < 3
                 ? null
                 : _submit,
             child: Text(_saving ? 'Saving…' : widget.action),

@@ -1,3 +1,4 @@
+import 'admin_settings_references.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -58,7 +59,6 @@ class _LguRoleSettingsViewState extends State<LguRoleSettingsView> {
   final TextEditingController _nameController = TextEditingController();
   StreamSubscription<AuthState>? _authSubscription;
   bool _saving = false;
-  bool _sendingReset = false;
 
   SupabaseClient get _client => Supabase.instance.client;
   User? get _user => _client.auth.currentUser;
@@ -178,48 +178,6 @@ class _LguRoleSettingsViewState extends State<LguRoleSettingsView> {
       _snack('Could not save the display name. Please try again.', error: true);
     } finally {
       if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _requestPasswordReset() async {
-    final email = _user?.email;
-    if (email == null || email.isEmpty || _sendingReset) {
-      _snack('No email address is available for this account.', error: true);
-      return;
-    }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Send password reset email?'),
-        content: Text(
-          'Request a Supabase password recovery email for $email? '
-          'Your project must have a configured recovery URL and email delivery.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Send email'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || confirmed != true) return;
-    setState(() => _sendingReset = true);
-    try {
-      await _client.auth.resetPasswordForEmail(email);
-      _snack(
-        'Password recovery requested. Check your email if delivery is configured.',
-      );
-    } on AuthException catch (e) {
-      _snack(e.message, error: true);
-    } catch (_) {
-      _snack('Could not request password recovery.', error: true);
-    } finally {
-      if (mounted) setState(() => _sendingReset = false);
     }
   }
 
@@ -632,39 +590,11 @@ class _LguRoleSettingsViewState extends State<LguRoleSettingsView> {
                     const SizedBox(height: 12),
                     _profile(_user),
                     const SizedBox(height: 24),
-                    _section(
-                      'Account security',
-                      'Request a password recovery email',
-                    ),
+                    _section('Account security', 'Manage your password'),
                     const SizedBox(height: 12),
-                    _surface(
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 9,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const Icon(Icons.lock_reset_outlined, color: _forest),
-                          const Text(
-                            'Password recovery',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: _ink,
-                            ),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _sendingReset || _user == null
-                                ? null
-                                : _requestPasswordReset,
-                            icon: const Icon(Icons.mail_outline, size: 18),
-                            label: Text(
-                              _sendingReset
-                                  ? 'Requesting...'
-                                  : 'Send reset email',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    _surface(const AdminPasswordRow()),
+                    const SizedBox(height: 24),
+                    const AdminSettingsReferences(),
                     const SizedBox(height: 24),
                     _section(
                       'Notification preferences',

@@ -18,7 +18,7 @@ class EventManagementPage extends StatelessWidget {
           Container(
             color: const Color(0xfff9f9ff),
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(24, 18, 24, 18),
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -33,11 +33,11 @@ class EventManagementPage extends StatelessWidget {
                 ),
                 SizedBox(height: 6),
                 Text(
-                  'Event Management',
+                  'Event Monitoring',
                   style: TextStyle(
                     color: Color(0xff151c27),
                     fontFamily: 'Outfit',
-                    fontSize: 28,
+                  fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -48,21 +48,21 @@ class EventManagementPage extends StatelessWidget {
               ],
             ),
           ),
-          const Material(
-            color: Colors.white,
-            child: TabBar(
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: const TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               labelColor: Color(0xff00492c),
               indicatorColor: Color(0xff237a50),
+              labelPadding: EdgeInsets.symmetric(horizontal: 14),
+              dividerColor: Colors.transparent,
               tabs: [
-                Tab(icon: Icon(Icons.calendar_month), text: 'Monitoring'),
-                Tab(icon: Icon(Icons.flag_outlined), text: 'Moderation'),
-                Tab(
-                  icon: Icon(Icons.pause_circle_outline),
-                  text: 'Active Holds',
-                ),
-                Tab(icon: Icon(Icons.history), text: 'History'),
+                Tab(height: 42, text: 'Monitoring'),
+                Tab(height: 42, text: 'Moderation'),
+                Tab(height: 42, text: 'Active Holds'),
+                Tab(height: 42, text: 'History'),
               ],
             ),
           ),

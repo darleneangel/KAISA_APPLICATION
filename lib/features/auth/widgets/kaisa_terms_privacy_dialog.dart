@@ -3,8 +3,13 @@ import 'package:flutter/material.dart';
 /// Project draft; requires operator/data protection officer approval.
 /// Returns explicit consent only; does not modify authentication or Supabase.
 class KaisaTermsPrivacyDialog extends StatefulWidget {
-  const KaisaTermsPrivacyDialog({super.key, this.initiallyAccepted = false});
+  const KaisaTermsPrivacyDialog({
+    super.key,
+    this.initiallyAccepted = false,
+    this.readOnly = false,
+  });
   final bool initiallyAccepted;
+  final bool readOnly;
 
   static Future<bool?> show(
     BuildContext context, {
@@ -133,82 +138,88 @@ class _KaisaTermsPrivacyDialogState extends State<KaisaTermsPrivacyDialog> {
               ),
             ),
             const Divider(height: 1, color: _border),
-            Padding(
-              padding: EdgeInsets.fromLTRB(pad, 4, pad, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Checkbox(
-                        value: _accepted,
-                        activeColor: _forest,
-                        onChanged: (value) =>
-                            setState(() => _accepted = value ?? false),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _accepted = !_accepted),
-                          child: Text(
-                            "I have read and agree to KAISA's Terms of Use and Privacy Notice.",
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              color: _ink,
-                              fontSize: 12,
-                              height: 1.4,
+            if (widget.readOnly)
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              )
+            else
+              Padding(
+                padding: EdgeInsets.fromLTRB(pad, 4, pad, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: _accepted,
+                          activeColor: _forest,
+                          onChanged: (value) =>
+                              setState(() => _accepted = value ?? false),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _accepted = !_accepted),
+                            child: Text(
+                              "I have read and agree to KAISA's Terms of Use and Privacy Notice.",
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                color: _ink,
+                                fontSize: 12,
+                                height: 1.4,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: _forest,
-                          minimumSize: const Size(0, 46),
-                        ),
-                        child: Text(
-                          'Decline',
-                          style: TextStyle(
-                            fontFamily: 'Plus Jakarta Sans',
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: _accepted
-                              ? () => Navigator.of(context).pop(true)
-                              : null,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: _forest,
-                            foregroundColor: Colors.white,
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _forest,
                             minimumSize: const Size(0, 46),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(9),
-                            ),
                           ),
                           child: Text(
-                            'Accept',
+                            'Decline',
                             style: TextStyle(
                               fontFamily: 'Plus Jakarta Sans',
-                              fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: _accepted
+                                ? () => Navigator.of(context).pop(true)
+                                : null,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _forest,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 46),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                            ),
+                            child: Text(
+                              'Accept',
+                              style: TextStyle(
+                                fontFamily: 'Plus Jakarta Sans',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

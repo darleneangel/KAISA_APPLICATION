@@ -1,3 +1,4 @@
+import '../lgu_admin/shared/admin_settings_references.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -180,7 +181,18 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               children: [
                 if (widget.residentNotifications)
                   SingleChildScrollView(child: _notifications()),
-                const SingleChildScrollView(child: AccountAppearanceSettings()),
+                SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const AccountAppearanceSettings(),
+                      if (!widget.residentNotifications) ...[
+                        const SizedBox(height: 20),
+                        const AdminSettingsReferences(),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

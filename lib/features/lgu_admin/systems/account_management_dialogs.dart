@@ -1,3 +1,4 @@
+import 'systems_settings_service.dart' show requestSystemsRecovery;
 import '../../../core/widgets/action_reason.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -802,6 +803,7 @@ class _DecisionState extends State<_Decision> {
               },
               onChanged: (value) => _category = value,
             ),
+            if (_category != null) ReasonDefinition(code: _category!),
             const SizedBox(height: 12),
             const Text(
               'Events, Organizations & Account Access - KAISA may restrict access to protect residents and platform integrity, subject to its adopted operating procedures.',
@@ -862,40 +864,27 @@ class _DecisionState extends State<_Decision> {
               ),
               const SizedBox(height: 16),
             ],
-            _SectionLabel(
-              _suspend
-                  ? 'Additional explanation'
-                  : _archive
-                  ? 'Archive remarks *'
-                  : 'Reactivation remarks *',
-            ),
-            if (_suspend)
-              const Text(
-                'Required when “Other” is selected.',
-                style: TextStyle(fontSize: 12),
+            if (_category == 'R10')
+              TextFormField(
+                controller: _reason,
+                onChanged: (_) => setState(() {}),
+                enabled: !_saving,
+                minLines: 3,
+                maxLines: 5,
+                maxLength: 900,
+                textAlignVertical: TextAlignVertical.top,
+                decoration: InputDecoration(
+                  hintText: _suspend
+                      ? 'Provide supporting context for the audit log…'
+                      : _archive
+                      ? 'Document why account access should be archived…'
+                      : 'Document the clearance or verification for reactivating access…',
+                ),
+                validator: (value) =>
+                    _category == 'R10' && (value ?? '').trim().length < 5
+                    ? 'Enter at least five characters.'
+                    : null,
               ),
-            const SizedBox(height: 4),
-            TextFormField(
-              controller: _reason,
-              onChanged: (_) => setState(() {}),
-              enabled: !_saving,
-              minLines: 3,
-              maxLines: 5,
-              maxLength: 900,
-              textAlignVertical: TextAlignVertical.top,
-              decoration: InputDecoration(
-                hintText: _suspend
-                    ? 'Provide supporting context for the audit log…'
-                    : _archive
-                    ? 'Document why account access should be archived…'
-                    : 'Document the clearance or verification for reactivating access…',
-              ),
-              validator: (value) =>
-                  (!_suspend || _category?.startsWith('R10') == true) &&
-                      (value ?? '').trim().length < 5
-                  ? 'Enter at least five characters.'
-                  : null,
-            ),
             if (_archive || _suspend)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -938,8 +927,7 @@ class _DecisionState extends State<_Decision> {
                       _category == null ||
                       (_suspend && _duration == null) ||
                       ((_archive || _suspend) && !_confirmed) ||
-                      ((!_suspend || _category == 'R10') &&
-                          _reason.text.trim().length < 5)
+                      (_category == 'R10' && _reason.text.trim().length < 5)
                   ? null
                   : _submit,
               child: Text(confirm),
@@ -969,9 +957,7 @@ class _RecoveryDialogState extends State<_RecoveryDialog> {
       _message = null;
     });
     try {
-      await Supabase.instance.client.auth
-          .resetPasswordForEmail(widget.email)
-          .timeout(const Duration(seconds: 20));
+      await requestSystemsRecovery(Supabase.instance.client, widget.email);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Recovery request submitted.')),

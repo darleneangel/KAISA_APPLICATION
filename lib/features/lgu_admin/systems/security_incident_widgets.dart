@@ -532,37 +532,39 @@ class _IncidentFormState extends State<_IncidentForm> {
                 enabled: !_saving,
                 onChanged: (v) => setState(() => _code = v),
               ),
-            _FieldLabel(
-              updating
-                  ? switch (_status) {
-                      'resolved' => 'Resolution remarks *',
-                      'dismissed' => 'Dismissal remarks *',
-                      'open' => 'Reopening remarks *',
-                      _ => 'Reason or investigation findings *',
-                    }
-                  : 'Incident description *',
-            ),
-            const SizedBox(height: 4),
-            TextFormField(
-              controller: _notes,
-              onChanged: (_) => setState(() {}),
-              enabled: !_saving,
-              minLines: 3,
-              maxLines: 6,
-              maxLength: 2000,
-              decoration: InputDecoration(
-                hintText: updating
-                    ? 'Explain the decision and record the relevant findings'
-                    : 'Describe the observed issue, affected module, and supporting context',
+            if (!updating || _code == 'R10') ...[
+              _FieldLabel(
+                updating
+                    ? switch (_status) {
+                        'resolved' => 'Resolution remarks *',
+                        'dismissed' => 'Dismissal remarks *',
+                        'open' => 'Reopening remarks *',
+                        _ => 'Reason or investigation findings *',
+                      }
+                    : 'Incident description *',
               ),
-              validator: (value) {
-                final min = updating ? 5 : 10;
-                return (value?.trim().length ?? 0) < min
-                    ? 'Enter at least $min characters.'
-                    : null;
-              },
-            ),
-            const SizedBox(height: 8),
+              const SizedBox(height: 4),
+              TextFormField(
+                controller: _notes,
+                onChanged: (_) => setState(() {}),
+                enabled: !_saving,
+                minLines: 3,
+                maxLines: 6,
+                maxLength: 2000,
+                decoration: InputDecoration(
+                  hintText: updating
+                      ? 'Explain the decision and record the relevant findings'
+                      : 'Describe the observed issue, affected module, and supporting context',
+                ),
+                validator: (value) {
+                  final min = updating ? 5 : 10;
+                  return (value?.trim().length ?? 0) < min
+                      ? 'Enter at least $min characters.'
+                      : null;
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
             AccountSurface(
               inset: true,
               padding: const EdgeInsets.all(12),
@@ -601,7 +603,8 @@ class _IncidentFormState extends State<_IncidentForm> {
                       : _type == null ||
                             _severity == null ||
                             _category == null) ||
-                  _notes.text.trim().length < (updating ? 5 : 10)
+                  (!updating || _code == 'R10') &&
+                      _notes.text.trim().length < (updating ? 5 : 10)
               ? null
               : _submit,
           child: Text(updating ? 'Confirm' : 'Create Incident'),

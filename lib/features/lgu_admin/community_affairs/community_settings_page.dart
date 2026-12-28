@@ -1,3 +1,4 @@
+import '../shared/admin_settings_references.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -39,8 +40,6 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
   bool _failed = false;
   String? _errorMessage;
   bool _savingName = false;
-  bool _sendingReset = false;
-  bool _resetSent = false;
   bool _copiedId = false;
   bool _restoringDefaults = false;
   final Set<String> _savingKeys = <String>{};
@@ -218,59 +217,6 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
     }
   }
 
-  Future<void> _sendResetEmail() async {
-    final overview = _overview;
-    if (overview == null || overview.email.isEmpty || _sendingReset) return;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text(
-          'Send password reset email?',
-          style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700),
-        ),
-        content: Text(
-          'Send a Supabase password recovery email to ${overview.email}?',
-          style: TextStyle(color: _colors.onSurfaceVariant, fontSize: 14),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _forest),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Send Reset Email'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _sendingReset = true);
-    try {
-      final updated = await _service.requestPasswordReset(overview.email);
-      if (!mounted) return;
-      _emailSentTimer?.cancel();
-      setState(() {
-        _overview = updated;
-        _resetSent = true;
-      });
-      _emailSentTimer = Timer(const Duration(milliseconds: 2800), () {
-        if (mounted) setState(() => _resetSent = false);
-      });
-      _snack('Password recovery email requested for ${overview.email}.');
-    } on AuthException catch (e) {
-      _snack(e.message, error: true);
-    } catch (_) {
-      _snack('Could not request password recovery email.', error: true);
-    } finally {
-      if (mounted) setState(() => _sendingReset = false);
-    }
-  }
-
   Future<void> _openTwoFactorDialog() async {
     final overview = _overview;
     if (overview == null) return;
@@ -368,6 +314,7 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
           _securitySection(overview),
           _notificationSection(overview),
           _responsibilitiesSection(),
+          const AdminSettingsReferences(),
         ] else if (_loading)
           Center(
             child: Padding(
@@ -532,38 +479,11 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
     final sessionCount = overview.activeSessionsCount;
     return LguSettingsSection(
       title: 'Account Security',
-      description: 'Password recovery, two-factor authentication, and sessions',
+      description: 'Password, two-factor authentication, and sessions',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LguSettingsActionRow(
-            title: 'Password & Recovery',
-            subtitle: 'Request a password recovery email',
-            action: OutlinedButton.icon(
-              onPressed: _sendingReset || overview.email.isEmpty
-                  ? null
-                  : _sendResetEmail,
-              style: lguSettingsButtonStyle(context),
-              icon: Icon(
-                _resetSent ? Icons.check_circle_outline : Icons.mail_outline,
-                size: 16,
-              ),
-              label: Text(
-                _sendingReset
-                    ? 'Sending...'
-                    : _resetSent
-                    ? 'Reset Email Sent'
-                    : 'Send Reset Email',
-              ),
-            ),
-          ),
-          if (overview.passwordResetRequestedAt case final requestedAt?) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Last requested ${formatPhtTimestamp(requestedAt)}',
-              style: TextStyle(fontSize: 12, color: _colors.onSurfaceVariant),
-            ),
-          ],
+          const AdminPasswordRow(),
           const Padding(
             padding: EdgeInsets.only(top: 16),
             child: LguSettingsDivider(),

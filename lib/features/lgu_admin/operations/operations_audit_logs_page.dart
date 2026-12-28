@@ -305,12 +305,12 @@ class _LguAuditLogsPageState extends State<LguAuditLogsPage> {
           LayoutBuilder(
             builder: (context, box) => Scrollbar(
               controller: _horizontal,
-              thumbVisibility: box.maxWidth < 720,
+              thumbVisibility: box.maxWidth < 760,
               child: SingleChildScrollView(
                 controller: _horizontal,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
-                  width: math.max(720.0, box.maxWidth),
+                  width: math.max(760.0, box.maxWidth),
                   child: Table(
                     defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                     columnWidths: const {
@@ -319,7 +319,7 @@ class _LguAuditLogsPageState extends State<LguAuditLogsPage> {
                       2: FlexColumnWidth(.95),
                       3: FlexColumnWidth(1.7),
                       4: FlexColumnWidth(1.2),
-                      5: FixedColumnWidth(111),
+                      5: FixedColumnWidth(150),
                     },
                     border: TableBorder(
                       horizontalInside: BorderSide(
@@ -383,17 +383,23 @@ class _LguAuditLogsPageState extends State<LguAuditLogsPage> {
                             ),
                             cell(Text(row.formattedTime)),
                             cell(
-                              OutlinedButton(
+                              TextButton.icon(
                                 onPressed: () => _details(row),
-                                style: OutlinedButton.styleFrom(
+                                icon: const Icon(Icons.visibility_outlined, size: 16),
+                                label: const Text(
+                                  'View Details',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                ),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: scheme.primary,
+                                  textStyle: text.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
+                                    horizontal: 4,
                                     vertical: 8,
                                   ),
-                                ),
-                                child: const Text(
-                                  'View Details',
-                                  textAlign: TextAlign.center,
                                 ),
                               ),
                             ),

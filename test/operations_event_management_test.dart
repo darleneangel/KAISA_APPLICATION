@@ -193,7 +193,6 @@ void main() {
     expect(hold, findsOneWidget);
     expect(find.text('Cancel Event'), findsNothing);
     expect(decisions.map((d) => d['p_action']), ['hold', 'release']);
-    expect(hold, findsNothing);
     expect(find.text('Cancel Event'), findsNothing);
   });
 

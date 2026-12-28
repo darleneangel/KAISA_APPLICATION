@@ -174,17 +174,14 @@ void main() {
     await tap(tester, find.text('Revoke'));
     await tap(tester, find.byType(DropdownButtonFormField<String>));
     await tap(tester, find.textContaining('R08').last);
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Reason'),
-      'End of term',
-    );
+
     await tap(tester, find.byType(CheckboxListTile));
     await tap(tester, find.text('Confirm revocation'));
     expect(data.changes.single, (
       'published-org',
       'old-admin',
       null,
-      'R08 \u2014 Requested by authorized party: End of term',
+      'R08 \u2014 Requested by authorized party',
       null,
     ));
     await tap(tester, find.byTooltip('Assignment history').last);

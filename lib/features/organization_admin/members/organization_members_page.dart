@@ -569,15 +569,12 @@ class _OrganizationMembersPageState extends State<OrganizationMembersPage> {
                     value: code,
                     onChanged: (v) => update(() => code = v),
                   ),
-                  TextField(
-                    maxLength: 400,
-                    decoration: InputDecoration(
-                      labelText: code == 'R10'
-                          ? 'Explanation required'
-                          : 'Supporting remarks',
+                  if (code == 'R10')
+                    TextField(
+                      maxLength: 400,
+                      decoration: const InputDecoration(labelText: 'Explanation required'),
+                      onChanged: (v) => update(() => remarks = v),
                     ),
-                    onChanged: (v) => update(() => remarks = v),
-                  ),
                 ],
               ),
             ),

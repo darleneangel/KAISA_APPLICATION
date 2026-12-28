@@ -229,10 +229,7 @@ void main() {
       await tester.tap(find.textContaining('R09').last);
       await tester.pumpAndSettle();
       expect(requests, hasLength(1));
-      await tester.enterText(
-        find.byType(TextFormField),
-        'Reviewed and cleared.',
-      );
+
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Confirm Reactivation'));
       await tester.tap(find.text('Confirm Reactivation'));
@@ -241,10 +238,7 @@ void main() {
       expect(requests.last, containsPair('p_expected_status', 'suspended'));
       expect(
         requests.last,
-        containsPair(
-          'p_reason',
-          'R09 \u2014 Corrective action completed: Reviewed and cleared.',
-        ),
+        containsPair('p_reason', 'R09 \u2014 Corrective action completed'),
       );
       expect(requests.last, containsPair('p_action', 'reactivate'));
     },

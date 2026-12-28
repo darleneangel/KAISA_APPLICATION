@@ -140,17 +140,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('R03').last);
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byType(TextFormField).last,
-      'Reviewing recorded evidence.',
-    );
+
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Confirm'));
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(transition?['p_status'], 'investigating');
     expect(transition?['p_expected_version'], 1);
-    expect(transition?['p_reason'], endsWith('Reviewing recorded evidence.'));
+    expect(transition?['p_reason'], startsWith('R03'));
   });
 
   testWidgets('denied read disables incident creation', (tester) async {

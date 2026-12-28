@@ -70,7 +70,7 @@ void main() {
   });
 
   testWidgets(
-    'the workspace entry point displays all four Operations sections in order',
+    'the workspace entry point displays all five Operations sections in order',
     (tester) async {
       final store = _Store();
       await tester.pumpWidget(
@@ -81,6 +81,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Test Administrator'), findsOneWidget);
       expect(find.text('Operations Settings'), findsOneWidget);
+      expect(find.text('Password Recovery'), findsNothing);
+      expect(find.text('Change Password'), findsOneWidget);
+      expect(find.text('Contact IT for account recovery assistance.'), findsOneWidget);
+      final policy = find.text('Terms of Use & Privacy Notice');
+      await tester.ensureVisible(policy);
+      await tester.tap(policy);
+      await tester.pumpAndSettle();
+      expect(find.text('Terms of Use'), findsOneWidget);
+      expect(find.text('Privacy Notice'), findsOneWidget);
+      expect(find.text('Accept'), findsNothing);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Operations Settings'));
+      await tester.pumpAndSettle();
       expect(find.byType(TabBar), findsNothing);
       expect(find.byType(SingleChildScrollView), findsOneWidget);
       var previousSectionTop = 0.0;
@@ -89,6 +103,7 @@ void main() {
         'Account Security',
         'Notification Preferences',
         'Administrator Responsibilities',
+        'Policies & References',
       ]) {
         final section = find.text(title);
         expect(section, findsOneWidget);

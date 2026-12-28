@@ -389,7 +389,7 @@ class _PrivateReportDialogState extends State<PrivateReportDialog> {
       return;
     }
     final remarks = _remarks.text.trim();
-    if (remarks.length < 5) {
+    if (_code == 'R10' && remarks.length < 5) {
       setState(
         () => _error =
             'Enter resolution or review remarks of at least 5 characters.',
@@ -487,7 +487,8 @@ class _PrivateReportDialogState extends State<PrivateReportDialog> {
                         onPressed:
                             _saving ||
                                 _code == null ||
-                                _remarks.text.trim().length < 5
+                                _code == 'R10' &&
+                                    _remarks.text.trim().length < 5
                             ? null
                             : () => _review(report!, 'investigating'),
                         child: const Text('Start Review'),
@@ -497,7 +498,8 @@ class _PrivateReportDialogState extends State<PrivateReportDialog> {
                         onPressed:
                             _saving ||
                                 _code == null ||
-                                _remarks.text.trim().length < 5
+                                _code == 'R10' &&
+                                    _remarks.text.trim().length < 5
                             ? null
                             : () => _review(report!, 'resolved'),
                         child: const Text('Mark Resolved'),
@@ -506,7 +508,8 @@ class _PrivateReportDialogState extends State<PrivateReportDialog> {
                         onPressed:
                             _saving ||
                                 _code == null ||
-                                _remarks.text.trim().length < 5
+                                _code == 'R10' &&
+                                    _remarks.text.trim().length < 5
                             ? null
                             : () => _review(report!, 'dismissed'),
                         child: const Text('Dismiss Report'),
@@ -600,18 +603,20 @@ class _PrivateReportDialogState extends State<PrivateReportDialog> {
                 value: _code,
                 onChanged: (v) => setState(() => _code = v),
               ),
-              TextField(
-                controller: _remarks,
-                onChanged: (_) => setState(() {}),
-                enabled: !_saving,
-                minLines: 2,
-                maxLines: 4,
-                maxLength: 2000,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  isDense: true,
+              if (_code == 'R10')
+                TextField(
+                  controller: _remarks,
+                  onChanged: (_) => setState(() {}),
+                  enabled: !_saving,
+                  minLines: 2,
+                  maxLines: 4,
+                  maxLength: 2000,
+                  decoration: const InputDecoration(
+                    labelText: 'Explanation required',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

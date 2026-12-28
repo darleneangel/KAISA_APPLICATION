@@ -1063,21 +1063,23 @@ class _AssignmentFormState extends State<_AssignmentForm> {
                         value: _code,
                         onChanged: (v) => setState(() => _code = v),
                       ),
-                      TextFormField(
-                        controller: _reason,
-                        onChanged: (_) => setState(() {}),
-                        enabled: !_saving,
-                        minLines: 3,
-                        maxLines: 4,
-                        maxLength: 500,
-                        decoration: const InputDecoration(
-                          hintText: 'Provide the administrative justification…',
+                      if (_code == 'R10')
+                        TextFormField(
+                          controller: _reason,
+                          onChanged: (_) => setState(() {}),
+                          enabled: !_saving,
+                          minLines: 3,
+                          maxLines: 4,
+                          maxLength: 500,
+                          decoration: const InputDecoration(
+                            hintText:
+                                'Provide the administrative justification…',
+                          ),
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                              ? 'Enter a reason.'
+                              : null,
                         ),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? 'Enter a reason.'
-                            : null,
-                      ),
                       if (!widget.revoke)
                         AccountSurface(
                           inset: true,
@@ -1114,7 +1116,7 @@ class _AssignmentFormState extends State<_AssignmentForm> {
                           _saving ||
                           _target == null ||
                           (!widget.revoke && _selectedRole == null) ||
-                          _reason.text.trim().isEmpty
+                          _code == 'R10' && _reason.text.trim().isEmpty
                       ? null
                       : _save,
                   child: Text(

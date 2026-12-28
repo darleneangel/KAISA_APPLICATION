@@ -323,23 +323,6 @@ class CommunitySettingsService {
     );
   }
 
-  Future<CommunityAdminSettingsOverview> requestPasswordReset(
-    String email,
-  ) async {
-    await _client.auth
-        .resetPasswordForEmail(email)
-        .timeout(const Duration(seconds: 12));
-    final raw = await _client
-        .rpc(
-          'kaisa_community_update_settings',
-          params: {'p_mark_password_reset': true},
-        )
-        .timeout(const Duration(seconds: 12));
-    return CommunityAdminSettingsOverview.fromRpc(
-      Map<String, dynamic>.from(raw as Map),
-    );
-  }
-
   Future<void> signOutOtherSessions() async {
     await _client.auth
         .signOut(scope: SignOutScope.others)
