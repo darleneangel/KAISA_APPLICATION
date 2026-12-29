@@ -23,6 +23,7 @@ class KaisaOrgAuditPage extends StatefulWidget {
 class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
   static const _pageSize = 8;
   final _search = TextEditingController();
+  final _horizontal = ScrollController();
   String? _organizationId, _actor, _action, _browser, _error;
   DateTimeRange? _range;
   OrgAuditBatch? _batch;
@@ -68,6 +69,7 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
   void dispose() {
     _stopWatching();
     _search.dispose();
+    _horizontal.dispose();
     super.dispose();
   }
 
@@ -267,7 +269,9 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
       builder: (context) {
         final theme = Theme.of(context);
         return Material(
-          color: theme.colorScheme.surfaceContainerLow,
+          color: theme.brightness == Brightness.light
+              ? const Color(0xfff6f6fc)
+              : theme.colorScheme.surface,
           child: LayoutBuilder(
             builder: (context, bounds) {
               final narrow = bounds.maxWidth < 660;
@@ -281,7 +285,7 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
                 children: [
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1280),
+                      constraints: const BoxConstraints(maxWidth: 1600),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -296,9 +300,9 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
                                 children: [
                                   Text(
                                     'Audit Logs',
-                                    style: narrow
-                                        ? theme.textTheme.headlineMedium
-                                        : theme.textTheme.headlineLarge,
+                                    style: theme.textTheme.headlineMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                   const SizedBox(height: 4),
                                   const Text(
@@ -306,7 +310,34 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
                                   ),
                                 ],
                               ),
-                              if (_batch != null) _connectionBadge(context),
+                              if (_organizationId?.isNotEmpty == true)
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    if (_batch != null) _connectionBadge(context),
+                                    OutlinedButton.icon(
+                                      onPressed: _loading ? null : () => _load(),
+                                      icon: const Icon(Icons.refresh, size: 18),
+                                      label: const Text('Refresh'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: _loading ||
+                                              _exporting ||
+                                              (_batch?.total ?? 0) == 0
+                                          ? null
+                                          : _export,
+                                      icon: const Icon(
+                                        Icons.download_outlined,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        _exporting ? 'Exporting…' : 'Export CSV',
+                                      ),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                           const SizedBox(height: 18),
@@ -390,89 +421,83 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
         _browser != null ||
         _range != null ||
         _search.text.isNotEmpty;
+    final search = TextField(
+      controller: _search,
+      onChanged: _searchChanged,
+      maxLength: 160,
+      decoration: const InputDecoration(
+        hintText: 'Search audit logs',
+        prefixIcon: Icon(Icons.search, size: 18),
+        isDense: true,
+        counterText: '',
+        border: OutlineInputBorder(),
+      ),
+    );
+    final controls = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _dropdown(
+          'User',
+          'All Users',
+          _actor,
+          batch?.actors ?? [],
+          (value) => _filter(() => _actor = value),
+        ),
+        _dropdown(
+          'Action',
+          'All Actions',
+          _action,
+          batch?.actions ?? [],
+          (value) => _filter(() => _action = value),
+        ),
+        _dropdown(
+          'Browser',
+          'All Browsers',
+          _browser,
+          batch?.browsers ?? [],
+          (value) => _filter(() => _browser = value),
+        ),
+        OutlinedButton.icon(
+          onPressed: _dateRange,
+          icon: const Icon(Icons.date_range_outlined, size: 17),
+          label: Text(
+            _range == null
+                ? 'All Dates'
+                : '${auditDay(_range!.start)} – ${auditDay(_range!.end)}',
+          ),
+        ),
+        OutlinedButton(
+          onPressed: filtered
+              ? () => _filter(() {
+                  _actor = _action = _browser = null;
+                  _range = null;
+                  _search.clear();
+                })
+              : null,
+          child: const Text('Clear Filters'),
+        ),
+      ],
+    );
     return _AuditPanel(
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 13,
-        runSpacing: 10,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _dropdown(
-                'User',
-                'All Users',
-                _actor,
-                batch?.actors ?? [],
-                (value) => _filter(() => _actor = value),
-              ),
-              _dropdown(
-                'Action',
-                'All Actions',
-                _action,
-                batch?.actions ?? [],
-                (value) => _filter(() => _action = value),
-              ),
-              _dropdown(
-                'Browser',
-                'All Browsers',
-                _browser,
-                batch?.browsers ?? [],
-                (value) => _filter(() => _browser = value),
-              ),
-              OutlinedButton.icon(
-                onPressed: _dateRange,
-                icon: const Icon(Icons.calendar_today_outlined, size: 17),
-                label: Text(
-                  _range == null
-                      ? 'Date Range'
-                      : '${auditDay(_range!.start)} – ${auditDay(_range!.end)}',
-                ),
-              ),
-              if (filtered)
-                TextButton(
-                  onPressed: () => _filter(() {
-                    _actor = _action = _browser = null;
-                    _range = null;
-                    _search.clear();
-                  }),
-                  child: const Text('Clear filters'),
-                ),
-            ],
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 234,
-                child: TextField(
-                  controller: _search,
-                  onChanged: _searchChanged,
-                  maxLength: 160,
-                  decoration: const InputDecoration(
-                    hintText: 'Search audit logs',
-                    prefixIcon: Icon(Icons.search, size: 18),
-                    isDense: true,
-                    counterText: '',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: _loading || _exporting || (batch?.total ?? 0) == 0
-                    ? null
-                    : _export,
-                icon: const Icon(Icons.download_outlined, size: 18),
-                label: Text(_exporting ? 'Exporting…' : 'Export Logs'),
-              ),
-            ],
-          ),
-        ],
+      padding: const EdgeInsets.all(12),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (box.maxWidth >= 1200) {
+            return Row(
+              children: [
+                Expanded(child: search),
+                const SizedBox(width: 10),
+                controls,
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [search, const SizedBox(height: 8), controls],
+          );
+        },
       ),
     );
   }
@@ -546,7 +571,18 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
                     ],
                   );
                 }
-                return _desktopTable(context, records);
+                return Scrollbar(
+                  controller: _horizontal,
+                  thumbVisibility: box.maxWidth < 1060,
+                  child: SingleChildScrollView(
+                    controller: _horizontal,
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: box.maxWidth < 1060 ? 1060.0 : box.maxWidth,
+                      child: _desktopTable(context, records),
+                    ),
+                  ),
+                );
               },
             ),
           const Divider(height: 1),
@@ -561,29 +597,29 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
                       ? '0 audit records'
                       : 'Showing ${_offset + 1}–${_offset + records.length} of $total audit records',
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    IconButton(
-                      tooltip: 'Previous audit page',
+                    OutlinedButton(
                       onPressed: _loading || _offset == 0
                           ? null
                           : () {
                               _offset -= _pageSize;
                               _load();
                             },
-                      icon: const Icon(Icons.chevron_left),
+                      child: const Text('Previous'),
                     ),
                     Text('Page ${_offset ~/ _pageSize + 1}'),
-                    IconButton(
-                      tooltip: 'Next audit page',
+                    OutlinedButton(
                       onPressed: _loading || _offset + _pageSize >= total
                           ? null
                           : () {
                               _offset += _pageSize;
                               _load();
                             },
-                      icon: const Icon(Icons.chevron_right),
+                      child: const Text('Next'),
                     ),
                   ],
                 ),
@@ -598,28 +634,31 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
   Widget _desktopTable(BuildContext context, List<OrgAuditRecord> records) {
     final theme = Theme.of(context);
     Widget cell(Widget child) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-      child: child,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      child: DefaultTextStyle(
+        style: theme.textTheme.bodySmall!,
+        child: child,
+      ),
     );
     const headings = [
-      'USER',
-      'ROLE',
-      'ACTION',
-      'DATE & TIME (PHT)',
-      'SUBJECT',
-      'BROWSER / DEVICE',
-      'ACTIONS',
+      'Administrator',
+      'Module',
+      'Action',
+      'Subject',
+      'Date and Time (PHT)',
+      'Browser / Device',
+      'Details',
     ];
     return Table(
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       columnWidths: const {
-        0: FlexColumnWidth(1.4),
-        1: FlexColumnWidth(1),
+        0: FlexColumnWidth(1.55),
+        1: FlexColumnWidth(1.15),
         2: FlexColumnWidth(1.05),
-        3: FlexColumnWidth(1.2),
-        4: FlexColumnWidth(1.85),
+        3: FlexColumnWidth(1.7),
+        4: FlexColumnWidth(1.3),
         5: FlexColumnWidth(1.1),
-        6: FixedColumnWidth(80),
+        6: FixedColumnWidth(150),
       },
       border: TableBorder(
         horizontalInside: BorderSide(color: theme.colorScheme.outlineVariant),
@@ -636,9 +675,8 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
                   header: true,
                   child: Text(
                     label,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w600,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -649,47 +687,26 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
           TableRow(
             children: [
               cell(
-                Row(
-                  children: [
-                    _avatar(context, row.actor),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(row.actor, style: theme.textTheme.titleSmall),
-                    ),
-                  ],
-                ),
-              ),
-              cell(
-                Text(
-                  row.role ?? 'Not recorded',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-              cell(_actionBadge(context, row.action)),
-              cell(
-                Text(
-                  _dateLabel(context, row),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-              cell(
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      row.subject,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
+                      row.actor,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      row.module,
-                      style: theme.textTheme.labelSmall?.copyWith(
+                      row.role ?? 'Not recorded',
+                      style: TextStyle(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
+              cell(Text(row.module)),
+              cell(_actionText(context, row.action)),
+              cell(Text(row.subject)),
+              cell(Text(_dateLabel(context, row))),
               cell(
                 Text(
                   [
@@ -738,41 +755,40 @@ class _KaisaOrgAuditPageState extends State<KaisaOrgAuditPage> {
         _ => action,
       };
 
-  Widget _actionBadge(BuildContext context, String text) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final (background, foreground) = switch (text.toLowerCase()) {
-      'deleted' ||
-      'cancelled' ||
-      'rejected' ||
-      'revoked' => (colors.errorContainer, colors.onErrorContainer),
-      'updated' ||
-      'exported' => (colors.secondaryContainer, colors.onSecondaryContainer),
-      _ => (colors.primaryContainer, colors.onPrimaryContainer),
+  Widget _actionText(BuildContext context, String action) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final color = switch (action.toLowerCase()) {
+      'created' || 'published' || 'report resolved' || 'checkin' ||
+      'attendance recorded' =>
+        dark ? const Color(0xff99dfba) : const Color(0xff226949),
+      'updated' || 'review started' =>
+        dark ? const Color(0xffffd56f) : const Color(0xff805800),
+      'archived' || 'report dismissed' || 'deleted' || 'cancelled' ||
+      'rejected' || 'revoked' => colors.error,
+      _ => colors.onSurfaceVariant,
     };
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: Text(
-            _attendanceActionLabel(text),
-            style: theme.textTheme.labelSmall?.copyWith(color: foreground),
-          ),
-        ),
-      ),
+    return Text(
+      _attendanceActionLabel(action),
+      style: TextStyle(color: color, fontWeight: FontWeight.w700),
     );
   }
 
-  Widget _detailsAction(OrgAuditRecord row) => IconButton(
-    tooltip: 'View audit record',
-    onPressed: () => _details(row),
-    icon: const Icon(Icons.visibility_outlined, size: 19),
-  );
+  Widget _detailsAction(OrgAuditRecord row) {
+    final theme = Theme.of(context);
+    return TextButton.icon(
+      onPressed: () => _details(row),
+      icon: const Icon(Icons.visibility_outlined, size: 16),
+      label: const Text('View Details', maxLines: 1, softWrap: false),
+      style: TextButton.styleFrom(
+        foregroundColor: theme.colorScheme.primary,
+        textStyle: theme.textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      ),
+    );
+  }
 
   void _details(OrgAuditRecord record) {
     showDialog<void>(

@@ -41,8 +41,6 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
   String? _errorMessage;
   bool _savingName = false;
   bool _copiedId = false;
-  bool _restoringDefaults = false;
-  final Set<String> _savingKeys = <String>{};
 
   RealtimeChannel? _realtimeChannel;
   StreamSubscription<AuthState>? _authSubscription;
@@ -110,15 +108,6 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
               displayName: (updatedName != null && updatedName.isNotEmpty)
                   ? updatedName
                   : current.displayName,
-              newApplicationAlerts:
-                  row['new_application_alerts'] as bool? ??
-                  current.newApplicationAlerts,
-              manualReviewReferrals:
-                  row['manual_review_referrals'] as bool? ??
-                  current.manualReviewReferrals,
-              resubmissionUpdates:
-                  row['resubmission_updates'] as bool? ??
-                  current.resubmissionUpdates,
               passwordResetRequestedAt: DateTime.tryParse(
                 row['password_reset_requested_at']?.toString() ?? '',
               ),
@@ -245,59 +234,6 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
     }
   }
 
-  Future<void> _togglePreference(String key, bool nextValue) async {
-    final overview = _overview;
-    if (overview == null || _savingKeys.contains(key)) return;
-    final previous = overview;
-
-    setState(() {
-      _savingKeys.add(key);
-      _overview = switch (key) {
-        'new_application_alerts' => overview.copyWith(
-          newApplicationAlerts: nextValue,
-        ),
-        'manual_review_referrals' => overview.copyWith(
-          manualReviewReferrals: nextValue,
-        ),
-        'resubmission_updates' => overview.copyWith(
-          resubmissionUpdates: nextValue,
-        ),
-        _ => overview,
-      };
-    });
-
-    try {
-      final updated = await _service.updatePreference(
-        key: key,
-        value: nextValue,
-      );
-      if (!mounted) return;
-      setState(() => _overview = updated);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _overview = previous);
-      _snack('Could not save preference to the database.', error: true);
-    } finally {
-      if (mounted) setState(() => _savingKeys.remove(key));
-    }
-  }
-
-  Future<void> _restoreDefaults() async {
-    final overview = _overview;
-    if (overview == null || _restoringDefaults) return;
-    setState(() => _restoringDefaults = true);
-    try {
-      final updated = await _service.restoreDefaultPreferences();
-      if (!mounted) return;
-      setState(() => _overview = updated);
-      _snack('Notification preferences restored to defaults.');
-    } catch (_) {
-      _snack('Could not restore default preferences.', error: true);
-    } finally {
-      if (mounted) setState(() => _restoringDefaults = false);
-    }
-  }
-
   ColorScheme get _colors => lguSettingsColors(context);
 
   @override
@@ -305,14 +241,13 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
     final overview = _overview;
     return LguSettingsLayout(
       eyebrow: 'KAISA / LGU ADMINISTRATION / SETTINGS',
-      title: 'Verification Settings',
+      title: 'Community Affairs Settings',
       description:
-          'Personal verification-review preferences and guidance for handling sensitive evidence.',
+          'Manage your administrator profile, account security, and verification responsibilities.',
       sections: [
         if (overview != null) ...[
           _profileSection(overview),
           _securitySection(overview),
-          _notificationSection(overview),
           _responsibilitiesSection(),
           const AdminSettingsReferences(),
         ] else if (_loading)
@@ -523,58 +458,6 @@ class _VerificationSettingsPageState extends State<VerificationSettingsPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _notificationSection(CommunityAdminSettingsOverview overview) {
-    const items = [
-      (
-        'new_application_alerts',
-        'New application alerts',
-        'Synced preference for resident and organization requests.',
-      ),
-      (
-        'manual_review_referrals',
-        'Manual-review referrals',
-        'Synced preference for flagged or inconclusive AI-assisted screenings.',
-      ),
-      (
-        'resubmission_updates',
-        'Resubmission updates',
-        'Synced preference for corrected evidence and re-review reminders.',
-      ),
-    ];
-    final prefs = overview.preferenceMap;
-
-    return LguSettingsSection(
-      title: 'Notification Preferences',
-      description:
-          'Verification alert preferences synced to your administrator account',
-      action: OutlinedButton(
-        onPressed: _restoringDefaults ? null : _restoreDefaults,
-        style: lguSettingsButtonStyle(context),
-        child: Text(_restoringDefaults ? 'Restoring...' : 'Restore Defaults'),
-      ),
-      child: LguSettingsInset(
-        filled: false,
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            for (final (index, (key, title, subtitle)) in items.indexed) ...[
-              if (index > 0) const LguSettingsDivider(),
-              LguSettingsPreference(
-                key: ValueKey('pref-switch-$key'),
-                title: title,
-                subtitle: subtitle,
-                value: prefs[key],
-                onChanged: _savingKeys.contains(key) || _restoringDefaults
-                    ? null
-                    : (value) => _togglePreference(key, value),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

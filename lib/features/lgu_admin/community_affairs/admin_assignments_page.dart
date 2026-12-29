@@ -267,7 +267,7 @@ class _CommunityAdminAssignmentsPageState
                 children: [
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1280),
+                      constraints: const BoxConstraints(maxWidth: 1600),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -509,7 +509,7 @@ class _CommunityAdminAssignmentsPageState
             )
           else
             LayoutBuilder(
-              builder: (context, bounds) => bounds.maxWidth >= 760
+              builder: (context, bounds) => bounds.maxWidth >= 960
                   ? _table(context, visible)
                   : Column(
                       children: [
@@ -534,7 +534,7 @@ class _CommunityAdminAssignmentsPageState
         0: FlexColumnWidth(1.5),
         1: FixedColumnWidth(154),
         2: FlexColumnWidth(1.2),
-        3: FixedColumnWidth(240),
+        3: FixedColumnWidth(330),
       },
       border: TableBorder(
         horizontalInside: BorderSide(color: theme.colorScheme.outlineVariant),
@@ -577,7 +577,7 @@ class _CommunityAdminAssignmentsPageState
                 ),
               ),
               cell(_members(context, org)),
-              cell(_actions(org)),
+              cell(_actions(org, desktop: true)),
             ],
           ),
       ],
@@ -643,50 +643,68 @@ class _CommunityAdminAssignmentsPageState
     );
   }
 
-  Widget _actions(_Record org) {
+  Widget _actions(_Record org, {bool desktop = false}) {
     final admins = _admins(org);
-    return Wrap(
-      spacing: 3,
-      runSpacing: 3,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (admins.isEmpty && _appointable(org))
-          OutlinedButton.icon(
-            onPressed: () => _change(org),
-            icon: const Icon(Icons.person_add_alt_1, size: 16),
-            label: const Text('Assign administrator'),
-          ),
-        if (admins.length == 1 && _appointable(org))
-          OutlinedButton(
-            onPressed: () => _change(org, old: admins.single),
-            child: const Text('Replace'),
-          ),
-        if (admins.length == 1)
-          TextButton(
-            onPressed: () => _change(org, old: admins.single, revoke: true),
-            child: const Text('Revoke'),
-          ),
-        if (admins.length > 1)
-          PopupMenuButton<_Record>(
-            tooltip: 'Revoke administrator',
-            onSelected: (admin) => _change(org, old: admin, revoke: true),
-            itemBuilder: (_) => [
-              for (final admin in admins)
-                PopupMenuItem(
-                  value: admin,
-                  child: Text('Revoke ${_str(admin, 'name')}'),
-                ),
-            ],
-            child: const Padding(
-              padding: EdgeInsets.all(8),
-              child: Text('Revoke administrator'),
-            ),
-          ),
-        IconButton(
-          tooltip: 'Assignment history',
-          onPressed: () => _history(org),
-          icon: const Icon(Icons.history, size: 20),
+    final buttons = <Widget>[
+      if (admins.isEmpty && _appointable(org))
+        OutlinedButton.icon(
+          onPressed: () => _change(org),
+          icon: const Icon(Icons.person_add_alt_1, size: 16),
+          label: const Text('Assign administrator'),
         ),
+      if (admins.length == 1 && _appointable(org))
+        OutlinedButton(
+          onPressed: () => _change(org, old: admins.single),
+          child: const Text('Replace'),
+        ),
+      if (admins.length == 1)
+        TextButton(
+          onPressed: () => _change(org, old: admins.single, revoke: true),
+          child: const Text('Revoke'),
+        ),
+      if (admins.length > 1)
+        PopupMenuButton<_Record>(
+          tooltip: 'Revoke administrator',
+          onSelected: (admin) => _change(org, old: admin, revoke: true),
+          itemBuilder: (_) => [
+            for (final admin in admins)
+              PopupMenuItem(
+                value: admin,
+                child: Text('Revoke ${_str(admin, 'name')}'),
+              ),
+          ],
+          child: const Padding(
+            padding: EdgeInsets.all(8),
+            child: Text('Revoke administrator'),
+          ),
+        ),
+    ];
+    final history = IconButton(
+      tooltip: 'Assignment history',
+      onPressed: () => _history(org),
+      icon: const Icon(Icons.history, size: 20),
+    );
+    if (!desktop) {
+      return Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [...buttons, history],
+      );
+    }
+    // Keep history at the end of the action row independently of button widths.
+    return Row(
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: buttons,
+          ),
+        ),
+        const SizedBox(width: 4),
+        history,
       ],
     );
   }
