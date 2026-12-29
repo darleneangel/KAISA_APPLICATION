@@ -3,10 +3,10 @@ import 'dart:async';
 import '../../../core/widgets/chart_details_dialog.dart';
 import '../../../core/search/search_query.dart';
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:file_saver/file_saver.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -35,8 +35,6 @@ enum _EventAction {
   requestReview,
 }
 
-enum _DayAction { schedule, create }
-
 class KaisaOrgEventsManagementPage extends StatefulWidget {
   const KaisaOrgEventsManagementPage({super.key, this.reconcile = true});
   final bool reconcile;
@@ -63,7 +61,7 @@ class _KaisaOrgEventsManagementPageState
   String _sort = 'date';
   bool _exporting = false;
   bool _prioritizeAttention = false;
-  DateTime? _popoverDay;
+  DateTime? _selectedDay;
 
   KaisaOrgAdminAccessScope? get _access =>
       KaisaOrgAdminAccessScope.maybeOf(context);
@@ -138,6 +136,7 @@ class _KaisaOrgEventsManagementPageState
       _filterDate = query['date'];
       _eventId = query['eventId'];
       final parsedDate = DateTime.tryParse(_filterDate ?? '');
+      _selectedDay = parsedDate;
       if (parsedDate != null) {
         _month = DateTime(parsedDate.year, parsedDate.month);
       }
@@ -167,11 +166,12 @@ class _KaisaOrgEventsManagementPageState
   Future<void> _load({bool background = false}) async {
     final token = ++_request;
     final organizationId = _organizationId;
-    if (!background)
+    if (!background) {
       setState(() {
         _loading = true;
         _error = null;
       });
+    }
     try {
       if (organizationId == null || organizationId.isEmpty) {
         throw StateError('No organization selected.');
@@ -234,7 +234,7 @@ class _KaisaOrgEventsManagementPageState
   String _stamp(Object? value) {
     final date = _date(value);
     if (date == null) return 'To be announced';
-    return _wallStamp(date);
+    return _pht(context, date);
   }
 
   String _wallStamp(DateTime date) {
@@ -257,7 +257,7 @@ class _KaisaOrgEventsManagementPageState
   List<Map<String, dynamic>> get _visibleEvents => _filteredEvents();
 
   List<Map<String, dynamic>> _filteredEvents({bool applyRouteFilter = true}) {
-    final selectedDate = DateTime.tryParse(_filterDate ?? '');
+    final selectedDate = _selectedDay;
     final results = _events.where((event) {
       final id = '${event['event_id'] ?? ''}';
       final matchesText = SearchQuery(_search).matches([
@@ -443,11 +443,15 @@ class _KaisaOrgEventsManagementPageState
           ? 'No deadline'
           : MaterialLocalizations.of(context).formatMediumDate(deadline);
     }
+
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Card(
         color: dark
-            ? Color.alphaBlend(const Color(0xFF5A3B00).withValues(alpha: .28), colors.surface)
+            ? Color.alphaBlend(
+                const Color(0xFF5A3B00).withValues(alpha: .28),
+                colors.surface,
+              )
             : const Color(0xFFFFF1CC),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -462,28 +466,47 @@ class _KaisaOrgEventsManagementPageState
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(padding: EdgeInsets.only(right: 10, top: 2), child: Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309))),
-                    Expanded(child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${affected.length} ${affected.length == 1 ? 'event requires' : 'events require'} administrative attention', style: TextStyle(color: dark ? colors.onSurface : const Color(0xFF5A3B00), fontWeight: FontWeight.w700)),
-                        for (final event in affected)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 10, top: 2),
+                      child: Icon(
+                        Icons.warning_amber_rounded,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            '${event['title'] ?? 'Event'} · ${event['warning']?['corrective_action'] ?? 'Corrective action required'} · Due ${deadlineLabel(event['warning']?['deadline'])}',
+                            '${affected.length} ${affected.length == 1 ? 'event requires' : 'events require'} administrative attention',
                             style: TextStyle(
-                              color: event['warning']?['overdue'] == true
-                                  ? colors.error
-                                  : dark
+                              color: dark
                                   ? colors.onSurface
                                   : const Color(0xFF5A3B00),
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                      ],
-                    )),
+                          for (final event in affected)
+                            Text(
+                              '${event['title'] ?? 'Event'} · ${event['warning']?['corrective_action'] ?? 'Corrective action required'} · Due ${deadlineLabel(event['warning']?['deadline'])}',
+                              style: TextStyle(
+                                color: event['warning']?['overdue'] == true
+                                    ? colors.error
+                                    : dark
+                                    ? colors.onSurface
+                                    : const Color(0xFF5A3B00),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-              FilledButton.tonal(onPressed: _showAffectedEvents, child: const Text('View Affected Events')),
+              FilledButton.tonal(
+                onPressed: _showAffectedEvents,
+                child: const Text('View Affected Events'),
+              ),
             ],
           ),
         ),
@@ -500,9 +523,15 @@ class _KaisaOrgEventsManagementPageState
       _searchController.clear();
       _search = '';
       _filterDate = null;
+      _selectedDay = null;
       _eventId = null;
     });
-    context.go(Uri(path: '/organization-admin/events', queryParameters: {'organizationId': organizationId}).toString());
+    context.go(
+      Uri(
+        path: '/organization-admin/events',
+        queryParameters: {'organizationId': organizationId},
+      ).toString(),
+    );
   }
 
   Widget _registrationBreakdown() {
@@ -832,7 +861,7 @@ class _KaisaOrgEventsManagementPageState
     final matches = events.where((event) => _onDay(event, day)).toList();
     final hasEvents = matches.isNotEmpty;
     final isToday = DateUtils.isSameDay(today, day);
-    final selected = day == _popoverDay;
+    final selected = DateUtils.isSameDay(day, _selectedDay);
     final isOngoing =
         hasEvents && matches.any((event) => _phase(event) == 'Ongoing');
     final held = matches.any((event) => _phase(event) == 'On Hold');
@@ -872,7 +901,9 @@ class _KaisaOrgEventsManagementPageState
                 width: selected ? 2 : 1,
               ),
             ),
-            color: hasEvents
+            color: selected
+                ? colors.primaryContainer
+                : hasEvents
                 ? Color.alphaBlend(
                     accent.withValues(alpha: .10),
                     colors.surface,
@@ -880,7 +911,10 @@ class _KaisaOrgEventsManagementPageState
                 : colors.surface,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () => _showDateActions(cellContext, day, matches),
+              onTap: () => setState(() {
+                _selectedDay = day;
+                _eventId = null;
+              }),
               child: SizedBox(
                 height: height,
                 child: Padding(
@@ -946,7 +980,11 @@ class _KaisaOrgEventsManagementPageState
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (held)
-                              const Icon(Icons.circle, size: 6, color: Color(0xFFF59E0B)),
+                              const Icon(
+                                Icons.circle,
+                                size: 6,
+                                color: Color(0xFFF59E0B),
+                              ),
                             if (held && cancelled) const SizedBox(width: 3),
                             if (cancelled)
                               Icon(Icons.circle, size: 6, color: colors.error),
@@ -961,189 +999,6 @@ class _KaisaOrgEventsManagementPageState
         ),
       ),
     );
-  }
-
-  Future<void> _showDateActions(
-    BuildContext cellContext,
-    DateTime day,
-    List<Map<String, dynamic>> matches,
-  ) async {
-    final overlay =
-        Overlay.of(context, rootOverlay: true).context.findRenderObject()!
-            as RenderBox;
-    final cell = cellContext.findRenderObject()! as RenderBox;
-    final origin = cell.localToGlobal(Offset.zero, ancestor: overlay);
-    final title = MaterialLocalizations.of(context).formatFullDate(day);
-    final shortDate = MaterialLocalizations.of(
-      context,
-    ).formatShortMonthDay(day);
-    final colors = Theme.of(context).colorScheme;
-    final secondaryStyle = KaisaTypography.body(
-      TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
-    );
-    setState(() => _popoverDay = day);
-    final action = await showGeneralDialog<_DayAction>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 140),
-      pageBuilder: (dialogContext, animation, secondaryAnimation) => SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = math.min(350.0, constraints.maxWidth - 24);
-            final left = (origin.dx + cell.size.width - width)
-                .clamp(12.0, constraints.maxWidth - width - 12)
-                .toDouble();
-            final top = (origin.dy + cell.size.height + 6)
-                .clamp(
-                  12.0,
-                  math.max(
-                    12.0,
-                    constraints.maxHeight - (150 + matches.length * 62),
-                  ),
-                )
-                .toDouble();
-            return Stack(
-              children: [
-                Positioned(
-                  left: left,
-                  top: top,
-                  width: width,
-                  child: Material(
-                    color: colors.surface,
-                    elevation: 5,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: colors.outlineVariant),
-                    ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: math.max(
-                          60.0,
-                          constraints.maxHeight - top - 12,
-                        ),
-                      ),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(15),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    title,
-                                    style: KaisaTypography.heading(
-                                      const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Close date actions',
-                                  onPressed: () => Navigator.pop(dialogContext),
-                                  icon: const Icon(Icons.close, size: 18),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              matches.isEmpty
-                                  ? 'No scheduled events'
-                                  : '${matches.length} scheduled ${matches.length == 1 ? 'event' : 'events'}',
-                              style: secondaryStyle,
-                            ),
-                            for (final event in matches) ...[
-                              const SizedBox(height: 8),
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: colors.surfaceContainerLow,
-                                  borderRadius: BorderRadius.circular(7),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(10),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${event['title'] ?? 'Event'}',
-                                        style: KaisaTypography.heading(
-                                          const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        _scheduleLabel(event),
-                                        style: secondaryStyle,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                if (matches.isNotEmpty)
-                                  OutlinedButton.icon(
-                                    onPressed: () => Navigator.pop(
-                                      dialogContext,
-                                      _DayAction.schedule,
-                                    ),
-                                    icon: const Icon(
-                                      Icons.visibility_outlined,
-                                      size: 16,
-                                    ),
-                                    label: Text(
-                                      'View day schedule',
-                                      style: KaisaTypography.body(
-                                        const TextStyle(),
-                                      ),
-                                    ),
-                                  ),
-                                if (_canManage && !_busy && _canScheduleOn(day))
-                                  FilledButton.icon(
-                                    onPressed: () => Navigator.pop(
-                                      dialogContext,
-                                      _DayAction.create,
-                                    ),
-                                    icon: const Icon(Icons.add, size: 16),
-                                    label: Text(
-                                      'Add event on $shortDate',
-                                      style: KaisaTypography.body(
-                                        const TextStyle(),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-    if (!mounted) return;
-    setState(() => _popoverDay = null);
-    if (action == _DayAction.create) {
-      await _editEvent(onDay: day);
-    } else if (action == _DayAction.schedule) {
-      await _showDaySchedule(day, matches);
-    }
   }
 
   Future<void> _showDaySchedule(
@@ -1250,7 +1105,7 @@ class _KaisaOrgEventsManagementPageState
       case _EventAction.edit:
         await _editEvent(original: event);
       case _EventAction.publish:
-        await _confirmPublish(event);
+        await _editEvent(original: event, review: true);
       case _EventAction.cancel:
         await _cancelEvent(event);
       case _EventAction.acknowledge:
@@ -1326,7 +1181,7 @@ class _KaisaOrgEventsManagementPageState
     final registered = _count(event, 'registered');
     final capacity = _count(event, 'capacity');
     final acceptsRegistration =
-        event['registration_mode'] != 'none' && capacity > 0;
+        event['registration_mode'] == 'instant' && capacity > 0;
     final draft = event['status'] == 'draft';
     void act(_EventAction action) {
       if (onAction != null) {
@@ -1380,7 +1235,9 @@ class _KaisaOrgEventsManagementPageState
           ],
           if (phase == 'Cancelled') _CancellationNotice(event: event),
           Text(
-            '${event['title'] ?? 'Event'}',
+            '${event['title'] ?? ''}'.trim().isEmpty
+                ? 'Untitled draft'
+                : event['title'].toString(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: KaisaTypography.heading(
@@ -1411,7 +1268,9 @@ class _KaisaOrgEventsManagementPageState
               Text(
                 acceptsRegistration
                     ? '$registered / $capacity registered'
-                    : 'No online registration',
+                    : event['registration_mode'] == 'none'
+                    ? 'No registration required'
+                    : 'Registration incomplete',
               ),
               if (event['attendance_tracking'] == true)
                 Text(
@@ -1439,7 +1298,10 @@ class _KaisaOrgEventsManagementPageState
                 onPressed: () => act(_EventAction.details),
                 child: const Text('Details'),
               ),
-              if (_canManage && !draft && event['registration_mode'] != 'none')
+              if (_canManage &&
+                  !draft &&
+                  event['standalone_draft'] != true &&
+                  event['registration_mode'] != 'none')
                 TextButton(
                   onPressed: () => act(_EventAction.roster),
                   child: const Text('View roster'),
@@ -1514,6 +1376,7 @@ class _KaisaOrgEventsManagementPageState
   Future<void> _editEvent({
     Map<String, dynamic>? original,
     DateTime? onDay,
+    bool review = false,
   }) async {
     if (!_canManage || _busy) return;
     final organizationId = _organizationId;
@@ -1534,7 +1397,8 @@ class _KaisaOrgEventsManagementPageState
       );
       return;
     }
-    final draft = await showDialog<_EventDraft>(
+    String? writtenId;
+    final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _EventComposer(
@@ -1542,16 +1406,33 @@ class _KaisaOrgEventsManagementPageState
         original: original,
         onDay: onDay,
         serverNow: serverNow,
+        review: review,
+        onSave: (draft) => _saveEvent(
+          organizationId,
+          original,
+          draft,
+          onWritten: (id) => writtenId = id,
+        ),
       ),
     );
-    if (!mounted || draft == null || organizationId != _organizationId) return;
+    if (mounted &&
+        (saved == true || writtenId != null) &&
+        organizationId == _organizationId) {
+      await _load();
+    }
+  }
 
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+  Future<void> _saveEvent(
+    String organizationId,
+    Map<String, dynamic>? original,
+    _EventDraft draft, {
+    required ValueChanged<String> onWritten,
+  }) async {
+    if (organizationId != _organizationId) {
+      throw StateError('Organization changed');
+    }
+    final held = original?['status'] == 'on_hold';
     String? uploadedPath;
-    var saved = false;
     String? cleanupWarning;
     final originalPath = original?['cover_image_path']?.toString();
     String? newPath = draft.removeCoverImage ? null : originalPath;
@@ -1576,38 +1457,38 @@ class _KaisaOrgEventsManagementPageState
       }
 
       payload['cover_image_path'] = newPath;
-      final savedId = await _client.rpc(
-        'kaisa_admin_save_event_v2',
+      final savedId = await _client.rpc<String>(
+        held ? 'kaisa_admin_save_event_v2' : 'kaisa_admin_write_event_draft',
         params: {
           'p_organization_id': organizationId,
           'p_event_id': original?['event_id'],
           'p_event': payload,
+          if (!held) 'p_publish': draft.publish,
         },
       );
-      saved = true;
 
-      if (originalPath != null && originalPath != newPath) {
+      onWritten(savedId);
+      if (!held) {
+        await _confirmEventWrite(
+          organizationId,
+          savedId,
+          payload,
+          draft.publish,
+        );
+      }
+      if (originalPath != null &&
+          originalPath != newPath &&
+          (held || draft.publish || original?['standalone_draft'] == true)) {
         try {
           await _client.storage.from('kaisa-event-covers').remove([
             originalPath,
           ]);
-        } catch (error) {
+        } catch (_) {
           cleanupWarning =
-              'The previous event photo could not be removed: $error';
+              'The event was saved, but the previous photo could not be removed.';
         }
       }
 
-      if (draft.publish) {
-        await _client.rpc(
-          'kaisa_admin_publish_event',
-          params: {
-            'p_organization_id': organizationId,
-            'p_event_id': savedId.toString(),
-          },
-        );
-      }
-
-      await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1622,7 +1503,7 @@ class _KaisaOrgEventsManagementPageState
         ),
       );
     } catch (error) {
-      if (!saved && uploadedPath != null) {
+      if (uploadedPath != null && error is PostgrestException) {
         try {
           await _client.storage.from('kaisa-event-covers').remove([
             uploadedPath,
@@ -1631,77 +1512,47 @@ class _KaisaOrgEventsManagementPageState
           debugPrint('Event photo cleanup failed: $cleanupError');
         }
       }
-      if (saved) await _load();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error is PostgrestException &&
-                    (error.code == '23P01' ||
-                        error.message == 'KAISA_VENUE_RESERVED')
-                ? _EventComposerState._venueConflict
-                : saved
-                ? 'Event saved as a draft, but publishing failed: $error'
-                : 'Could not save event: $error',
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      rethrow;
     }
   }
 
-  Future<void> _publishDraft(Map<String, dynamic> event) async {
-    final organizationId = _organizationId;
-    final eventId = event['event_id']?.toString();
-    if (!_canPublish(event) ||
-        _busy ||
-        organizationId == null ||
-        eventId == null) {
-      return;
-    }
-    setState(() => _busy = true);
+  Future<void> _confirmEventWrite(
+    String organizationId,
+    String savedId,
+    Map<String, dynamic> payload,
+    bool publish,
+  ) async {
     try {
-      await _client.rpc(
-        'kaisa_admin_publish_event',
-        params: {'p_organization_id': organizationId, 'p_event_id': eventId},
+      final rows = await _client.rpc<List>(
+        'kaisa_admin_event_schedule_v2',
+        params: {'p_organization_id': organizationId},
       );
-      await _load();
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Event published.')));
+      final row = rows.whereType<Map>().singleWhere(
+        (item) => item['event_id'] == savedId,
+      );
+      if (row['status'] != (publish ? 'published' : 'draft')) {
+        throw const _EventWriteUnconfirmed();
       }
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not publish event: $error')),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (!publish) {
+        for (final entry in payload.entries) {
+          final stored = row[entry.key];
+          final submitted = entry.value;
+          if (submitted is List && stored is List) {
+            if (stored.length != submitted.length ||
+                !List.generate(
+                  stored.length,
+                  (i) => mapEquals(stored[i] as Map, submitted[i] as Map),
+                ).every((matches) => matches)) {
+              throw const _EventWriteUnconfirmed();
+            }
+          } else if (!row.containsKey(entry.key) || stored != submitted) {
+            throw const _EventWriteUnconfirmed();
+          }
+        }
+      }
+    } catch (_) {
+      throw const _EventWriteUnconfirmed();
     }
-  }
-
-  Future<void> _confirmPublish(Map<String, dynamic> event) async {
-    if (!_canPublish(event) || _busy) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => _EventDialog(
-        title: 'Publish event?',
-        body: Text('"${event['title']}" will appear in the Resident Portal.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Back'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Publish event'),
-          ),
-        ],
-      ),
-    );
-    if (mounted && confirmed == true) await _publishDraft(event);
   }
 
   Future<void> _showEventDetails(Map<String, dynamic> event) async {
@@ -1712,7 +1563,9 @@ class _KaisaOrgEventsManagementPageState
         phase: _phase(event),
         starts: _stamp(event['starts_at']),
         ends: _stamp(event['ends_at']),
-        registrationOpens: _stamp(event['registration_opens_at']),
+        registrationOpens: event['open_immediately'] == true
+            ? 'Immediately upon publication'
+            : _stamp(event['registration_opens_at']),
         registrationCloses: _stamp(event['registration_closes_at']),
         canManage: _canManage,
         canPublish: _canPublish(event),
@@ -1761,7 +1614,9 @@ class _KaisaOrgEventsManagementPageState
     setState(() => _busy = true);
     try {
       await _client.rpc(
-        'kaisa_admin_cancel_event',
+        event['standalone_draft'] == true
+            ? 'kaisa_admin_cancel_event_draft'
+            : 'kaisa_admin_cancel_event',
         params: {
           'p_organization_id': organizationId,
           'p_event_id': eventId,
@@ -1776,9 +1631,13 @@ class _KaisaOrgEventsManagementPageState
       }
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not cancel event: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not cancel event. Check its current status and try again.',
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1911,7 +1770,9 @@ class _KaisaOrgEventsManagementPageState
           children: [
             Expanded(
               child: Text(
-                'Events (${visible.length})',
+                _selectedDay == null
+                    ? 'Events (${visible.length})'
+                    : '${MaterialLocalizations.of(context).formatFullDate(_selectedDay!)} (${visible.length})',
                 style: KaisaTypography.heading(
                   TextStyle(
                     color: colors.onSurface,
@@ -1921,28 +1782,62 @@ class _KaisaOrgEventsManagementPageState
                 ),
               ),
             ),
-            if (_filterDate != null || _eventId != null)
+            if (_selectedDay != null || _eventId != null)
               TextButton(
                 onPressed: () {
+                  final hasRouteFilter =
+                      _filterDate != null || _eventId != null;
+                  setState(() {
+                    _selectedDay = null;
+                    _eventId = null;
+                  });
                   final id = _organizationId;
-                  if (id != null) {
+                  if (id != null && hasRouteFilter) {
                     context.go(
                       Uri(
-                        path: '/organization-admin/events',
+                        path: GoRouterState.of(context).uri.path,
                         queryParameters: {'organizationId': id},
                       ).toString(),
                     );
                   }
                 },
-                child: const Text('Clear route filter'),
+                child: Text(
+                  _selectedDay != null
+                      ? 'Clear Date Filter'
+                      : 'Clear route filter',
+                ),
               ),
           ],
         ),
+        if (_selectedDay case final day?)
+          Wrap(
+            spacing: 8,
+            children: [
+              if (visible.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => _showDaySchedule(day, visible),
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: const Text('View day schedule'),
+                ),
+              if (_canManage && !_busy && _canScheduleOn(day))
+                FilledButton.icon(
+                  onPressed: () => _editEvent(onDay: day),
+                  icon: const Icon(Icons.add),
+                  label: Text(
+                    'Add event on ${MaterialLocalizations.of(context).formatShortMonthDay(day)}',
+                  ),
+                ),
+            ],
+          ),
         if (visible.isEmpty)
           _surface(
             ListTile(
               leading: Icon(Icons.event_busy_outlined, color: colors.primary),
-              title: const Text('No events match these filters.'),
+              title: Text(
+                _selectedDay == null
+                    ? 'No events match these filters.'
+                    : 'No events scheduled for this date.',
+              ),
               subtitle: const Text('Try another search or status.'),
             ),
           )
@@ -2042,7 +1937,8 @@ class _KaisaOrgEventsManagementPageState
                           ),
                         ),
                         _fixedFilters(),
-                        if (_attentionEvents.isNotEmpty) _administrativeBanner(),
+                        if (_attentionEvents.isNotEmpty)
+                          _administrativeBanner(),
                         const SizedBox(height: 8),
                         Expanded(child: _content()),
                       ],
@@ -2056,6 +1952,10 @@ class _KaisaOrgEventsManagementPageState
       ),
     ),
   );
+}
+
+class _EventWriteUnconfirmed implements Exception {
+  const _EventWriteUnconfirmed();
 }
 
 class _EventDraft {
@@ -2111,7 +2011,11 @@ class _EventComposer extends StatefulWidget {
     this.original,
     this.onDay,
     this.serverNow,
+    required this.onSave,
+    required this.review,
   });
+  final Future<void> Function(_EventDraft) onSave;
+  final bool review;
   final String organizationId;
   final Map<String, dynamic>? original;
   final DateTime? onDay;
@@ -2123,6 +2027,7 @@ class _EventComposer extends StatefulWidget {
 
 class _EventComposerState extends State<_EventComposer> {
   final _formKey = GlobalKey<FormState>();
+  final _warningKey = GlobalKey();
   final Map<String, TextEditingController> _fields = {};
   final List<_RegistrationFieldDraft> _registrationFields = [];
   final List<String> _steps = [
@@ -2140,7 +2045,14 @@ class _EventComposerState extends State<_EventComposer> {
     'Check the complete listing before saving or publishing.',
   ];
 
-  int _step = 0;
+  late int _step = widget.review ? 4 : 0;
+  bool _saving = false;
+  bool _unconfirmed = false;
+  late bool _immediate;
+  late bool _manualClose;
+  late bool _planCertificates;
+  late final String _initialPayload;
+  bool get _held => widget.original?['status'] == 'on_hold';
   late DateTime _startsAt;
   late DateTime _endsAt;
   late DateTime _registrationOpensAt;
@@ -2166,11 +2078,18 @@ class _EventComposerState extends State<_EventComposer> {
   }) {
     final creating = widget.original == null;
     final modeChanged = _registrationMode != _originalRegistrationMode;
+    if (checkRegistration &&
+        !_held &&
+        _registrationMode == 'instant' &&
+        !_immediate &&
+        _registrationOpensAt.isBefore(_now)) {
+      return EventScheduleRules.passedOpeningMessage;
+    }
     return EventScheduleRules.validate(
       now: _now,
       start: _startsAt,
       end: _endsAt,
-      registrationOpen: _registrationOpensAt,
+      registrationOpen: _immediate ? _now : _registrationOpensAt,
       registrationClose: _registrationClosesAt,
       startOrEndChanged:
           creating || _startsAt != _originalStart || _endsAt != _originalEnd,
@@ -2180,7 +2099,8 @@ class _EventComposerState extends State<_EventComposer> {
           _registrationOpensAt != _originalOpens ||
           _registrationClosesAt != _originalCloses,
       registrationOpeningChanged:
-          creating || modeChanged || _registrationOpensAt != _originalOpens,
+          !_immediate &&
+          (creating || modeChanged || _registrationOpensAt != _originalOpens),
       registrationEnabled: checkRegistration && _registrationMode == 'instant',
       publishing: publishing,
     );
@@ -2218,7 +2138,9 @@ class _EventComposerState extends State<_EventComposer> {
               'kaisa_admin_venue_available',
               params: {
                 'p_organization_id': widget.organizationId,
-                'p_event_id': widget.original?['event_id'],
+                'p_event_id': widget.original?['standalone_draft'] == true
+                    ? null
+                    : widget.original?['event_id'],
                 'p_location': venue,
                 'p_starts': EventScheduleRules.toInstant(
                   _startsAt,
@@ -2246,8 +2168,9 @@ class _EventComposerState extends State<_EventComposer> {
   static const _venueConflict =
       'The selected venue is already reserved during this schedule. Please select another venue or time.';
 
-  String get _existingImagePath =>
-      widget.original?['cover_image_path']?.toString() ?? '';
+  String get _existingImagePath => _removeCoverImage
+      ? ''
+      : widget.original?['cover_image_path']?.toString() ?? '';
 
   @override
   void initState() {
@@ -2277,6 +2200,7 @@ class _EventComposerState extends State<_EventComposer> {
       'contact_email',
       'capacity',
       'instructions',
+      'certificate_note',
     ]) {
       _fields[key] = TextEditingController(text: event[key]?.toString() ?? '');
     }
@@ -2307,7 +2231,14 @@ class _EventComposerState extends State<_EventComposer> {
     _originalEnd = _endsAt;
     _originalOpens = _registrationOpensAt;
     _originalCloses = _registrationClosesAt;
+    _manualClose = event['registration_closes_at'] != null;
     _originalRegistrationMode = _registrationMode;
+    _immediate =
+        event['open_immediately'] == true ||
+        (!_held &&
+            event['open_immediately'] == null &&
+            event['registration_opens_at'] == null);
+    _planCertificates = event['plan_certificates'] == true;
     _trackAttendance = event['attendance_tracking'] != false;
     final form = event['registration_form'];
     if (form is List) {
@@ -2317,6 +2248,7 @@ class _EventComposerState extends State<_EventComposer> {
         );
       }
     }
+    _initialPayload = jsonEncode(_payload());
   }
 
   @override
@@ -2434,9 +2366,7 @@ class _EventComposerState extends State<_EventComposer> {
     ),
   );
 
-  String _stamp(DateTime value) =>
-      '${MaterialLocalizations.of(context).formatMediumDate(value)} · '
-      '${TimeOfDay.fromDateTime(value).format(context)}';
+  String _stamp(DateTime value) => _pht(context, value);
 
   Widget _dateField(
     String label,
@@ -2481,14 +2411,18 @@ class _EventComposerState extends State<_EventComposer> {
   );
 
   String? _validateAll() {
+    if (_value('objectives').isEmpty) {
+      return 'Enter the Bayanihan objectives and community benefit on the first step before publishing.';
+    }
     if (_value('title').length < 3 ||
         _value('description').isEmpty ||
-        _value('objectives').isEmpty ||
         _value('location').isEmpty) {
       return 'Complete the event title, description, objectives, and venue details.';
     }
-    final scheduleError = _scheduleError();
-    if (scheduleError != null) return scheduleError;
+    if (_category.isEmpty || _audience.isEmpty || _registrationMode.isEmpty) {
+      return 'Choose a category, eligibility and registration type.';
+    }
+
     if (_registrationMode == 'instant') {
       final capacity = int.tryParse(_value('capacity'));
       if (capacity == null || capacity < 1 || capacity > 100000) {
@@ -2498,12 +2432,19 @@ class _EventComposerState extends State<_EventComposer> {
         return 'A registration form can have up to 12 questions.';
       }
     }
+    if (_value('title').length > 150 ||
+        _value('description').length > 5000 ||
+        _value('objectives').length > 2000 ||
+        _value('location').length > 250 ||
+        _value('assembly_venue').length > 250) {
+      return 'Shorten the event information or venue details before publishing.';
+    }
     if (_value('contact_name').length > 120 ||
         _value('contact_email').length > 254 ||
         (_value('contact_phone').isNotEmpty &&
             !RegExp(r'^09\d{9}$').hasMatch(_value('contact_phone'))) ||
         _value('instructions').length > 3500) {
-      return 'A contact or instruction field is longer than allowed.';
+      return 'Check the organizer contact details and instruction lengths.';
     }
     return null;
   }
@@ -2652,7 +2593,8 @@ class _EventComposerState extends State<_EventComposer> {
       case 0:
         return [
           _input('title', 'Event title'),
-          _dropdown('Category', _category, const {
+          _dropdown('Category', _category, {
+            if (_category.isNotEmpty) _category: _category,
             'Community Service': 'Community Service',
             'Education & Training': 'Education & Training',
             'Environment': 'Environment',
@@ -2686,6 +2628,7 @@ class _EventComposerState extends State<_EventComposer> {
         return [
           _twoColumns(
             _dateField('Event starts', _startsAt, (value) {
+              if (!_manualClose) _registrationClosesAt = value;
               _startsAt = value;
               _checkVenue();
             }),
@@ -2721,7 +2664,7 @@ class _EventComposerState extends State<_EventComposer> {
           }, (value) => _audience = value),
           _dropdown('Registration', _registrationMode, const {
             'instant': 'Online registration',
-            'none': 'No online registration',
+            'none': 'No registration required',
           }, (value) => _registrationMode = value),
           if (_registrationMode == 'instant') ...[
             _input(
@@ -2729,16 +2672,27 @@ class _EventComposerState extends State<_EventComposer> {
               'Registration capacity',
               keyboardType: TextInputType.number,
             ),
-            _dateField(
-              'Registration opens',
-              _registrationOpensAt,
-              (value) => _registrationOpensAt = value,
-            ),
-            _dateField(
-              'Registration closes',
-              _registrationClosesAt,
-              (value) => _registrationClosesAt = value,
-            ),
+            if (!_held)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Open immediately upon publication'),
+                value: _immediate,
+                onChanged: (value) => setState(() {
+                  _immediate = value!;
+                  _warning = null;
+                }),
+              ),
+            if (!_immediate && _registrationOpensAt.isBefore(_now) && !_held)
+              const Text(EventScheduleRules.passedOpeningMessage),
+            if (!_immediate)
+              _dateField('Registration opens', _registrationOpensAt, (value) {
+                _registrationOpensAt = value;
+                _warning = null;
+              }),
+            _dateField('Registration closes', _registrationClosesAt, (value) {
+              _manualClose = true;
+              _registrationClosesAt = value;
+            }),
             const SizedBox(height: 5),
             ..._registrationBuilder(),
           ],
@@ -2821,6 +2775,22 @@ class _EventComposerState extends State<_EventComposer> {
             value: _trackAttendance,
             onChanged: (value) => setState(() => _trackAttendance = value),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Plan participation certificates'),
+            subtitle: const Text(
+              'For organizer reference. Issue certificates in E-Certificate Studio.',
+            ),
+            value: _planCertificates,
+            onChanged: (value) => setState(() => _planCertificates = value),
+          ),
+          if (_planCertificates)
+            _input(
+              'certificate_note',
+              'Certificate instructions for organizers (optional)',
+              required: false,
+              lines: 2,
+            ),
           _input(
             'instructions',
             'Additional participant instructions',
@@ -2895,25 +2865,45 @@ class _EventComposerState extends State<_EventComposer> {
               Text(_value('assembly_venue')),
           ]),
           const SizedBox(height: 10),
-          _reviewSection('Registration & attendance', Icons.how_to_reg_outlined, [
-            Text(_audience == 'Public' ? 'Open to the public' : _audience),
-            Text(
-              online
-                  ? '${_value('capacity')} places available'
-                  : 'No online registration',
-            ),
-            if (online)
-              Text(
-                '${_stamp(_registrationOpensAt)} \u2013 ${_stamp(_registrationClosesAt)}',
-              ),
-            if (online && _registrationFields.isNotEmpty)
-              for (final field in _registrationFields)
-                Text('${field.label}${field.required ? ' (required)' : ''}'),
-            Text('QR attendance ${_trackAttendance ? 'enabled' : 'disabled'}'),
-            if (_value('instructions').isNotEmpty)
-              Text('Instructions: ${_value('instructions')}'),
-          ]),
-          if (_imageBytes != null || _existingImagePath.isNotEmpty) ...[
+          _reviewSection(
+            'Registration & attendance',
+            Icons.how_to_reg_outlined,
+            [
+              ..._registrationFacts(
+                _payload(),
+                _immediate
+                    ? 'Immediately upon publication'
+                    : _stamp(_registrationOpensAt),
+                _stamp(_registrationClosesAt),
+              ).entries.map((fact) => Text('${fact.key}: ${fact.value}')),
+              if (online &&
+                  !_held &&
+                  !_immediate &&
+                  _registrationOpensAt.isBefore(_now)) ...[
+                const Text(EventScheduleRules.passedOpeningMessage),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _immediate = true;
+                    _warning = null;
+                  }),
+                  child: const Text('Open immediately upon publication'),
+                ),
+              ],
+              if (_planCertificates)
+                const Text('Participation certificates planned'),
+              if (_planCertificates && _value('certificate_note').isNotEmpty)
+                Text('Certificate instructions: ${_value('certificate_note')}'),
+              if (online && _registrationFields.isNotEmpty)
+                for (final field in _registrationFields)
+                  Text('${field.label}${field.required ? ' (required)' : ''}'),
+
+              if (_value('instructions').isNotEmpty)
+                Text('Instructions: ${_value('instructions')}'),
+            ],
+          ),
+          if (_imageBytes != null ||
+              _existingImagePath.isNotEmpty ||
+              _removeCoverImage) ...[
             const SizedBox(height: 10),
             _reviewSection('Event cover photo', Icons.image_outlined, [
               ClipRRect(
@@ -2974,252 +2964,353 @@ class _EventComposerState extends State<_EventComposer> {
     ),
   );
 
-  void _save(bool publish) {
-    if (!_available) return;
-    if (!(_formKey.currentState?.validate() ?? true)) return;
-    final validation = _validateAll();
-    if (validation != null) {
-      setState(() => _warning = validation);
-      return;
-    }
-    if (publish && !_agreed) {
-      setState(
-        () => _warning = 'Confirm the event information before publishing.',
-      );
-      return;
-    }
-    final publishError = _scheduleError(publishing: publish);
-    if (publishError != null) {
-      setState(() => _warning = publishError);
-      return;
-    }
-
+  Map<String, dynamic> _payload() {
     final instructions = [
       if (_value('instructions').isNotEmpty)
         'Important instructions: ${_value('instructions')}',
       'Attendance requirements: QR attendance '
           '${_trackAttendance ? 'is enabled' : 'is not enabled'} for this event.',
     ].join('\n\n');
-    Navigator.pop(
-      context,
-      _EventDraft(
-        payload: {
-          'title': _value('title'),
-          'category': _category,
-          'description': _value('description'),
-          'objectives': _value('objectives'),
-          'assembly_venue': _value('assembly_venue'),
-          'location': _value('location'),
-          'starts_at': EventScheduleRules.toInstant(
-            _startsAt,
-          ).toIso8601String(),
-          'ends_at': EventScheduleRules.toInstant(_endsAt).toIso8601String(),
-          'capacity': _registrationMode == 'none'
-              ? 100000
-              : int.parse(_value('capacity')),
-          'contact_name': _value('contact_name'),
-          'contact_phone': _value('contact_phone'),
-          'contact_email': _value('contact_email'),
-          // The legacy save RPC requires this field. Keep historical draft values.
-          'bayanihan_hours': widget.original?['bayanihan_hours'] ?? 0,
-          'instructions': instructions,
-          'audience': _audience,
-          'registration_mode': _registrationMode,
-          'registration_opens_at': _registrationMode == 'none'
-              ? null
-              : EventScheduleRules.toInstant(
-                  _registrationOpensAt,
-                ).toIso8601String(),
-          'registration_closes_at': _registrationMode == 'none'
-              ? null
-              : EventScheduleRules.toInstant(
-                  _registrationClosesAt,
-                ).toIso8601String(),
-          'registration_form': _registrationMode == 'none'
-              ? <Map<String, dynamic>>[]
-              : _registrationFields.map((field) => field.toJson()).toList(),
-          'attendance_tracking': _trackAttendance,
-        },
-        publish: publish,
-        removeCoverImage: _removeCoverImage,
-        imageBytes: _imageBytes,
-        imageExtension: _imageExtension,
-        imageMimeType: _imageMimeType,
+    return {
+      for (final key in _fields.keys) key: _value(key),
+      'category': _category,
+      'starts_at': EventScheduleRules.toInstant(_startsAt).toIso8601String(),
+      'ends_at': EventScheduleRules.toInstant(_endsAt).toIso8601String(),
+      'capacity': int.tryParse(_value('capacity')) ?? _value('capacity'),
+      'bayanihan_hours': widget.original?['bayanihan_hours'] ?? 0,
+      'instructions': instructions,
+      'audience': _audience,
+      'registration_mode': _registrationMode,
+      'open_immediately': _immediate,
+      'plan_certificates': _planCertificates,
+      'registration_opens_at': EventScheduleRules.toInstant(
+        _registrationOpensAt,
+      ).toIso8601String(),
+      'registration_closes_at': EventScheduleRules.toInstant(
+        _registrationClosesAt,
+      ).toIso8601String(),
+      'registration_form': _registrationFields
+          .map((field) => field.toJson())
+          .toList(),
+      'attendance_tracking': _trackAttendance,
+    };
+  }
+
+  Future<void> _close() async {
+    if (_saving) return;
+    if (_imageBytes == null &&
+        !_removeCoverImage &&
+        jsonEncode(_payload()) == _initialPayload) {
+      Navigator.pop(context);
+      return;
+    }
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Unsaved changes'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Continue Editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, 'discard'),
+            child: const Text('Discard Changes'),
+          ),
+          FilledButton(
+            onPressed: _unconfirmed
+                ? null
+                : () => Navigator.pop(dialog, 'save'),
+            child: Text(_held ? 'Save changes' : 'Save Draft'),
+          ),
+        ],
       ),
     );
+    if (!mounted) return;
+    if (choice == 'discard') Navigator.pop(context);
+    if (choice == 'save') await _save(false);
+  }
+
+  void _showWarning() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_warningKey.currentContext case final context?) {
+        Scrollable.ensureVisible(context);
+      }
+    });
+  }
+
+  Future<void> _save(bool publish) async {
+    if (_saving || _unconfirmed) return;
+    _showWarning();
+    if (publish || _held) {
+      final validation = _validateAll() ?? _scheduleError(publishing: publish);
+      if (validation != null) {
+        setState(() => _warning = validation);
+        return;
+      }
+      if (!_available) {
+        setState(
+          () => _warning = 'Confirm venue availability on the schedule step.',
+        );
+        return;
+      }
+      if (publish && !_agreed) {
+        setState(
+          () => _warning = 'Confirm the event information before publishing.',
+        );
+        return;
+      }
+    }
+    final payload = _payload();
+    if ((publish || _held) && _registrationMode == 'none') {
+      payload['capacity'] = 100000;
+      payload['registration_opens_at'] = null;
+      payload['registration_closes_at'] = null;
+      payload['registration_form'] = [];
+    }
+    setState(() {
+      _saving = true;
+      _warning = null;
+    });
+    try {
+      await widget.onSave(
+        _EventDraft(
+          payload: payload,
+          publish: publish,
+          removeCoverImage: _removeCoverImage,
+          imageBytes: _imageBytes,
+          imageExtension: _imageExtension,
+          imageMimeType: _imageMimeType,
+        ),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is PostgrestException ? error.message : '';
+      setState(() {
+        _saving = false;
+        _unconfirmed = error is _EventWriteUnconfirmed;
+        _warning = switch (message) {
+          _ when _unconfirmed =>
+            'The server accepted the request, but the saved event could not be verified. Close the editor and check the event list before retrying.',
+          _ when error is PostgrestException && error.code == 'PGRST202' =>
+            'The event draft service is missing from this database. Ask your administrator to apply the event drafts migration.',
+          _ when error is PostgrestException && error.code == '42501' =>
+            'Check that you are an approved administrator for this organization.',
+          'KAISA_VENUE_RESERVED' => _venueConflict,
+          'KAISA_REGISTRATION_OPENING_PASSED' =>
+            EventScheduleRules.passedOpeningMessage,
+          'KAISA_EXISTING_REGISTRATIONS' =>
+            'Keep registration enabled and allow enough places for current participants.',
+          'KAISA_INVALID_REGISTRATION_FORM' ||
+          'KAISA_INVALID_REGISTRATION_FIELD' ||
+          'KAISA_DUPLICATE_REGISTRATION_FIELD' =>
+            'Check the registration questions and required settings.',
+          'KAISA_INVALID_CONTACT_EMAIL' => 'Enter a valid organizer email.',
+          'KAISA_INVALID_CONTACT_PHONE' =>
+            'Enter an 11-digit Philippine mobile number starting with 09.',
+          'KAISA_INVALID_REGISTRATION_WINDOW' =>
+            'Registration must close after it opens and no later than the event start.',
+          'KAISA_INVALID_EVENT_SCHEDULE' => EventScheduleRules.advanceMessage,
+          'KAISA_EVENT_NOT_EDITABLE' =>
+            'This event has changed. Reopen it to see the latest status.',
+          'KAISA_INVALID_EVENT_DATA' =>
+            'Check the event details and field lengths.',
+          _ when error is PostgrestException && error.code == '23P01' =>
+            _venueConflict,
+          _
+              when error is PostgrestException &&
+                  error.code == '22023' &&
+                  !message.startsWith('KAISA_') =>
+            message,
+          _ =>
+            publish
+                ? 'Could not publish. Check the event details and try again.'
+                : 'Could not save. Please try again.',
+        };
+      });
+      _showWarning();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return _EventDialog(
-      title: widget.original?['status'] == 'on_hold'
-          ? 'Edit Event'
-          : widget.original == null
-          ? 'Create event'
-          : 'Edit event draft',
-      subtitle: 'Build a clear, complete event listing for your community.',
-      width: 760,
-      scrollKey: ValueKey(_step),
-      body: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return PopScope<bool>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: AbsorbPointer(
+        absorbing: _saving,
+        child: _EventDialog(
+          onClose: _close,
+          title: widget.original?['status'] == 'on_hold'
+              ? 'Edit Event'
+              : widget.original == null
+              ? 'Create event'
+              : 'Edit event draft',
+          subtitle: 'Build a clear, complete event listing for your community.',
+          width: 760,
+          scrollKey: ValueKey(_step),
+          body: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'STEP ${_step + 1} OF ${_steps.length}',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'STEP ${_step + 1} OF ${_steps.length}',
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    Text(
+                      '${((_step + 1) / _steps.length * 100).round()}%',
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: (_step + 1) / _steps.length,
+                    minHeight: 6,
+                    backgroundColor: colors.surfaceContainerHigh,
                   ),
                 ),
-                Text(
-                  '${((_step + 1) / _steps.length * 100).round()}%',
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.outlineVariant),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 9),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: (_step + 1) / _steps.length,
-                minHeight: 6,
-                backgroundColor: colors.surfaceContainerHigh,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colors.outlineVariant),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: colors.primaryContainer,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      [
-                        Icons.edit_calendar_outlined,
-                        Icons.schedule_outlined,
-                        Icons.how_to_reg_outlined,
-                        Icons.add_photo_alternate_outlined,
-                        Icons.fact_check_outlined,
-                      ][_step],
-                      color: colors.onPrimaryContainer,
-                      size: 21,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _steps[_step],
-                          style: KaisaTypography.heading(
-                            Theme.of(context).textTheme.titleMedium!,
-                          ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          _stepDescriptions[_step],
-                          style: TextStyle(
-                            color: colors.onSurfaceVariant,
-                            fontSize: 13,
+                        child: Icon(
+                          [
+                            Icons.edit_calendar_outlined,
+                            Icons.schedule_outlined,
+                            Icons.how_to_reg_outlined,
+                            Icons.add_photo_alternate_outlined,
+                            Icons.fact_check_outlined,
+                          ][_step],
+                          color: colors.onPrimaryContainer,
+                          size: 21,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _steps[_step],
+                              style: KaisaTypography.heading(
+                                Theme.of(context).textTheme.titleMedium!,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              _stepDescriptions[_step],
+                              style: TextStyle(
+                                color: colors.onSurfaceVariant,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_warning != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    key: _warningKey,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: colors.errorContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          color: colors.error,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _warning!,
+                            style: TextStyle(color: colors.onErrorContainer),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ],
-              ),
+                const SizedBox(height: 14),
+                ..._stepContent(),
+              ],
             ),
-            if (_warning != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: colors.errorContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.error_outline, color: colors.error, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _warning!,
-                        style: TextStyle(color: colors.onErrorContainer),
-                      ),
-                    ),
-                  ],
-                ),
+          ),
+          actions: [
+            TextButton(onPressed: _close, child: const Text('Close')),
+            if (_step > 0)
+              TextButton(
+                onPressed: () => setState(() {
+                  _step--;
+                  _warning = null;
+                }),
+                child: const Text('Back'),
               ),
-            ],
-            const SizedBox(height: 14),
-            ..._stepContent(),
+            if (!_held || _step == _steps.length - 1)
+              OutlinedButton(
+                onPressed: _saving || _unconfirmed ? null : () => _save(false),
+                child: Text(_held ? 'Save changes' : 'Save Draft'),
+              ),
+            if (_step < _steps.length - 1)
+              FilledButton(
+                onPressed:
+                    (_step == 0 && _category.isEmpty) ||
+                        (_step == 1 && !_available) ||
+                        (_step == 2 &&
+                            (_audience.isEmpty || _registrationMode.isEmpty))
+                    ? null
+                    : _continueStep,
+                child: const Text('Continue'),
+              )
+            else if (!_held)
+              FilledButton.icon(
+                onPressed: _saving || _unconfirmed ? null : () => _save(true),
+                icon: const Icon(Icons.publish_outlined),
+                label: const Text('Publish event'),
+              ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
-        ),
-        if (_step > 0)
-          TextButton(
-            onPressed: () => setState(() {
-              _step--;
-              _warning = null;
-            }),
-            child: const Text('Back'),
-          ),
-        if (_step < _steps.length - 1)
-          FilledButton(
-            onPressed:
-                (_step == 0 && _category.isEmpty) ||
-                    (_step == 1 && !_available) ||
-                    (_step == 2 &&
-                        (_audience.isEmpty || _registrationMode.isEmpty))
-                ? null
-                : _continueStep,
-            child: const Text('Continue'),
-          )
-        else ...[
-          OutlinedButton(
-            onPressed: !_available ? null : () => _save(false),
-            child: Text(
-              widget.original?['status'] == 'on_hold'
-                  ? 'Save changes'
-                  : 'Save draft',
-            ),
-          ),
-          if (widget.original?['status'] != 'on_hold')
-            FilledButton.icon(
-              onPressed: !_available ? null : () => _save(true),
-              icon: const Icon(Icons.publish_outlined),
-              label: const Text('Publish event'),
-            ),
-        ],
-      ],
     );
   }
 }
@@ -3328,6 +3419,43 @@ const _registrationTypes = {
   'yes_no': 'Yes / No',
 };
 
+String _pht(BuildContext context, DateTime date) {
+  final locale = MaterialLocalizations.of(context);
+  final time = locale.formatTimeOfDay(
+    TimeOfDay.fromDateTime(date),
+    alwaysUse24HourFormat: false,
+  );
+  return '${locale.formatMonthYear(date).split(' ').first} ${date.day}, ${date.year} · $time PHT';
+}
+
+Map<String, String> _registrationFacts(
+  Map<String, dynamic> event,
+  String opens,
+  String closes,
+) {
+  final online = event['registration_mode'] == 'instant';
+  return {
+    'Registration type': online
+        ? 'Online registration'
+        : event['registration_mode'] == 'none'
+        ? 'No registration required'
+        : 'Not selected',
+    if (online) ...{
+      'Eligibility': event['audience'] == 'Public'
+          ? 'Open to the public'
+          : '${event['audience'] ?? ''}',
+      'Capacity': event['capacity'] == null || event['capacity'] == ''
+          ? 'Not set'
+          : '${event['capacity']} participants',
+      'Registration opens': opens,
+      'Registration closes': closes,
+    },
+    'QR attendance': event['attendance_tracking'] == true
+        ? 'Enabled'
+        : 'Disabled',
+  };
+}
+
 List<Map<String, dynamic>> _registrationForm(Map<String, dynamic> event) {
   final form = event['registration_form'];
   return form is List
@@ -3346,6 +3474,7 @@ class _EventDialog extends StatelessWidget {
     this.subtitle,
     this.width = 560,
     this.scrollKey,
+    this.onClose,
   });
 
   final String title;
@@ -3354,6 +3483,7 @@ class _EventDialog extends StatelessWidget {
   final List<Widget> actions;
   final double width;
   final Key? scrollKey;
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -3398,7 +3528,7 @@ class _EventDialog extends StatelessWidget {
                     ),
                     IconButton(
                       tooltip: 'Close dialog',
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: onClose ?? () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
                     ),
                   ],
@@ -3522,7 +3652,9 @@ class _HoldWarning extends StatelessWidget {
             ? 'Acknowledged'
             : 'Awaiting acknowledgment'}\n'
         '${warning?['corrective_action'] ?? ''}',
-        style: TextStyle(color: overdue ? colors.onErrorContainer : const Color(0xFF5A3B00)),
+        style: TextStyle(
+          color: overdue ? colors.onErrorContainer : const Color(0xFF5A3B00),
+        ),
       ),
     );
   }
@@ -3542,7 +3674,8 @@ class _CancellationNotice extends StatelessWidget {
       'organization_admin' => 'Cancelled by Organization Administrator',
       _ => 'Cancellation source not recorded',
     };
-    final reason = '${details['reason'] ?? event['cancellation_reason'] ?? ''}'.trim();
+    final reason = '${details['reason'] ?? event['cancellation_reason'] ?? ''}'
+        .trim();
     final remarks = '${details['remarks'] ?? ''}'.trim();
     final decided = DateTime.tryParse('${details['decided_at'] ?? ''}');
     final wall = decided?.toUtc().add(const Duration(hours: 8));
@@ -3566,12 +3699,27 @@ class _CancellationNotice extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(source, style: TextStyle(color: colors.error, fontWeight: FontWeight.w700)),
-                Text(timestamp, style: TextStyle(color: colors.onErrorContainer)),
+                Text(
+                  source,
+                  style: TextStyle(
+                    color: colors.error,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  timestamp,
+                  style: TextStyle(color: colors.onErrorContainer),
+                ),
                 if (reason.isNotEmpty)
-                  Text('Reason: $reason', style: TextStyle(color: colors.onErrorContainer)),
+                  Text(
+                    'Reason: $reason',
+                    style: TextStyle(color: colors.onErrorContainer),
+                  ),
                 if (remarks.isNotEmpty && remarks != reason)
-                  Text('Remarks: $remarks', style: TextStyle(color: colors.onErrorContainer)),
+                  Text(
+                    'Remarks: $remarks',
+                    style: TextStyle(color: colors.onErrorContainer),
+                  ),
               ],
             ),
           ),
@@ -3663,7 +3811,7 @@ class _EventDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final form = _registrationForm(event);
     final isDraft = event['status'] == 'draft';
-    final online = event['registration_mode'] != 'none';
+    final online = event['registration_mode'] == 'instant';
     final cover = _EventCover(path: _value('cover_image_path'), height: 205);
     final logistics = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3756,36 +3904,38 @@ class _EventDetails extends StatelessWidget {
                   'Registration & attendance',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                if (_value('audience').isNotEmpty)
+                for (final fact in _registrationFacts(
+                  event,
+                  registrationOpens,
+                  registrationCloses,
+                ).entries)
                   _fact(
                     context,
-                    'Audience',
-                    _value('audience'),
-                    Icons.people_outline,
+                    fact.key,
+                    fact.value,
+                    Icons.how_to_reg_outlined,
                   ),
-                _fact(
-                  context,
-                  'Registration',
-                  online
-                      ? '${event['registered'] ?? 0} / ${event['capacity'] ?? 0} registered'
-                      : 'No online registration',
-                  Icons.how_to_reg_outlined,
-                ),
-                if (online &&
-                    (_value('registration_opens_at').isNotEmpty ||
-                        _value('registration_closes_at').isNotEmpty))
+                if (event['attendance_tracking'] == true && !isDraft)
                   _fact(
                     context,
-                    'Registration window',
-                    '$registrationOpens\n$registrationCloses',
-                    Icons.date_range_outlined,
-                  ),
-                if (event['attendance_tracking'] == true)
-                  _fact(
-                    context,
-                    'QR attendance',
+                    'Attendance',
                     '${event['present'] ?? 0} present',
                     Icons.qr_code_scanner,
+                  ),
+                if (event['plan_certificates'] == true)
+                  _fact(
+                    context,
+                    'Participation certificates',
+                    'Planned',
+                    Icons.workspace_premium_outlined,
+                  ),
+                if (event['plan_certificates'] == true &&
+                    _value('certificate_note').isNotEmpty)
+                  _fact(
+                    context,
+                    'Certificate instructions',
+                    _value('certificate_note'),
+                    Icons.workspace_premium_outlined,
                   ),
                 if (online && form.isNotEmpty)
                   ExpansionTile(
@@ -3830,7 +3980,10 @@ class _EventDetails extends StatelessWidget {
             onPressed: () => Navigator.pop(context, _EventAction.edit),
             child: Text(isDraft ? 'Edit draft' : 'Edit Event'),
           ),
-        if (canManage && !isDraft && online)
+        if (canManage &&
+            !isDraft &&
+            online &&
+            event['standalone_draft'] != true)
           OutlinedButton(
             onPressed: () => Navigator.pop(context, _EventAction.roster),
             child: const Text('View roster'),

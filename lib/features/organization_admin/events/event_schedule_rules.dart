@@ -2,6 +2,8 @@
 /// containers so calendar arithmetic never depends on the device time zone.
 abstract final class EventScheduleRules {
   static const manilaOffset = Duration(hours: 8);
+  static const passedOpeningMessage =
+      'The registration opening time has passed. Choose a future time or open immediately upon publication.';
   static const advanceMessage =
       'Events must be scheduled at least one day in advance to allow sufficient preparation time.';
 

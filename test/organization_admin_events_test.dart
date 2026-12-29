@@ -24,6 +24,9 @@ void main() {
   Map<String, dynamic>? cancellation;
   final responses = <String>[];
   Map<String, dynamic>? savedDraft;
+  bool failPublish = false;
+  bool hideSaved = false;
+  final draftIds = <String?>[];
   final published = <String>[];
   final rosterRequests = <String>[];
 
@@ -40,6 +43,14 @@ void main() {
       httpClient: MockClient((request) async {
         final rpc = request.url.pathSegments.last;
         final params = jsonDecode(request.body) as Map<String, dynamic>;
+        if (rpc == 'kaisa_event_scheduling_clock') {
+          return http.Response(
+            jsonEncode(now.toUtc().toIso8601String()),
+            200,
+            headers: {'content-type': 'application/json'},
+            request: request,
+          );
+        }
         if (rpc != 'kaisa_event_decision') {
           expect(params['p_organization_id'], organization);
         }
@@ -61,7 +72,11 @@ void main() {
                 'capacity': 25,
                 'registered': 12,
                 'present': 0,
-                'status': cancelled ? 'cancelled' : held ? 'on_hold' : 'published',
+                'status': cancelled
+                    ? 'cancelled'
+                    : held
+                    ? 'on_hold'
+                    : 'published',
                 if (cancelled) 'cancellation_reason': 'Policy non-compliance',
                 if (cancelled) 'cancellation': cancellation,
                 if (held)
@@ -77,6 +92,13 @@ void main() {
                 'contact_phone': '09171234567',
                 'bayanihan_hours': 2.0,
               },
+              if (savedDraft != null && !hideSaved)
+                {
+                  ...savedDraft!,
+                  'event_id': 'new-event',
+                  'status': published.isEmpty ? 'draft' : 'published',
+                  'standalone_draft': published.isEmpty,
+                },
               if (extraEvents)
                 for (final (id, title, hours) in [
                   ('health', 'Health Mission', 3),
@@ -90,7 +112,7 @@ void main() {
                         .toUtc()
                         .toIso8601String(),
                     'ends_at': end
-                        .add(Duration(hours: hours))
+                        .add(Duration(hours: hours == 6 ? 25 : hours))
                         .toUtc()
                         .toIso8601String(),
                     'status': 'published',
@@ -107,15 +129,23 @@ void main() {
             response = [
               {'name': 'Test Resident', 'status': 'registered', 'answers': {}},
             ];
-          case 'kaisa_admin_save_event_v2':
+          case 'kaisa_admin_write_event_draft':
             expect(isAdmin, isTrue);
-            expect(params['p_event_id'], isNull);
+            draftIds.add(params['p_event_id'] as String?);
+            if (params['p_publish'] == true && failPublish) {
+              return http.Response(
+                jsonEncode({
+                  'message': 'KAISA_VENUE_RESERVED',
+                  'code': '23P01',
+                }),
+                400,
+                headers: {'content-type': 'application/json'},
+                request: request,
+              );
+            }
             savedDraft = params['p_event'] as Map<String, dynamic>;
+            if (params['p_publish'] == true) published.add('new-event');
             response = 'new-event';
-          case 'kaisa_admin_publish_event':
-            expect(isAdmin, isTrue);
-            published.add(params['p_event_id'] as String);
-            response = null;
           default:
             throw StateError('Unexpected RPC $rpc');
         }
@@ -137,6 +167,9 @@ void main() {
     cancellation = null;
     responses.clear();
     savedDraft = null;
+    failPublish = false;
+    hideSaved = false;
+    draftIds.clear();
     rosterRequests.clear();
     published.clear();
   });
@@ -179,6 +212,21 @@ void main() {
     final target = inDialog
         ? find.descendant(of: find.byType(Dialog), matching: find.text(text))
         : find.text(text);
+    if (!inDialog &&
+        target.evaluate().isEmpty &&
+        find.byType(ListView).evaluate().isNotEmpty) {
+      await tester.scrollUntilVisible(
+        target,
+        180,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+    }
     expect(
       target,
       findsOneWidget,
@@ -194,19 +242,15 @@ void main() {
 
   Future<void> tapDate(WidgetTester tester) async {
     final cell = find.byKey(ValueKey(DateUtils.dateOnly(date)));
-    final visible = find
-        .descendant(of: cell, matching: find.text('${date.day}'))
-        .hitTestable();
-    await tester.scrollUntilVisible(
-      visible,
-      140,
-      scrollable: find
-          .descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+    if (cell.evaluate().isEmpty) {
+      await tester.drag(find.byType(ListView), const Offset(0, 1000));
+      await tester.pumpAndSettle();
+    }
+    final visible = find.descendant(
+      of: cell,
+      matching: find.text('${date.day}'),
     );
+    await tester.ensureVisible(visible);
     await tester.pumpAndSettle();
     await tester.tap(visible);
     await tester.pumpAndSettle();
@@ -228,8 +272,9 @@ void main() {
       Finder inDetails(String text) =>
           find.descendant(of: details, matching: find.textContaining(text));
       expect(inDetails('Submit the permit.'), findsOneWidget);
-      final dateLabel = MaterialLocalizations.of(tester.element(details))
-          .formatMediumDate(DateTime.utc(2099, 1, 1));
+      final dateLabel = MaterialLocalizations.of(
+        tester.element(details),
+      ).formatMediumDate(DateTime.utc(2099, 1, 1));
       expect(inDetails('$dateLabel PHT'), findsOneWidget);
       expect(inDetails('Edit Event'), findsOneWidget);
       expect(find.text('Release Hold'), findsNothing);
@@ -244,9 +289,7 @@ void main() {
     },
   );
 
-  testWidgets('cancellation notice uses recorded LGU decision', (
-    tester,
-  ) async {
+  testWidgets('cancellation notice uses recorded LGU decision', (tester) async {
     cancelled = true;
     cancellation = {
       'source': 'lgu_operations',
@@ -313,30 +356,173 @@ void main() {
     expect(find.text('Scanner for cleanup'), findsOneWidget);
   });
 
-  testWidgets('tapping a date lists all three events in the popover', (
+  testWidgets('date filters cards and includes events spanning midnight', (
     tester,
   ) async {
     extraEvents = true;
     await mountPage(tester, const Size(1280, 920));
     await tapDate(tester);
-    final popover = find
-        .ancestor(
-          of: find.byTooltip('Close date actions'),
-          matching: find.byType(SingleChildScrollView),
-        )
-        .first;
-    for (final text in [
-      '3 scheduled events',
-      'Harbor Cleanup',
-      'Health Mission',
-      'Community Workshop',
-    ]) {
-      expect(
-        find.descendant(of: popover, matching: find.text(text)).hitTestable(),
-        findsOneWidget,
-      );
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.textContaining('(3)'), findsWidgets);
+    expect(find.text('Clear Date Filter'), findsOneWidget);
+    await tapText(tester, 'View day schedule');
+    expect(find.text('3 scheduled events'), findsOneWidget);
+    await tapText(tester, 'Close');
+    final next = DateUtils.dateOnly(date.add(const Duration(days: 1)));
+    if (next.month == date.month) {
+      await tester.drag(find.byType(ListView), const Offset(0, 700));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey(next)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('(1)'), findsWidgets);
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Clear Date Filter');
+      expect(find.text('Events (3)'), findsOneWidget);
     }
   });
+
+  testWidgets('partial draft survives a fresh page and updates its existing id', (
+    tester,
+  ) async {
+    await mountPage(tester, const Size(1280, 920));
+    await tapDate(tester);
+    await tapText(
+      tester,
+      'Add event on ${MaterialLocalizations.of(tester.element(find.byType(KaisaOrgEventsManagementPage))).formatShortMonthDay(date)}',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Event title'),
+      'Partial event',
+    );
+    await tapText(tester, 'Close');
+    await tapText(tester, 'Continue Editing');
+    await tapText(tester, 'Close');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save Draft'));
+    await tester.pumpAndSettle();
+    expect(draftIds, [null]);
+    await tester.pumpWidget(const SizedBox());
+    await mountPage(tester, const Size(1280, 920));
+    await tapText(tester, 'Edit draft');
+    expect(find.text('Partial event'), findsWidgets);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Event title'),
+      'Updated event',
+    );
+    await tapText(tester, 'Save Draft');
+    expect(draftIds, [null, 'new-event']);
+    expect(savedDraft?['title'], 'Updated event');
+    expect(published, isEmpty);
+  });
+
+  testWidgets('no registration omits online fields in details and review', (
+    tester,
+  ) async {
+    savedDraft = {
+      'title': 'Drop-in session',
+      'category': 'Other',
+      'description': 'Open meeting',
+      'objectives': 'Community',
+      'location': 'Hall',
+      'audience': 'Public',
+      'registration_mode': 'none',
+      'attendance_tracking': false,
+      'starts_at': date.toUtc().toIso8601String(),
+      'ends_at': end.toUtc().toIso8601String(),
+    };
+    await mountPage(tester, const Size(1280, 920));
+    await tapText(tester, 'View day schedule');
+    await tester.tap(
+      find
+          .descendant(of: find.byType(Dialog), matching: find.text('Details'))
+          .last,
+    );
+    await tester.pumpAndSettle();
+    final details = find.byType(Dialog);
+    expect(
+      find.descendant(
+        of: details,
+        matching: find.text('No registration required'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: details, matching: find.text('Capacity')),
+      findsNothing,
+    );
+    await tapText(tester, 'Publish event', inDialog: true);
+    expect(
+      find.text('Registration type: No registration required'),
+      findsOneWidget,
+    );
+    expect(find.text('QR attendance: Disabled'), findsOneWidget);
+    expect(find.textContaining('Registration opens:'), findsNothing);
+    expect(find.textContaining('Capacity:'), findsNothing);
+    await tapText(tester, 'Close');
+    expect(published, isEmpty);
+  });
+
+  testWidgets('expired opening can be explicitly changed on review', (
+    tester,
+  ) async {
+    savedDraft = {
+      'title': 'Expired opening',
+      'category': 'Other',
+      'description': 'Meeting',
+      'objectives': 'Community',
+      'location': 'Hall',
+      'audience': 'Public',
+      'registration_mode': 'instant',
+      'capacity': 80,
+      'attendance_tracking': true,
+      'starts_at': date.toUtc().toIso8601String(),
+      'ends_at': end.toUtc().toIso8601String(),
+      'registration_opens_at': now
+          .subtract(const Duration(days: 1))
+          .toUtc()
+          .toIso8601String(),
+      'registration_closes_at': date.toUtc().toIso8601String(),
+    };
+    await mountPage(tester, const Size(1280, 920));
+    await tapText(tester, 'Publish');
+    expect(find.textContaining('opening time has passed'), findsOneWidget);
+    expect(find.text('Capacity: 80 participants'), findsOneWidget);
+    expect(find.text('Eligibility: Open to the public'), findsOneWidget);
+    expect(find.text('QR attendance: Enabled'), findsOneWidget);
+    await tapText(tester, 'Open immediately upon publication');
+    expect(
+      find.text('Registration opens: Immediately upon publication'),
+      findsOneWidget,
+    );
+    await tapText(tester, 'Close');
+    await tapText(tester, 'Discard Changes');
+    expect(draftIds, isEmpty);
+  });
+
+  testWidgets(
+    'unconfirmed write keeps the editor open and blocks duplicate saves',
+    (tester) async {
+      hideSaved = true;
+      await mountPage(tester, const Size(1280, 920));
+      await tapText(tester, 'Create event');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Event title'),
+        'Unconfirmed draft',
+      );
+      await tapText(tester, 'Save Draft');
+      expect(find.textContaining('could not be verified'), findsOneWidget);
+      expect(find.text('Unconfirmed draft'), findsOneWidget);
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Save Draft'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(draftIds, [null]);
+    },
+  );
 
   testWidgets('calendar creation carries the date and question into publish', (
     tester,
@@ -410,21 +596,60 @@ void main() {
     await tapText(tester, 'Add question');
     expect(find.text('Which barangay are you from?'), findsOneWidget);
     await tapText(tester, 'Continue');
+    await tapText(tester, 'Plan participation certificates');
+    await tester.enterText(
+      find.widgetWithText(
+        TextFormField,
+        'Certificate instructions for organizers (optional)',
+      ),
+      'Check attendance',
+    );
+    await tapText(tester, 'Enable QR attendance tracking');
     await tapText(tester, 'Continue');
     await tapText(
       tester,
       'I confirm this event information is accurate and appropriate for the community.',
     );
+    await tapText(tester, 'Save Draft');
+    expect(savedDraft?['title'], 'New coastal activity');
+    await tapText(tester, 'Edit draft');
+    expect(find.text('New coastal activity'), findsWidgets);
+    await tapText(tester, 'Continue');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Continue');
+    expect(find.text('Which barangay are you from?'), findsOneWidget);
+    await tapText(tester, 'Continue');
+    expect(find.text('Check attendance'), findsOneWidget);
+    await tapText(tester, 'Continue');
+    expect(find.text('QR attendance: Disabled'), findsOneWidget);
+    await tapText(
+      tester,
+      'I confirm this event information is accurate and appropriate for the community.',
+    );
+    final before = savedDraft;
+    failPublish = true;
     await tapText(tester, 'Publish event');
+    expect(find.textContaining('already reserved'), findsOneWidget);
+    expect(savedDraft, same(before));
+    expect(find.textContaining('Which barangay are you from?'), findsOneWidget);
+    failPublish = false;
+    await tapText(tester, 'Publish event');
+    expect(savedDraft?['open_immediately'], true);
+    expect(savedDraft?['registration_closes_at'], savedDraft?['starts_at']);
 
     expect(savedDraft?['starts_at'], date.toUtc().toIso8601String());
     expect(savedDraft?['capacity'], 30);
+    expect(savedDraft?['plan_certificates'], true);
+    expect(savedDraft?['certificate_note'], 'Check attendance');
+    expect(savedDraft?['attendance_tracking'], false);
     expect(savedDraft?['contact_phone'], '09171234567');
     expect(savedDraft?['bayanihan_hours'], 0);
     final fields = savedDraft?['registration_form'] as List;
     expect(fields.single['label'], 'Which barangay are you from?');
     expect(fields.single['type'], 'short_text');
     expect(published, ['new-event']);
+    expect(draftIds, [null, 'new-event', 'new-event']);
   });
 
   testWidgets('read-only mobile view omits admin actions', (tester) async {
